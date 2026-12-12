@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05b_middle_ear_tympanic_3d — Middle Ear &amp; Tympanic Cavity 3D</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Standard Three.js r128 & OrbitControls (No importmap for maximum file:// & WebView compatibility) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #0b0f17;
+      --bg-card: #121826;
+      --bg-chip: #161e2e;
+      --bg-chip-hover: #1e293b;
+      --border-subtle: #232f46;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+    }
+
+    html.light {
+      --bg-canvas: #eef2f6;
+      --bg-panel: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-chip: #f1f5f9;
+      --bg-chip-hover: #e2e8f0;
+      --border-subtle: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-panel);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fixed Top 3D Viewport (~52% height, completely unobstructed) */
+    #viewport-container {
+      flex: 0 0 52dvh;
+      width: 100%;
+      position: relative;
+      background-color: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-subtle);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #viewport-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Independently Scrollable Bottom Panel (~48% height) */
+    #bottom-panel {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: var(--bg-panel);
+      padding: 12px 16px 28px 16px;
+      scroll-behavior: smooth;
+    }
+
+    /* Custom subtle scrollbar */
+    #bottom-panel::-webkit-scrollbar {
+      width: 8px;
+    }
+    #bottom-panel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    #bottom-panel::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 9999px;
+    }
+
+    .panel-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+
+    .btn-pill {
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .btn-pill:hover {
+      background-color: var(--bg-chip-hover);
+      border-color: var(--accent);
+    }
+
+    .btn-pill.active {
+      background-color: rgba(56, 189, 248, 0.18);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    html.light .btn-pill.active {
+      background-color: rgba(2, 132, 199, 0.12);
+      border-color: #0284c7;
+      color: #0284c7;
+    }
+
+    .struct-chip {
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s ease;
+      overflow: hidden;
+    }
+
+    .struct-chip:hover {
+      border-color: var(--accent);
+    }
+
+    .struct-chip.selected {
+      border-color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.14);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .struct-chip.hidden-item {
+      opacity: 0.45;
+    }
+
+    .chip-main {
+      flex: 1;
+      padding: 7px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .eye-btn {
+      padding: 8px 10px;
+      border-left: 1px solid var(--border-subtle);
+      cursor: pointer;
+      color: var(--text-secondary);
+      background: transparent;
+      border-top: none;
+      border-right: none;
+      border-bottom: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background-color 0.15s;
+    }
+
+    .eye-btn:hover {
+      color: var(--text-primary);
+      background-color: rgba(148, 163, 184, 0.12);
+    }
+
+    .study-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .study-table th, .study-table td {
+      border: 1px solid var(--border-subtle);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .study-table th {
+      background-color: rgba(148, 163, 184, 0.08);
+      font-weight: 600;
+    }
+
+    .study-table tr.clickable-row {
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .study-table tr.clickable-row:hover {
+      background-color: rgba(56, 189, 248, 0.1);
+    }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* === LIGHT MODE FOR UNIFIED SEARCH BAR === */
+    body.light-mode .atlas-usearch-bar,
+    body.light-theme .atlas-usearch-bar,
+    html.light .atlas-usearch-bar,
+    html[data-theme="light"] .atlas-usearch-bar,
+    html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.light-mode .atlas-usearch-input,
+    body.light-theme .atlas-usearch-input,
+    html.light .atlas-usearch-input,
+    html[data-theme="light"] .atlas-usearch-input,
+    html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.light-mode .atlas-usearch-btn,
+    body.light-theme .atlas-usearch-btn,
+    html.light .atlas-usearch-btn,
+    html[data-theme="light"] .atlas-usearch-btn,
+    html.atlas-light .atlas-usearch-btn {
+      background: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    body.light-mode .atlas-usearch-btn.accent,
+    body.light-theme .atlas-usearch-btn.accent,
+    html.light .atlas-usearch-btn.accent,
+    html[data-theme="light"] .atlas-usearch-btn.accent,
+    html.atlas-light .atlas-usearch-btn.accent {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    body.light-mode .atlas-usearch-cnt,
+    body.light-theme .atlas-usearch-cnt,
+    html.light .atlas-usearch-cnt,
+    html[data-theme="light"] .atlas-usearch-cnt,
+    html.atlas-light .atlas-usearch-cnt {
+      color: #475569 !important;
+    }
+
+  </style>
+</head>
+<body>
+  <!-- TOP 52%: COMPLETELY UNOBSTRUCTED 3D VIEWPORT (ZERO FLOATING TEXT OR HUD) -->
+  <div id="viewport-container"></div>
+
+  <!-- BOTTOM 48%: INDEPENDENTLY SCROLLABLE CONTROLS, STRUCTURE LIST & STUDY TABLES -->
+  <div id="bottom-panel">
+    <div class="max-w-6xl mx-auto space-y-3">
+
+      <!-- Offline / CDN Error Status Banner (Hidden unless Three.js fails to load) -->
+      <div id="cdn-error-banner" class="hidden panel-card p-3 border-red-500/60 bg-red-950/40 text-red-200 text-xs">
+        <strong>3D Engine Load Notice (3D 引擎載入提示):</strong>
+        Three.js or OrbitControls could not be loaded. Please ensure you have an internet connection to fetch the CDN libraries, then reload this file.
+      </div>
+
+      <!-- 1. TOP ACTION BAR -->
+      <div class="panel-card p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-md text-xs font-bold tracking-wide bg-sky-500/20 text-sky-400 border border-sky-500/30">
+            05b_middle_ear_tympanic_3d
+          </span>
+          <span class="text-xs font-medium" style="color: var(--text-secondary);">
+            Middle Ear &amp; Tympanic Cavity <span class="opacity-75">中耳鼓室 3D 解剖</span>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Side Selector -->
+          <div class="inline-flex rounded-lg overflow-hidden border" style="border-color: var(--border-subtle);">
+            <button id="side-right" class="btn-pill active !rounded-none !border-0" onclick="setSideMode('right')">Right <span class="opacity-70">右耳</span></button>
+            <button id="side-bilateral" class="btn-pill !rounded-none !border-0 border-l" style="border-color: var(--border-subtle);" onclick="setSideMode('bilateral')">Bilateral <span class="opacity-70">雙側</span></button>
+            <button id="side-left" class="btn-pill !rounded-none !border-0 border-l" style="border-color: var(--border-subtle);" onclick="setSideMode('left')">Left <span class="opacity-70">左耳</span></button>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button id="btn-theme" class="btn-pill" onclick="toggleTheme()">
+            <span id="theme-label">Dark 黑底</span>
+          </button>
+
+          <!-- Prominent Download Standalone HTML Button -->
+          <button id="btn-download" onclick="downloadStandaloneHTML()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download 05b_middle_ear_tympanic_3d.html (下載離線檔)
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. CAMERA PRESETS & MANUAL DISPLAY TOGGLES -->
+      <div class="panel-card p-3 space-y-2.5">
+        <!-- Camera Presets -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider mr-1" style="color: var(--text-secondary);">Camera 視角:</span>
+          <button class="btn-pill cam-btn active" data-cam="overview" onclick="setCameraPreset('overview')">Overview <span class="opacity-70">前外總覽</span></button>
+          <button class="btn-pill cam-btn" data-cam="superior" onclick="setCameraPreset('superior')">Superior 45° <span class="opacity-70">頭頂俯視 ICA 轉彎</span></button>
+          <button class="btn-pill cam-btn" data-cam="textbook_lateral" onclick="setCameraPreset('textbook_lateral')">Textbook Lateral <span class="opacity-70">課本轉正視角</span></button>
+          <button class="btn-pill cam-btn" data-cam="medial_to_lateral" onclick="setCameraPreset('medial_to_lateral')">Medial-to-Lateral <span class="opacity-70">由內往外看鼓膜與鼓索</span></button>
+          <button class="btn-pill cam-btn" data-cam="posterior" onclick="setCameraPreset('posterior')">Posterior Wall <span class="opacity-70">後壁錐隆起與顏面神經</span></button>
+        </div>
+
+        <!-- Manual Display Toggles -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t" style="border-color: var(--border-subtle);">
+          <span class="text-[11px] font-semibold uppercase tracking-wider mr-1" style="color: var(--text-secondary);">Display 顯示:</span>
+          <button id="toggle-axes" class="btn-pill" onclick="toggleAxes()">Axes <span class="opacity-70">軸向</span></button>
+          <button id="toggle-grid" class="btn-pill" onclick="toggleGrid()">Grid <span class="opacity-70">網格</span></button>
+          <button id="toggle-transparent" class="btn-pill active" onclick="toggleTransparentShell()">Transparent Shell <span class="opacity-70">腔室鼓膜半透明</span></button>
+          <button id="toggle-box" class="btn-pill" onclick="toggleTextbookBox()">Textbook 6-Wall Box <span class="opacity-70">課本六面盒</span></button>
+          <button id="toggle-focus4" class="btn-pill" onclick="toggleFocus4()">Focus 4 Key <span class="opacity-70">聚焦四項構造</span></button>
+          <button class="btn-pill" onclick="showAllStructures()">Show All <span class="opacity-70">全部顯示</span></button>
+        </div>
+
+        <!-- Inline Axes Legend (Automatically shown when Axes is ON) -->
+        <div id="axes-legend" class="hidden flex flex-wrap items-center gap-4 pt-2 border-t text-xs" style="border-color: var(--border-subtle); color: var(--text-secondary);">
+          <span class="font-semibold" style="color: var(--text-primary);">Anatomical Axes 軸向圖例:</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> X: Medial / Lateral <span class="opacity-75">(內外軸)</span></span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Y: Superior / Inferior <span class="opacity-75">(上下軸)</span></span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Z: Anterior / Posterior <span class="opacity-75">(前後軸)</span></span>
+        </div>
+      </div>
+
+      <!-- 3. SELECTED STRUCTURE BILINGUAL DETAIL CARD -->
+      <div id="detail-card" class="panel-card p-3.5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-2 border-b" style="border-color: var(--border-subtle);">
+          <div>
+            <h2 id="detail-en" class="text-sm font-bold text-sky-400">Select a structure to inspect</h2>
+            <p id="detail-zh" class="text-xs" style="color: var(--text-secondary);">點選 3D 模型或下方任一結構卡片檢視空間走線與臨床考點</p>
+          </div>
+          <span id="detail-group" class="text-[11px] px-2 py-0.5 rounded bg-slate-500/15" style="color: var(--text-secondary);">Overview</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div>
+            <div class="font-semibold mb-0.5" style="color: var(--text-secondary);">Wall Relation 壁面定位</div>
+            <div id="detail-wall" class="leading-relaxed">45° oblique biconcave narrow cleft along the petrous temporal bone (沿顳骨岩部斜插 45° 的雙凹扁窄腔室).</div>
+          </div>
+          <div>
+            <div class="font-semibold mb-0.5" style="color: var(--text-secondary);">3D Pathway &amp; Attachments 空間走線與起止</div>
+            <div id="detail-pathway" class="leading-relaxed">Use the camera presets above or click any chip below to isolate muscles, nerves, vessels, and inner ear landmarks.</div>
+          </div>
+          <div>
+            <div class="font-semibold mb-0.5" style="color: var(--text-secondary);">Clinical / Exam Pearl 臨床與考點</div>
+            <div id="detail-clinical" class="leading-relaxed">Toggle "Textbook 6-Wall Box" to see why textbooks flatten this narrow oblique cleft and the ICA genu into a cube.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. GROUPED STRUCTURE SELECTOR CHIPS WITH INDIVIDUAL EYE TOGGLES -->
+      <div id="structure-groups-container" class="space-y-3"></div>
+
+      <!-- 5. INTERACTIVE STUDY TABLES -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+        <!-- Table A: Chorda tympani vs. Tympanic nerve -->
+        <div class="panel-card p-3 overflow-x-auto">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold tracking-wide">Chorda tympani (CN VII) vs. Tympanic nerve (CN IX) <span class="font-normal opacity-70">鼓索 vs. 鼓室神經速查 (點擊聚焦)</span></h3>
+          </div>
+          <table class="study-table">
+            <thead>
+              <tr>
+                <th>Feature 比較</th>
+                <th class="cursor-pointer hover:text-sky-400" onclick="selectStructure('chorda_tympani')">Chorda tympani (CN VII) 鼓索神經</th>
+                <th class="cursor-pointer hover:text-sky-400" onclick="selectStructure('tympanic_nerve')">Tympanic nerve (CN IX) 鼓室神經</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="clickable-row" onclick="selectStructure('chorda_tympani')">
+                <td class="font-medium">Wall 壁面</td>
+                <td><strong>Lateral wall 外側壁</strong> (hugs inner tympanic membrane; between malleus &amp; incus)</td>
+                <td><strong>Medial wall 內側壁</strong> (fans out on cochlear promontory as tympanic plexus)</td>
+              </tr>
+              <tr class="clickable-row" onclick="selectStructure('tympanic_nerve')">
+                <td class="font-medium">Middle Ear Sensation</td>
+                <td><strong>None 不管</strong> (pure passerby 純路過)</td>
+                <td><strong>Yes 負責</strong> (GVA/GSA middle ear mucosa &amp; otitis media pain)</td>
+              </tr>
+              <tr class="clickable-row" onclick="selectStructure('chorda_tympani')">
+                <td class="font-medium">Special / GVE</td>
+                <td>SVA anterior 2/3 tongue taste; GVE → <strong>Submandibular</strong> &amp; sublingual glands</td>
+                <td>GVE → Lesser petrosal n. → <strong>Otic ganglion</strong> → Parotid gland</td>
+              </tr>
+              <tr class="clickable-row" onclick="selectStructure('tympanic_nerve')">
+                <td class="font-medium">V3 Hitchhike</td>
+                <td><strong>Lingual nerve (V3)</strong> (joins <em>before</em> synapse)</td>
+                <td><strong>Auriculotemporal nerve (V3)</strong> (joins <em>after</em> otic synapse)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Table B: 6 Walls of the Tympanic Cavity -->
+        <div class="panel-card p-3 overflow-x-auto">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold tracking-wide">6 Walls of the Tympanic Cavity <span class="font-normal opacity-70">中耳鼓室六面壁對照表 (點擊聚焦)</span></h3>
+          </div>
+          <table class="study-table">
+            <thead>
+              <tr>
+                <th>Wall 壁面</th>
+                <th>Key Landmarks 關鍵構造</th>
+                <th>Adjacent Organ 緊鄰器官</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="clickable-row" onclick="focusWall('tympanic_cavity', 'overview')">
+                <td class="font-medium">Superior 上壁<br><span class="opacity-70">Tegmental wall</span></td>
+                <td>Tegmen tympani (thin bony roof 鼓室蓋)</td>
+                <td>Middle cranial fossa &amp; temporal lobe (中顱窩與顳葉)</td>
+              </tr>
+              <tr class="clickable-row" onclick="focusWall('ijv', 'overview')">
+                <td class="font-medium">Inferior 下壁<br><span class="opacity-70">Jugular wall</span></td>
+                <td>Tympanic canaliculus (CN IX entry 鼓小管)</td>
+                <td>Superior bulb of IJV (內頸靜脈球)</td>
+              </tr>
+              <tr class="clickable-row" onclick="focusWall('ica', 'superior')">
+                <td class="font-medium">Anterior 前壁<br><span class="opacity-70">Carotid wall</span></td>
+                <td>Upper: Tensor tympani &amp; Eustachian tube; Lower: ICA genu</td>
+                <td>Petrous ICA (early anteromedial turn) &amp; Nasopharynx</td>
+              </tr>
+              <tr class="clickable-row" onclick="focusWall('stapedius', 'posterior')">
+                <td class="font-medium">Posterior 後壁<br><span class="opacity-70">Mastoid wall</span></td>
+                <td>Aditus ad antrum, Pyramidal eminence (Stapedius), Chorda entry</td>
+                <td>Mastoid air cells &amp; Mastoid CN VII (乳突氣房與顏面神經)</td>
+              </tr>
+              <tr class="clickable-row" onclick="focusWall('inner_ear', 'textbook_lateral')">
+                <td class="font-medium">Medial 內側壁<br><span class="opacity-70">Labyrinthine wall</span></td>
+                <td>Promontory (tympanic plexus), Oval/Round windows, CN VII, Cochleariform process</td>
+                <td>Inner ear labyrinth: Cochlea, Vestibule, Semicircular canals</td>
+              </tr>
+              <tr class="clickable-row" onclick="focusWall('tympanic_membrane_ossicles', 'medial_to_lateral')">
+                <td class="font-medium">Lateral 外側壁<br><span class="opacity-70">Membranous wall</span></td>
+                <td>Tympanic membrane (malleus handle), Scutum, Chorda tympani</td>
+                <td>External acoustic meatus (外耳道)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. ANATOMICAL METADATA (12 STRUCTURES)
+       ========================================================================= */
+    const STRUCTURES = [
+      {
+        id: 'tensor_tympani',
+        en: 'Tensor tympani',
+        zh: '鼓膜張肌',
+        group: 'Key Muscles & Nerves',
+        color: '#f97316',
+        wall: 'Anterior wall semicanal → Medial wall processus cochleariformis → Lateral malleus (前壁半管 → 內側壁匙突 → 外側錘骨柄)',
+        pathway: 'Muscle belly runs superior and parallel to the bony Eustachian tube. Its glistening white tendon hooks sharply ~90° laterally around the cochleariform process to insert on the upper manubrium of the malleus (肌腹走在耳咽管正上方，肌腱繞過匙突 90° 轉向外側拉住錘骨柄).',
+        clinical: 'Innervated by CN V3 (mandibular nerve). Pulls the malleus medially to tense the tympanic membrane and dampen low-frequency vibrations (CN V3 支配，拉緊鼓膜降低低頻震動).'
+      },
+      {
+        id: 'stapedius',
+        en: 'Stapedius',
+        zh: '鐙骨肌',
+        group: 'Key Muscles & Nerves',
+        color: '#fb7185',
+        wall: 'Posterior wall pyramidal eminence → Posterior neck of stapes (後壁錐隆起 → 鐙骨頸)',
+        pathway: 'Smallest skeletal muscle in the body, housed inside the hollow conical pyramidal eminence on the posterior wall. Its short tendon projects anteriorly to attach to the posterior neck of the stapes near the oval window (藏在後壁錐隆起內，短肌腱向前拉住卵圓窗旁的鐙骨頸).',
+        clinical: 'Innervated by CN VII (facial nerve). Dampens stapes footplate movement in the acoustic reflex; paralysis (e.g., Bell palsy) causes hyperacusis (CN VII 支配，麻痺會引起聽覺過敏).'
+      },
+      {
+        id: 'tympanic_nerve',
+        en: 'Tympanic nerve & plexus (CN IX)',
+        zh: '鼓室神經與鼓室神經叢',
+        group: 'Key Muscles & Nerves',
+        color: '#22d3ee',
+        wall: 'Inferior wall tympanic canaliculus → Medial wall promontory (下壁鼓小管 → 內側壁鼓岬)',
+        pathway: 'Ascends vertically through the floor bony ridge strictly between the petrous ICA (anterior) and jugular bulb (inferior/posterior), fans out across the cochlear promontory as the tympanic plexus, and continues anterosuperiorly as the lesser petrosal nerve (自 ICA 與 IJV 間地板鑽入，在鼓岬散開成神經叢，續行為小岩神經).',
+        clinical: 'Provides middle ear mucosal sensation (otitis media deep ear pain) and carries preganglionic parasympathetics via lesser petrosal n. → otic ganglion → auriculotemporal n. (V3) → parotid gland (負責中耳黏膜感覺與腮腺副交感).'
+      },
+      {
+        id: 'chorda_tympani',
+        en: 'Chorda tympani (CN VII)',
+        zh: '鼓索神經',
+        group: 'Key Muscles & Nerves',
+        color: '#facc15',
+        wall: 'Posterior wall entry → Lateral wall inner tympanic membrane → Anterior petrotympanic fissure (後壁進入 → 貼鼓膜內面 → 前上岩鼓裂離開)',
+        pathway: 'Branches from the vertical mastoid CN VII behind the posterior wall, arches anteriorly closely hugging the inner surface of the tympanic membrane, threading strictly between the malleus handle (lateral) and long crus of incus (medial), exiting via the petrotympanic fissure (自後壁顏面神經分出，貼鼓膜內面穿過錘骨柄與砧骨長腳之間，由岩鼓裂離開).',
+        clinical: 'Purely passing through (NO middle ear sensation). Joins lingual nerve (V3) to supply anterior 2/3 tongue taste (SVA) and submandibular/sublingual gland parasympathetics (純路過不管中耳感覺；手術牽扯會造成同側舌前 2/3 味覺異常).'
+      },
+      {
+        id: 'facial_nerve',
+        en: 'Facial nerve (CN VII)',
+        zh: '顏面神經',
+        group: 'Key Muscles & Nerves',
+        color: '#eab308',
+        wall: 'Medial wall (tympanic segment) → Posterior wall (mastoid segment) (內側壁卵圓窗正上方 → 後壁垂直下行)',
+        pathway: 'Courses horizontally posteriorly along the medial wall just superior to the oval window and beneath the lateral semicircular canal prominence, then makes the second genu to descend vertically behind the posterior wall (在卵圓窗上方水平後行，再於後壁轉為垂直向下).',
+        clinical: 'Gives off nerve to stapedius and chorda tympani along its vertical mastoid segment. Dehiscence of the thin bony facial canal puts CN VII at risk in otitis media or mastoid surgery (顏面神經管骨壁薄弱處易受發炎或手術波及).'
+      },
+      {
+        id: 'ica',
+        en: 'Internal carotid artery (Petrous ICA)',
+        zh: '內頸動脈岩段',
+        group: 'Vessels & Tubes',
+        color: '#ef4444',
+        wall: 'Anterior wall inferior half / Carotid wall (前壁下半部牆角)',
+        pathway: 'Ascends vertically from the skull base to touch only the anteroinferior corner of the cavity, then makes an abrupt ~90° anteromedial turn (genu — early "left turn" on the right ear) directly beneath the Eustachian tube opening, coursing parallel and inferomedial to the tube toward the midline (爬至前壁下角即急轉 90° 朝前內側滑走，緊貼耳咽管下內側).',
+        clinical: 'Separated from the middle ear by a thin bony plate pierced by caroticotympanic sympathetic nerves. Textbooks flatten this anteroinferior genu into the entire "anterior carotid wall" (僅貼過前下牆角就轉彎，課本簡化成整面前壁).'
+      },
+      {
+        id: 'ijv',
+        en: 'Jugular bulb & Sigmoid sinus (IJV)',
+        zh: '內頸靜脈球與乙狀竇',
+        group: 'Vessels & Tubes',
+        color: '#3b82f6',
+        wall: 'Inferior wall / Jugular wall (下壁／地板)',
+        pathway: 'Posterior sigmoid sinus curves inferiorly and expands into the superior jugular bulb directly beneath the thin bony floor of the tympanic cavity, continuing downward as the internal jugular vein (乙狀竇向下膨大成靜脈球，緊貼鼓室地板正下方).',
+        clinical: 'A high-riding or dehiscent jugular bulb can bulge into the middle ear cavity as a bluish retrotympanic mass and cause pulsatile tinnitus (高位靜脈球缺損可致搏動性耳鳴).'
+      },
+      {
+        id: 'eustachian_tube',
+        en: 'Eustachian (Auditory) tube',
+        zh: '耳咽管',
+        group: 'Vessels & Tubes',
+        color: '#a855f7',
+        wall: 'Anterior wall superior half (前壁上半部)',
+        pathway: 'Funnel-shaped opening on the upper anterior wall directly beneath the tensor tympani semicanal, coursing anteromedially and inferiorly toward the nasopharynx, running superolateral and parallel to the horizontal petrous ICA (自前壁上方斜向前內下方通往鼻咽，上方為鼓膜張肌、下內側為水平段 ICA).',
+        clinical: 'Equalizes middle ear air pressure with the nasopharynx. Dysfunction leads to negative middle ear pressure, tympanic retraction, and effusion (功能障礙會造成中耳負壓與積液).'
+      },
+      {
+        id: 'inner_ear',
+        en: 'Inner ear labyrinth (Cochlea & Canals)',
+        zh: '內耳迷路（耳蝸與半規管）',
+        group: 'Walls & Inner Ear',
+        color: '#14b8a6',
+        wall: 'Medial wall / Labyrinthine wall (內側壁／迷路壁，蝸底朝後內、蝸頂朝前外)',
+        pathway: 'The cochlea sits anteromedially just posterior to the petrous ICA vertical segment & genu: its wide base (modiolus) faces posteromedially toward the internal acoustic meatus fundus (05a), its basal turn bulges laterally to form the promontory, and its spiral cupola (apex) points anterolaterally and slightly inferiorly beneath the tensor tympani semicanal. Behind it lie the vestibule, oval/round windows, and three semicircular canals (耳蝸緊貼 ICA 垂直段與轉角後方：蝸底朝後內對準內聽道底、基底圈向外頂出鼓岬、蝸頂朝前外下方指向鼓膜張肌半管；後方為前庭、卵圓/圓窗與三半規管).',
+        clinical: 'The cochlear apex lies immediately behind the petrous ICA genu (separated by a thin bony plate), while the lateral bulge of the cochlear promontory pinches the central tympanic cavity down to ~2 mm wide (蝸頂緊貼內頸動脈轉角正後方，基底圈鼓岬向外頂出使中耳中央極扁窄).'
+      },
+      {
+        id: 'tympanic_membrane_ossicles',
+        en: 'Tympanic membrane & Ossicles',
+        zh: '鼓膜與聽小骨鏈（錘、砧、鐙骨）',
+        group: 'Walls & Inner Ear',
+        color: '#e2e8f0',
+        wall: 'Lateral wall spanning to Medial oval window (外側壁跨窄縫接內側卵圓窗)',
+        pathway: 'Oblique inward-coning translucent tympanic membrane attaches to the manubrium of the malleus, articulating with the incus (body + long crus) and stirrup-shaped stapes whose footplate seats in the oval window (內凹斜圓錐鼓膜連著錘骨、砧骨、鐙骨跨過約 2 mm 窄縫接上卵圓窗).',
+        clinical: 'Impedance-matching lever system transferring airborne sound waves to inner ear perilymph. Chorda tympani threads right between the malleus handle and long crus of incus (鼓索神經正好從錘骨柄與砧骨長腳之間穿過).'
+      },
+      {
+        id: 'mastoid',
+        en: 'Mastoid antrum & air cells',
+        zh: '乳突竇與乳突氣房',
+        group: 'Walls & Inner Ear',
+        color: '#64748b',
+        wall: 'Posterior wall / Mastoid wall (後壁／乳突壁)',
+        pathway: 'Honeycomb cluster of air-filled bony cells posteriorly communicating with the upper epitympanic recess through the aditus ad antrum, positioned superior to the pyramidal eminence (位於鼓室後外側的蜂窩含氣骨腔，經上後方乳突竇入口與上鼓室相通).',
+        clinical: 'Continuous mucosa with the tympanic cavity allows untreated acute otitis media to spread posteriorly and cause mastoiditis (黏膜相連，中耳炎易向後擴散引發乳突炎).'
+      },
+      {
+        id: 'tympanic_cavity',
+        en: 'Tympanic cavity shell',
+        zh: '中耳鼓室腔室',
+        group: 'Walls & Inner Ear',
+        color: '#38bdf8',
+        wall: '45° oblique biconcave narrow cleft (斜插 45° 的雙凹扁窄裂隙)',
+        pathway: 'Oriented ~45° anteromedially along the petrous temporal bone: tall vertically and anteroposteriorly (~15 mm) yet pinched extremely narrow mediolaterally (~2 mm centrally) between the concave tympanic membrane and convex promontory (沿顳骨岩部斜向前內側約 45°，上下前後寬、內外極扁窄).',
+        clinical: 'Textbooks stretch this narrow cleft mediolaterally and rotate it square to draw all 6 walls clearly as a cube (課本為了畫進所有構造，才把它拉胖轉正成六面盒).'
+      }
+    ];
+
+    const GROUPS = ['Key Muscles & Nerves', 'Vessels & Tubes', 'Walls & Inner Ear'];
+    const FOCUS4_IDS = ['tensor_tympani', 'stapedius', 'tympanic_nerve', 'chorda_tympani'];
+
+    /* =========================================================================
+       2. GLOBAL STATE
+       ========================================================================= */
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let rightEarRoot, leftEarRoot, midlineRefGroup;
+    let axesHelperGroup, gridHelper;
+    let textbookBoxGroups = [];
+    // Map structureId -> array of THREE.Group (Right and/or Left instances)
+    const structureGroupsMap = {};
+    // Map structureId -> visibility boolean
+    const visibilityState = {};
+    STRUCTURES.forEach(s => {
+      structureGroupsMap[s.id] = [];
+      visibilityState[s.id] = true;
+    });
+
+    let currentSide = 'right'; // 'right' | 'bilateral' | 'left'
+    let selectedId = null;
+    let isTransparentShell = true;
+    let isTextbookBoxOn = false;
+    let isFocus4On = false;
+    let isAxesOn = false;
+    let isGridOn = false;
+    let isDarkTheme = true;
+
+    // Camera interpolation state
+    let camAnim = null;
+
+    /* =========================================================================
+       3. BUILD ANATOMICAL EAR ASSEMBLY (RIGHT EAR IN LOCAL COORDS)
+       Local coords inside petrousGroup (which is rotated +45 deg around Y):
+         -X = Lateral (toward tympanic membrane / outer ear)
+         +X = Medial (toward cochlea / inner ear)
+         +Y = Superior (toward tegmen tympani / brain)
+         -Y = Inferior (toward jugular bulb)
+         +Z = Anterior (toward Eustachian tube / ICA genu -> anteromedial in world)
+         -Z = Posterior (toward mastoid / pyramidal eminence -> posterolateral in world)
+       ========================================================================= */
+    function registerPart(id, group) {
+      group.userData.structureId = id;
+      group.traverse(obj => {
+        if (obj.isMesh) {
+          obj.userData.structureId = id;
+          // Store original material properties for ghosting / highlighting
+          if (obj.material) {
+            obj.userData.baseOpacity = obj.material.opacity !== undefined ? obj.material.opacity : 1.0;
+            obj.userData.baseTransparent = !!obj.material.transparent;
+            obj.userData.baseEmissive = obj.material.emissive ? obj.material.emissive.getHex() : 0x000000;
+            obj.userData.baseEmissiveIntensity = obj.material.emissiveIntensity || 0;
+          }
+        }
+      });
+      structureGroupsMap[id].push(group);
+    }
+
+    function makeTube(points, radius, color, opts = {}) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const geo = new THREE.TubeGeometry(curve, opts.tubularSegments || 40, radius, opts.radialSegments || 12, false);
+      const mat = new THREE.MeshStandardMaterial({
+        color: color,
+        roughness: opts.roughness !== undefined ? opts.roughness : 0.38,
+        metalness: opts.metalness !== undefined ? opts.metalness : 0.1,
+        transparent: !!opts.transparent,
+        opacity: opts.opacity !== undefined ? opts.opacity : 1.0
+      });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    function buildEarAssembly() {
+      const earRoot = new THREE.Group();
+
+      // Rotate +45 deg around Y so local +Z (Anterior wall) faces anteromedially (+X, +Z)
+      const petrousGroup = new THREE.Group();
+      petrousGroup.rotation.y = Math.PI / 4;
+      earRoot.add(petrousGroup);
+
+      /* --- 1. TYMPANIC CAVITY SHELL (45° oblique biconcave narrow cleft) --- */
+      const cavityGroup = new THREE.Group();
+      const cavGeo = new THREE.BoxGeometry(0.95, 3.0, 2.7, 8, 12, 12);
+      const posAttr = cavGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        let x = posAttr.getX(i);
+        let y = posAttr.getY(i);
+        let z = posAttr.getZ(i);
+        // Pinch the center mediolaterally (biconcave lens shape: ~2mm narrow in middle, wider at epitympanic recess)
+        const distFromCenter = Math.sqrt((y + 0.15) * (y + 0.15) + z * z);
+        const pinch = Math.exp(-distFromCenter * 0.9) * 0.42;
+        if (y > 0.6) {
+          // Epitympanic recess is slightly wider
+          x *= 1.18;
+        } else {
+          x *= (1.0 - pinch);
+        }
+        posAttr.setXYZ(i, x, y, z);
+      }
+      cavGeo.computeVertexNormals();
+      const cavMat = new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8,
+        roughness: 0.2,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const cavMesh = new THREE.Mesh(cavGeo, cavMat);
+      cavMesh.userData.isShell = true;
+      cavityGroup.add(cavMesh);
+
+      // Subtle edge outline for the cavity
+      const cavEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(0.9, 3.0, 2.7)),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.18 })
+      );
+      cavityGroup.add(cavEdges);
+      registerPart('tympanic_cavity', cavityGroup);
+      petrousGroup.add(cavityGroup);
+
+      /* --- TEXTBOOK 6-WALL REFERENCE BOX (Optional Overlay, OFF by default) --- */
+      const boxGroup = new THREE.Group();
+      const tbGeo = new THREE.BoxGeometry(2.3, 3.1, 2.8);
+      const tbWire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(tbGeo),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+      );
+      const tbFill = new THREE.Mesh(
+        tbGeo,
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide })
+      );
+      boxGroup.add(tbWire, tbFill);
+      boxGroup.visible = false;
+      textbookBoxGroups.push(boxGroup);
+      petrousGroup.add(boxGroup);
+
+      /* --- 2. INNER EAR LABYRINTH (Medial wall: Cochlea + Promontory + Oval/Round Windows + 3 Semicircular Canals) --- */
+      const innerEarGroup = new THREE.Group();
+      const boneMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.35, metalness: 0.12 });
+      const darkWinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+
+      // Promontory (basal turn bulge projecting laterally into medial wall)
+      const promontory = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 20), boneMat);
+      promontory.scale.set(0.64, 0.95, 1.05);
+      promontory.position.set(0.64, -0.15, 0.22);
+      innerEarGroup.add(promontory);
+
+      // Spiraling Cochlea (anteromedial, right posterior to petrous ICA genu):
+      // - Cochlear Base (蝸底): posteromedial (local +X), facing Internal Acoustic Meatus fundus (05a)
+      // - Basal Turn (基底圈): bulges laterally into promontory & connects posteriorly to vestibule/round window
+      // - Cochlear Apex / Cupola (蝸頂): points anterolaterally & slightly inferiorly (local -X, +Z, -Y)
+      const cochleaBase = new THREE.Vector3(1.18, -0.08, 0.16);
+      const cochleaApex = new THREE.Vector3(0.44, -0.24, 0.86);
+      const cochleaAxis = new THREE.Vector3().subVectors(cochleaApex, cochleaBase);
+      const cochleaAxisUnit = cochleaAxis.clone().normalize();
+      const cochleaU = new THREE.Vector3().crossVectors(cochleaAxisUnit, new THREE.Vector3(0, 1, 0)).normalize();
+      const cochleaV = new THREE.Vector3().crossVectors(cochleaU, cochleaAxisUnit).normalize();
+
+      const cochleaPts = [];
+      const cochleaSteps = 80;
+      const cochleaMaxAngle = Math.PI * 5.0; // 2.5 turns from wide base to pointed apex
+      for (let i = 0; i <= cochleaSteps; i++) {
+        const frac = i / cochleaSteps;
+        const ang = frac * cochleaMaxAngle;
+        const spiralRad = 0.45 * (1.0 - 0.78 * frac);
+        const center = cochleaBase.clone().addScaledVector(cochleaAxis, frac);
+        const pt = center
+          .addScaledVector(cochleaU, Math.cos(ang) * spiralRad)
+          .addScaledVector(cochleaV, Math.sin(ang) * spiralRad);
+        cochleaPts.push(pt);
+      }
+
+      // Tapered cochlear canal (wider basal turn -> narrower apical cupola)
+      const cochleaCurve = new THREE.CatmullRomCurve3(cochleaPts);
+      const cochSegs = 84;
+      const cochRadSegs = 14;
+      const cochGeo = new THREE.TubeGeometry(cochleaCurve, cochSegs, 1, cochRadSegs, false);
+      const cochPos = cochGeo.attributes.position;
+      const cochFrames = cochleaCurve.computeFrenetFrames(cochSegs, false);
+      const tmpV = new THREE.Vector3();
+      for (let i = 0; i <= cochSegs; i++) {
+        const frac = i / cochSegs;
+        const cPt = cochleaCurve.getPointAt(frac);
+        const tubeR = 0.165 * (1.0 - 0.46 * frac);
+        const N = cochFrames.normals[i];
+        const B = cochFrames.binormals[i];
+        for (let j = 0; j <= cochRadSegs; j++) {
+          const idx = i * (cochRadSegs + 1) + j;
+          const theta = (j / cochRadSegs) * Math.PI * 2;
+          tmpV.copy(cPt)
+            .addScaledVector(N, Math.cos(theta) * tubeR)
+            .addScaledVector(B, Math.sin(theta) * tubeR);
+          cochPos.setXYZ(idx, tmpV.x, tmpV.y, tmpV.z);
+        }
+      }
+      cochGeo.computeVertexNormals();
+      const cochMesh = new THREE.Mesh(
+        cochGeo,
+        new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.30, metalness: 0.12 })
+      );
+      innerEarGroup.add(cochMesh);
+
+      // Cochlear Base / Modiolus Plate (facing posteromedially toward IAM fundus)
+      const basePlateMat = new THREE.MeshStandardMaterial({
+        color: 0x0d9488, roughness: 0.36, metalness: 0.14
+      });
+      const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.44, 0.09, 28), basePlateMat);
+      basePlate.position.copy(cochleaBase);
+      basePlate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cochleaAxisUnit);
+      innerEarGroup.add(basePlate);
+
+      // Central Modiolus conical axis from Base to Apex
+      const modiolusLen = cochleaAxis.length() * 0.88;
+      const modiolus = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, modiolusLen, 20),
+        basePlateMat
+      );
+      modiolus.position.copy(cochleaBase).addScaledVector(cochleaAxisUnit, modiolusLen * 0.5);
+      modiolus.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cochleaAxisUnit);
+      innerEarGroup.add(modiolus);
+
+      // Vestibule (behind promontory)
+      const vestibule = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 16), boneMat);
+      vestibule.position.set(0.95, 0.25, -0.45);
+      innerEarGroup.add(vestibule);
+
+      // Oval window (posterosuperior to promontory)
+      const ovalWin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 16), darkWinMat);
+      ovalWin.rotation.z = Math.PI / 2;
+      ovalWin.scale.set(1, 1, 1.35);
+      ovalWin.position.set(0.50, 0.30, -0.35);
+      innerEarGroup.add(ovalWin);
+
+      // Round window (posteroinferior to promontory)
+      const roundWin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 16), darkWinMat);
+      roundWin.rotation.z = Math.PI / 2;
+      roundWin.position.set(0.50, -0.42, -0.32);
+      innerEarGroup.add(roundWin);
+
+      // Three orthogonal Semicircular Canals (posterosuperior)
+      const scMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.3, metalness: 0.1 });
+      // Lateral (Horizontal) semicircular canal (bulges above facial canal)
+      const latCanal = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.075, 12, 28, Math.PI * 1.45), scMat);
+      latCanal.rotation.x = Math.PI / 2;
+      latCanal.rotation.z = -Math.PI * 0.25;
+      latCanal.position.set(0.95, 0.58, -0.78);
+      innerEarGroup.add(latCanal);
+      // Superior (Anterior) semicircular canal
+      const supCanal = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.075, 12, 28, Math.PI * 1.4), scMat);
+      supCanal.rotation.y = Math.PI / 4;
+      supCanal.position.set(1.05, 0.85, -0.60);
+      innerEarGroup.add(supCanal);
+      // Posterior semicircular canal
+      const postCanal = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.075, 12, 28, Math.PI * 1.4), scMat);
+      postCanal.rotation.y = -Math.PI / 4;
+      postCanal.position.set(1.15, 0.48, -0.95);
+      innerEarGroup.add(postCanal);
+
+      registerPart('inner_ear', innerEarGroup);
+      petrousGroup.add(innerEarGroup);
+
+      /* --- 3. TYMPANIC MEMBRANE & OSSICLES (Lateral wall -> Medial oval window) --- */
+      const tmOssiclesGroup = new THREE.Group();
+
+      // Oblique inward-coning translucent Tympanic Membrane
+      const tmGeo = new THREE.ConeGeometry(0.92, 0.28, 36, 1, true);
+      const tmMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe2e8f0,
+        roughness: 0.25,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.26,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const tmMesh = new THREE.Mesh(tmGeo, tmMat);
+      tmMesh.rotation.z = -Math.PI / 2; // Cone apex points medially (+X)
+      tmMesh.rotation.x = 0.12;
+      tmMesh.position.set(-0.46, -0.20, 0.05);
+      tmMesh.userData.isShell = true;
+      tmOssiclesGroup.add(tmMesh);
+
+      // Tympanic annulus ring
+      const tmRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.92, 0.03, 10, 36),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 })
+      );
+      tmRing.rotation.y = Math.PI / 2;
+      tmRing.position.set(-0.58, -0.20, 0.05);
+      tmOssiclesGroup.add(tmRing);
+
+      // Ossicles material (ivory bone)
+      const ossMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.08 });
+
+      // Malleus (Head in epitympanic recess + Manubrium attached to TM)
+      const malleusHead = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 16), ossMat);
+      malleusHead.position.set(-0.22, 0.72, 0.18);
+      tmOssiclesGroup.add(malleusHead);
+
+      const malleusHandle = makeTube([
+        new THREE.Vector3(-0.22, 0.65, 0.18),
+        new THREE.Vector3(-0.34, 0.25, 0.12),
+        new THREE.Vector3(-0.36, -0.22, 0.05)
+      ], 0.055, 0xf8fafc, { tubularSegments: 16 });
+      tmOssiclesGroup.add(malleusHandle);
+
+      // Incus (Body + Short crus + Long crus descending medial to malleus handle)
+      const incusBody = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 16), ossMat);
+      incusBody.scale.set(0.9, 1.1, 1.2);
+      incusBody.position.set(-0.08, 0.70, -0.14);
+      tmOssiclesGroup.add(incusBody);
+
+      const incusLongCrus = makeTube([
+        new THREE.Vector3(-0.08, 0.62, -0.18),
+        new THREE.Vector3(-0.02, 0.32, -0.28),
+        new THREE.Vector3(0.06, 0.28, -0.34)
+      ], 0.048, 0xf8fafc, { tubularSegments: 16 });
+      tmOssiclesGroup.add(incusLongCrus);
+
+      // Stapes (Head/Neck + Anterior/Posterior crura + Footplate in Oval Window)
+      const stapesHead = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), ossMat);
+      stapesHead.position.set(0.11, 0.29, -0.35);
+      tmOssiclesGroup.add(stapesHead);
+
+      const stapesAntCrus = makeTube([
+        new THREE.Vector3(0.11, 0.29, -0.35),
+        new THREE.Vector3(0.30, 0.30, -0.24),
+        new THREE.Vector3(0.46, 0.30, -0.27)
+      ], 0.028, 0xf8fafc, { tubularSegments: 12 });
+      const stapesPostCrus = makeTube([
+        new THREE.Vector3(0.11, 0.29, -0.35),
+        new THREE.Vector3(0.30, 0.30, -0.46),
+        new THREE.Vector3(0.46, 0.30, -0.43)
+      ], 0.028, 0xf8fafc, { tubularSegments: 12 });
+      const stapesFootplate = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 16), ossMat);
+      stapesFootplate.rotation.z = Math.PI / 2;
+      stapesFootplate.scale.set(1, 1, 1.35);
+      stapesFootplate.position.set(0.47, 0.30, -0.35);
+      tmOssiclesGroup.add(stapesAntCrus, stapesPostCrus, stapesFootplate);
+
+      registerPart('tympanic_membrane_ossicles', tmOssiclesGroup);
+      petrousGroup.add(tmOssiclesGroup);
+
+      /* --- 4. INTERNAL CAROTID ARTERY (Petrous ICA: vertical -> abrupt ~90° anteromedial genu) --- */
+      const icaGroup = new THREE.Group();
+      const icaPts = [
+        new THREE.Vector3(0.35, -3.1, 1.25),   // Entering carotid canal from skull base
+        new THREE.Vector3(0.35, -1.65, 1.28),  // Vertical petrous segment
+        new THREE.Vector3(0.36, -0.78, 1.30),  // Touches ONLY anteroinferior corner of anterior wall
+        new THREE.Vector3(0.55, -0.58, 1.55),  // Abrupt ~90° genu right below Eustachian tube
+        new THREE.Vector3(1.15, -0.56, 2.25),  // Horizontal petrous segment running anteromedially
+        new THREE.Vector3(2.15, -0.52, 3.15)   // Toward midline cavernous sinus
+      ];
+      icaGroup.add(makeTube(icaPts, 0.36, 0xef4444, { tubularSegments: 56, radialSegments: 18, roughness: 0.32 }));
+      registerPart('ica', icaGroup);
+      petrousGroup.add(icaGroup);
+
+      /* --- 5. JUGULAR BULB & SIGMOID SINUS (IJV: inferior wall / floor) --- */
+      const ijvGroup = new THREE.Group();
+      const ijvPts = [
+        new THREE.Vector3(-0.35, 0.25, -2.65), // Sigmoid sinus posteriorly
+        new THREE.Vector3(0.05, -0.95, -1.85), // Curving down toward jugular foramen
+        new THREE.Vector3(0.25, -1.78, -0.35), // Superior jugular bulb directly beneath floor
+        new THREE.Vector3(0.20, -2.25, -0.15),
+        new THREE.Vector3(0.15, -3.25, -0.20)  // Descending as IJV
+      ];
+      ijvGroup.add(makeTube(ijvPts, 0.42, 0x3b82f6, { tubularSegments: 48, radialSegments: 18, roughness: 0.35 }));
+      // Bulbous expansion right beneath the tympanic floor
+      const bulbMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.58, 22, 18),
+        new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35, metalness: 0.1 })
+      );
+      bulbMesh.scale.set(0.95, 0.85, 1.15);
+      bulbMesh.position.set(0.24, -1.72, -0.30);
+      ijvGroup.add(bulbMesh);
+      registerPart('ijv', ijvGroup);
+      petrousGroup.add(ijvGroup);
+
+      /* --- 6. EUSTACHIAN (AUDITORY) TUBE (Anterior wall upper half -> anteromedial & inferior) --- */
+      const etGroup = new THREE.Group();
+      const etPts = [
+        new THREE.Vector3(0.05, 0.05, 1.32),   // Tympanic ostium on upper anterior wall
+        new THREE.Vector3(0.15, -0.05, 1.85),  // Bony portion directly above ICA genu
+        new THREE.Vector3(0.55, -0.30, 2.65),  // Coursing anteromedially & inferiorly
+        new THREE.Vector3(1.15, -0.68, 3.55)   // Toward nasopharynx (superolateral to horizontal ICA)
+      ];
+      etGroup.add(makeTube(etPts, 0.21, 0xa855f7, { tubularSegments: 36, roughness: 0.42, transparent: true, opacity: 0.85 }));
+      // Funnel ostium ring
+      const etFunnel = new THREE.Mesh(
+        new THREE.ConeGeometry(0.30, 0.35, 20, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.4, side: THREE.DoubleSide })
+      );
+      etFunnel.rotation.x = Math.PI / 2;
+      etFunnel.position.set(0.05, 0.05, 1.35);
+      etGroup.add(etFunnel);
+      registerPart('eustachian_tube', etGroup);
+      petrousGroup.add(etGroup);
+
+      /* --- 7. TENSOR TYMPANI (Anterior semicanal -> Processus cochleariformis 90° hook -> Malleus handle) --- */
+      const ttGroup = new THREE.Group();
+      // Muscle belly superior and parallel to Eustachian tube
+      const ttBellyPts = [
+        new THREE.Vector3(0.45, 0.22, 3.05),
+        new THREE.Vector3(0.32, 0.36, 2.10),
+        new THREE.Vector3(0.30, 0.45, 1.15),
+        new THREE.Vector3(0.34, 0.48, 0.55)    // Approaching cochleariform process
+      ];
+      ttGroup.add(makeTube(ttBellyPts, 0.14, 0xf97316, { tubularSegments: 32, roughness: 0.45 }));
+
+      // Processus cochleariformis (bony pulley hook on medial wall)
+      const pulley = new THREE.Mesh(
+        new THREE.TorusGeometry(0.10, 0.04, 10, 18, Math.PI * 1.2),
+        new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.4 })
+      );
+      pulley.position.set(0.34, 0.46, 0.46);
+      pulley.rotation.y = Math.PI / 2;
+      ttGroup.add(pulley);
+
+      // Glistening white tendon hooking ~90° laterally onto upper manubrium of malleus
+      const ttTendonPts = [
+        new THREE.Vector3(0.34, 0.47, 0.50),
+        new THREE.Vector3(0.28, 0.45, 0.38),
+        new THREE.Vector3(-0.02, 0.39, 0.24),
+        new THREE.Vector3(-0.32, 0.32, 0.13)   // Inserts on upper malleus handle
+      ];
+      ttGroup.add(makeTube(ttTendonPts, 0.045, 0xfff7ed, { tubularSegments: 24, roughness: 0.2 }));
+      registerPart('tensor_tympani', ttGroup);
+      petrousGroup.add(ttGroup);
+
+      /* --- 8. STAPEDIUS & PYRAMIDAL EMINENCE (Posterior wall -> Stapes neck) --- */
+      const stapGroup = new THREE.Group();
+      // Hollow conical pyramidal eminence on posterior wall
+      const pyrCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.20, 0.48, 18, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.5, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      );
+      pyrCone.rotation.x = Math.PI / 2; // Apex points anteriorly (+Z)
+      pyrCone.position.set(0.14, 0.28, -1.18);
+      stapGroup.add(pyrCone);
+
+      // Stapedius muscle belly inside pyramidal eminence
+      const stapBelly = makeTube([
+        new THREE.Vector3(0.14, 0.28, -1.48),
+        new THREE.Vector3(0.14, 0.28, -1.02)
+      ], 0.09, 0xfb7185, { tubularSegments: 16 });
+      stapGroup.add(stapBelly);
+
+      // Short white stapedius tendon projecting anteriorly to posterior neck of stapes
+      const stapTendon = makeTube([
+        new THREE.Vector3(0.14, 0.28, -0.96),
+        new THREE.Vector3(0.13, 0.29, -0.65),
+        new THREE.Vector3(0.12, 0.29, -0.37)
+      ], 0.032, 0xfff1f2, { tubularSegments: 16, roughness: 0.2 });
+      stapGroup.add(stapTendon);
+      registerPart('stapedius', stapGroup);
+      petrousGroup.add(stapGroup);
+
+      /* --- 9. FACIAL NERVE (CN VII: Tympanic horizontal segment -> Second genu -> Mastoid vertical segment) --- */
+      const fnGroup = new THREE.Group();
+      const fnPts = [
+        new THREE.Vector3(0.56, 0.62, 0.65),   // Geniculate ganglion area anterosuperiorly
+        new THREE.Vector3(0.48, 0.56, 0.05),   // Tympanic segment above promontory
+        new THREE.Vector3(0.45, 0.54, -0.45),  // Strictly superior to oval window & below lateral SC canal
+        new THREE.Vector3(0.28, 0.45, -1.05),  // Second genu behind posterior wall
+        new THREE.Vector3(0.16, -0.25, -1.32), // Mastoid vertical segment
+        new THREE.Vector3(0.12, -1.45, -1.38),
+        new THREE.Vector3(0.10, -2.55, -1.40)  // Descending toward stylomastoid foramen
+      ];
+      fnGroup.add(makeTube(fnPts, 0.11, 0xeab308, { tubularSegments: 48, roughness: 0.35 }));
+      registerPart('facial_nerve', fnGroup);
+      petrousGroup.add(fnGroup);
+
+      /* --- 10. CHORDA TYMPANI (CN VII: Posterior wall -> hugs inner TM between Malleus & Incus -> Petrotympanic fissure) --- */
+      const ctGroup = new THREE.Group();
+      const ctPts = [
+        new THREE.Vector3(0.14, -0.78, -1.34), // Branches from vertical mastoid CN VII
+        new THREE.Vector3(-0.08, -0.35, -1.12),// Ascends into posterior wall canaliculus
+        new THREE.Vector3(-0.24, 0.15, -0.62), // Enters cavity behind TM
+        new THREE.Vector3(-0.19, 0.24, -0.14), // Threads strictly between Malleus handle (-0.34, lateral) & Incus long crus (-0.02, medial)
+        new THREE.Vector3(-0.26, 0.22, 0.42),  // Continues hugging inner surface of anterior TM
+        new THREE.Vector3(-0.22, 0.08, 1.15),  // Exits anterosuperiorly via petrotympanic fissure
+        new THREE.Vector3(-0.10, -0.35, 1.85)  // Heading toward lingual nerve (V3)
+      ];
+      ctGroup.add(makeTube(ctPts, 0.052, 0xfacc15, { tubularSegments: 48, roughness: 0.25 }));
+      registerPart('chorda_tympani', ctGroup);
+      petrousGroup.add(ctGroup);
+
+      /* --- 11. TYMPANIC NERVE & PLEXUS (CN IX: Floor between ICA & IJV -> Promontory plexus -> Lesser petrosal n.) --- */
+      const tnGroup = new THREE.Group();
+      // Main trunk ascending through tympanic canaliculus between ICA (+1.28) and Jugular bulb (-0.30)
+      const tnTrunkPts = [
+        new THREE.Vector3(0.32, -2.45, 0.45),  // From CN IX inferior ganglion
+        new THREE.Vector3(0.34, -1.55, 0.48),  // Strictly in bony ridge between ICA & IJV
+        new THREE.Vector3(0.36, -0.78, 0.42),  // Enters floor (tympanic canaliculus)
+        new THREE.Vector3(0.34, -0.32, 0.25)   // Reaches cochlear promontory
+      ];
+      tnGroup.add(makeTube(tnTrunkPts, 0.052, 0x22d3ee, { tubularSegments: 28, roughness: 0.25 }));
+
+      // Branching Tympanic Plexus web fanning across promontory
+      const plexusBranches = [
+        [new THREE.Vector3(0.34, -0.32, 0.25), new THREE.Vector3(0.28, -0.05, 0.12), new THREE.Vector3(0.36, 0.24, 0.42)],
+        [new THREE.Vector3(0.34, -0.32, 0.25), new THREE.Vector3(0.32, -0.15, -0.12), new THREE.Vector3(0.40, 0.05, -0.22)],
+        [new THREE.Vector3(0.34, -0.32, 0.25), new THREE.Vector3(0.33, -0.18, 0.55), new THREE.Vector3(0.35, 0.02, 0.72)],
+        [new THREE.Vector3(0.28, -0.05, 0.12), new THREE.Vector3(0.32, -0.15, -0.12)],
+        [new THREE.Vector3(0.28, -0.05, 0.12), new THREE.Vector3(0.33, -0.18, 0.55)]
+      ];
+      plexusBranches.forEach(pts => {
+        tnGroup.add(makeTube(pts, 0.026, 0x67e8f9, { tubularSegments: 16, roughness: 0.25 }));
+      });
+
+      // Continuation anterosuperiorly as Lesser Petrosal Nerve
+      const lpnPts = [
+        new THREE.Vector3(0.36, 0.24, 0.42),
+        new THREE.Vector3(0.42, 0.65, 0.85),
+        new THREE.Vector3(0.55, 0.88, 1.55),
+        new THREE.Vector3(0.75, 0.75, 2.25)    // Heading out toward otic ganglion
+      ];
+      tnGroup.add(makeTube(lpnPts, 0.044, 0x22d3ee, { tubularSegments: 28, roughness: 0.25 }));
+      registerPart('tympanic_nerve', tnGroup);
+      petrousGroup.add(tnGroup);
+
+      /* --- 12. MASTOID ANTRUM & AIR CELLS (Posterior wall above pyramidal eminence) --- */
+      const mastoidGroup = new THREE.Group();
+      const mastMat = new THREE.MeshStandardMaterial({
+        color: 0x64748b,
+        roughness: 0.6,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.55
+      });
+      // Aditus ad antrum connector
+      const aditus = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.55, 16), mastMat);
+      aditus.rotation.x = Math.PI / 2;
+      aditus.position.set(-0.08, 0.92, -1.42);
+      mastoidGroup.add(aditus);
+
+      // Honeycomb cluster of mastoid air cells
+      const cellCoords = [
+        [-0.25, 0.95, -1.95, 0.42],
+        [-0.55, 0.65, -2.15, 0.34],
+        [-0.15, 0.45, -2.10, 0.32],
+        [-0.45, 0.15, -2.25, 0.36],
+        [-0.65, -0.35, -2.05, 0.35],
+        [-0.28, -0.55, -2.20, 0.30],
+        [-0.52, -0.95, -1.95, 0.32],
+        [-0.15, 1.25, -2.20, 0.28]
+      ];
+      cellCoords.forEach(([cx, cy, cz, cr]) => {
+        const cell = new THREE.Mesh(new THREE.DodecahedronGeometry(cr, 1), mastMat);
+        cell.position.set(cx, cy, cz);
+        mastoidGroup.add(cell);
+      });
+      registerPart('mastoid', mastoidGroup);
+      petrousGroup.add(mastoidGroup);
+
+      return earRoot;
+    }
+
+    /* =========================================================================
+       4. SCENE INITIALIZATION
+       ========================================================================= */
+    function initThree() {
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        document.getElementById('cdn-error-banner').classList.remove('hidden');
+        return;
+      }
+
+      const container = document.getElementById('viewport-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x05070b);
+
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight * 0.52;
+
+      camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      camera.position.set(-5.8, 2.8, 6.2);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 2.2;
+      controls.maxDistance = 28;
+      controls.target.set(0.2, 0.0, 0.2);
+
+      // Cancel camera preset animation immediately when user drags
+      controls.addEventListener('start', () => {
+        camAnim = null;
+      });
+
+      // Studio 3-point lighting for crisp dark-mode contrast
+      scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyLight.position.set(-8, 12, 10);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+      fillLight.position.set(10, -4, 8);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xfde68a, 0.45);
+      rimLight.position.set(0, 8, -12);
+      scene.add(rimLight);
+
+      // Build Right & Left Ear Assemblies
+      rightEarRoot = buildEarAssembly();
+      leftEarRoot = buildEarAssembly();
+      leftEarRoot.scale.x = -1; // Mirror across sagittal midline
+      leftEarRoot.visible = false;
+
+      scene.add(rightEarRoot);
+      scene.add(leftEarRoot);
+
+      // Subtle Midline Sphenoid / Nasopharynx Reference Plane (shown only in Bilateral mode)
+      midlineRefGroup = new THREE.Group();
+      const midPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.5, 5.5),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false })
+      );
+      midPlane.rotation.y = Math.PI / 2;
+      midPlane.position.set(0, -0.3, 1.4);
+      const midBorder = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.PlaneGeometry(6.5, 5.5)),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 })
+      );
+      midBorder.rotation.y = Math.PI / 2;
+      midBorder.position.copy(midPlane.position);
+      midlineRefGroup.add(midPlane, midBorder);
+      midlineRefGroup.visible = false;
+      scene.add(midlineRefGroup);
+
+      // Optional 3D Axes Triad (OFF by default)
+      axesHelperGroup = new THREE.Group();
+      const axisLen = 4.2;
+      axesHelperGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), axisLen, 0xef4444, 0.35, 0.2));
+      axesHelperGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), axisLen, 0x10b981, 0.35, 0.2));
+      axesHelperGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0), axisLen, 0x38bdf8, 0.35, 0.2));
+      axesHelperGroup.visible = false;
+      scene.add(axesHelperGroup);
+
+      // Optional Reference Grid (OFF by default)
+      gridHelper = new THREE.GridHelper(16, 16, 0x334155, 0x1e293b);
+      gridHelper.position.y = -3.2;
+      gridHelper.visible = false;
+      scene.add(gridHelper);
+
+      // Raycasting for clicking 3D structures
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+      let pointerDownPos = { x: 0, y: 0 };
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        const dx = e.clientX - pointerDownPos.x;
+        const dy = e.clientY - pointerDownPos.y;
+        if (Math.hypot(dx, dy) > 6) return; // Ignore orbit drags
+
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const targets = [];
+        if (rightEarRoot.visible) targets.push(rightEarRoot);
+        if (leftEarRoot.visible) targets.push(leftEarRoot);
+
+        const hits = raycaster.intersectObjects(targets, true);
+        for (let i = 0; i < hits.length; i++) {
+          const obj = hits[i].object;
+          if (obj.visible && obj.userData && obj.userData.structureId) {
+            const sid = obj.userData.structureId;
+            if (!visibilityState[sid]) continue;
+            // Skip outer transparent cavity shell if another inner structure is right behind it
+            if (sid === 'tympanic_cavity' && hits.length > i + 1) continue;
+            selectStructure(sid);
+            return;
+          }
+        }
+        // Clicked empty background -> clear selection
+        clearSelection();
+      });
+
+      window.addEventListener('resize', onWindowResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(onWindowResize).observe(container);
+      }
+      animate();
+    }
+
+    function onWindowResize() {
+      if (!renderer || !camera) return;
+      const container = document.getElementById('viewport-container');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (camAnim) {
+        const now = performance.now();
+        const t = Math.min(1, (now - camAnim.startTime) / camAnim.duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+        controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+        if (t >= 1) camAnim = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       5. VISUAL STATE & INTERACTION LOGIC
+       ========================================================================= */
+    function updateMaterials() {
+      STRUCTURES.forEach(s => {
+        const isVis = visibilityState[s.id];
+        const isSelected = (selectedId === s.id);
+        const isHighlighted = isSelected || (isFocus4On && FOCUS4_IDS.includes(s.id));
+        const shouldGhost = (selectedId !== null && !isSelected) || (isFocus4On && !FOCUS4_IDS.includes(s.id));
+
+        structureGroupsMap[s.id].forEach(grp => {
+          grp.visible = isVis;
+          grp.traverse(obj => {
+            if (!obj.isMesh || !obj.material) return;
+            const mat = obj.material;
+            let targetOpacity = obj.userData.baseOpacity;
+
+            if (obj.userData.isShell) {
+              targetOpacity = isTransparentShell ? obj.userData.baseOpacity : 0.72;
+            }
+
+            if (shouldGhost) {
+              mat.transparent = true;
+              mat.opacity = Math.min(targetOpacity, 0.14);
+              mat.depthWrite = false;
+              if (mat.emissive) {
+                mat.emissive.setHex(0x000000);
+                mat.emissiveIntensity = 0;
+              }
+            } else {
+              mat.opacity = targetOpacity;
+              mat.transparent = obj.userData.baseTransparent || targetOpacity < 0.99;
+              mat.depthWrite = !mat.transparent || targetOpacity > 0.65;
+              if (mat.emissive) {
+                if (isHighlighted) {
+                  mat.emissive.setHex(new THREE.Color(s.color).getHex());
+                  mat.emissiveIntensity = isSelected ? 0.45 : 0.28;
+                } else {
+                  mat.emissive.setHex(obj.userData.baseEmissive);
+                  mat.emissiveIntensity = obj.userData.baseEmissiveIntensity;
+                }
+              }
+            }
+          });
+        });
+      });
+    }
+
+    function selectStructure(id) {
+      if (selectedId === id) {
+        clearSelection();
+        return;
+      }
+      selectedId = id;
+      if (!visibilityState[id]) {
+        visibilityState[id] = true;
+      }
+      const s = STRUCTURES.find(item => item.id === id);
+      if (s) {
+        document.getElementById('detail-en').textContent = s.en;
+        document.getElementById('detail-zh').textContent = s.zh;
+        document.getElementById('detail-group').textContent = s.group;
+        document.getElementById('detail-wall').textContent = s.wall;
+        document.getElementById('detail-pathway').textContent = s.pathway;
+        document.getElementById('detail-clinical').textContent = s.clinical;
+      }
+      renderStructureChips();
+      updateMaterials();
+    }
+
+    function clearSelection() {
+      selectedId = null;
+      document.getElementById('detail-en').textContent = 'Middle Ear & Tympanic Cavity Overview';
+      document.getElementById('detail-zh').textContent = '點選 3D 模型或下方任一結構卡片檢視空間走線與臨床考點';
+      document.getElementById('detail-group').textContent = 'Overview';
+      document.getElementById('detail-wall').textContent = '45° oblique biconcave narrow cleft along the petrous temporal bone (沿顳骨岩部斜插 45° 的雙凹扁窄腔室).';
+      document.getElementById('detail-pathway').textContent = 'Use the camera presets above or click any chip below to isolate muscles, nerves, vessels, and inner ear landmarks.';
+      document.getElementById('detail-clinical').textContent = 'Toggle "Textbook 6-Wall Box" to see why textbooks flatten this narrow oblique cleft and the ICA genu into a cube.';
+      renderStructureChips();
+      updateMaterials();
+    }
+
+    function toggleStructureVisibility(id, evt) {
+      if (evt) evt.stopPropagation();
+      visibilityState[id] = !visibilityState[id];
+      if (!visibilityState[id] && selectedId === id) {
+        clearSelection();
+        return;
+      }
+      renderStructureChips();
+      updateMaterials();
+    }
+
+    function setGroupVisibility(groupName, show) {
+      STRUCTURES.filter(s => s.group === groupName).forEach(s => {
+        visibilityState[s.id] = show;
+      });
+      renderStructureChips();
+      updateMaterials();
+    }
+
+    function showAllStructures() {
+      STRUCTURES.forEach(s => { visibilityState[s.id] = true; });
+      isFocus4On = false;
+      document.getElementById('toggle-focus4').classList.remove('active');
+      clearSelection();
+    }
+
+    function focusWall(structId, camPreset) {
+      selectStructure(structId);
+      setCameraPreset(camPreset);
+    }
+
+    /* =========================================================================
+       6. SIDE MODE, CAMERA PRESETS & OVERLAY TOGGLES
+       ========================================================================= */
+    function setSideMode(mode) {
+      currentSide = mode;
+      ['right', 'bilateral', 'left'].forEach(m => {
+        document.getElementById('side-' + m).classList.toggle('active', m === mode);
+      });
+
+      if (mode === 'right') {
+        rightEarRoot.visible = true;
+        rightEarRoot.position.set(0, 0, 0);
+        leftEarRoot.visible = false;
+        midlineRefGroup.visible = false;
+      } else if (mode === 'left') {
+        rightEarRoot.visible = false;
+        leftEarRoot.visible = true;
+        leftEarRoot.position.set(0, 0, 0);
+        midlineRefGroup.visible = false;
+      } else {
+        // Bilateral mirrored across X = 0 midline
+        rightEarRoot.visible = true;
+        leftEarRoot.visible = true;
+        rightEarRoot.position.set(-3.6, 0, 0);
+        leftEarRoot.position.set(3.6, 0, 0);
+        midlineRefGroup.visible = true;
+      }
+      setCameraPreset('overview');
+    }
+
+    function setCameraPreset(preset) {
+      document.querySelectorAll('.cam-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.cam === preset);
+      });
+
+      const sign = (currentSide === 'left') ? -1 : 1;
+      const isBilat = (currentSide === 'bilateral');
+      let toPos, toTarget = new THREE.Vector3(0.1 * sign, 0.0, 0.2);
+
+      if (isBilat) {
+        if (preset === 'superior') {
+          toPos = new THREE.Vector3(0, 11.5, 2.2);
+          toTarget = new THREE.Vector3(0, 0, 1.2);
+        } else if (preset === 'posterior') {
+          toPos = new THREE.Vector3(0, 2.5, -10.5);
+          toTarget = new THREE.Vector3(0, 0, 0.2);
+        } else {
+          toPos = new THREE.Vector3(0, 4.2, 11.5);
+          toTarget = new THREE.Vector3(0, -0.2, 0.8);
+        }
+      } else {
+        switch (preset) {
+          case 'superior':
+            // Top-down view showing 45° petrous angle & ICA early turn
+            toPos = new THREE.Vector3(0.2 * sign, 8.2, 1.4);
+            toTarget = new THREE.Vector3(0.4 * sign, -0.2, 0.8);
+            break;
+          case 'textbook_lateral':
+            // Aligned perpendicular to the 45° oblique lateral wall (looking straight at medial promontory)
+            toPos = new THREE.Vector3(-4.8 * sign, 0.2, 4.8);
+            toTarget = new THREE.Vector3(0.2 * sign, 0.0, 0.1);
+            break;
+          case 'medial_to_lateral':
+            // Looking from inner ear outward toward tympanic membrane & chorda tympani
+            toPos = new THREE.Vector3(4.6 * sign, 0.4, -4.4);
+            toTarget = new THREE.Vector3(-0.1 * sign, 0.0, 0.0);
+            break;
+          case 'posterior':
+            // Looking at posterior mastoid wall, pyramidal eminence, stapedius & CN VII
+            toPos = new THREE.Vector3(-4.4 * sign, 1.0, -4.6);
+            toTarget = new THREE.Vector3(0.1 * sign, 0.1, -0.6);
+            break;
+          case 'overview':
+          default:
+            toPos = new THREE.Vector3(-5.8 * sign, 2.8, 6.2);
+            toTarget = new THREE.Vector3(0.2 * sign, 0.0, 0.2);
+            break;
+        }
+      }
+
+      camAnim = {
+        startTime: performance.now(),
+        duration: 550,
+        fromPos: camera.position.clone(),
+        toPos,
+        fromTarget: controls.target.clone(),
+        toTarget
+      };
+    }
+
+    function toggleAxes() {
+      isAxesOn = !isAxesOn;
+      if (axesHelperGroup) axesHelperGroup.visible = isAxesOn;
+      document.getElementById('toggle-axes').classList.toggle('active', isAxesOn);
+      document.getElementById('axes-legend').classList.toggle('hidden', !isAxesOn);
+    }
+
+    function toggleGrid() {
+      isGridOn = !isGridOn;
+      if (gridHelper) gridHelper.visible = isGridOn;
+      document.getElementById('toggle-grid').classList.toggle('active', isGridOn);
+    }
+
+    function toggleTransparentShell() {
+      isTransparentShell = !isTransparentShell;
+      document.getElementById('toggle-transparent').classList.toggle('active', isTransparentShell);
+      updateMaterials();
+    }
+
+    function toggleTextbookBox() {
+      isTextbookBoxOn = !isTextbookBoxOn;
+      textbookBoxGroups.forEach(g => { g.visible = isTextbookBoxOn; });
+      document.getElementById('toggle-box').classList.toggle('active', isTextbookBoxOn);
+    }
+
+    function toggleFocus4() {
+      isFocus4On = !isFocus4On;
+      document.getElementById('toggle-focus4').classList.toggle('active', isFocus4On);
+      if (isFocus4On) {
+        FOCUS4_IDS.forEach(id => { visibilityState[id] = true; });
+        selectedId = null;
+      }
+      renderStructureChips();
+      updateMaterials();
+    }
+
+    function toggleTheme() {
+      isDarkTheme = !isDarkTheme;
+      document.documentElement.classList.toggle('dark', isDarkTheme);
+      document.documentElement.classList.toggle('light', !isDarkTheme);
+      document.getElementById('theme-label').textContent = isDarkTheme ? 'Dark 黑底' : 'Light 白底';
+      if (scene) {
+        scene.background = new THREE.Color(isDarkTheme ? 0x05070b : 0xeef2f6);
+      }
+    }
+
+    /* =========================================================================
+       7. RENDER GROUPED STRUCTURE CHIPS WITH EYE TOGGLES
+       ========================================================================= */
+    function renderStructureChips() {
+      const container = document.getElementById('structure-groups-container');
+      container.innerHTML = '';
+
+      GROUPS.forEach(groupName => {
+        const items = STRUCTURES.filter(s => s.group === groupName);
+        const card = document.createElement('div');
+        card.className = 'panel-card p-3';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between mb-2';
+        header.innerHTML = `
+          <span class="text-xs font-bold tracking-wide">${groupName}</span>
+          <div class="flex gap-1.5">
+            <button class="text-[11px] px-2 py-0.5 rounded border hover:border-sky-400 cursor-pointer" style="border-color: var(--border-subtle); color: var(--text-secondary);" onclick="setGroupVisibility('${groupName}', true)">All 全顯</button>
+            <button class="text-[11px] px-2 py-0.5 rounded border hover:border-sky-400 cursor-pointer" style="border-color: var(--border-subtle); color: var(--text-secondary);" onclick="setGroupVisibility('${groupName}', false)">None 全隱</button>
+          </div>
+        `;
+        card.appendChild(header);
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2';
+
+        items.forEach(s => {
+          const isVis = visibilityState[s.id];
+          const isSel = (selectedId === s.id);
+          const chip = document.createElement('div');
+          chip.className = `struct-chip ${isSel ? 'selected' : ''} ${!isVis ? 'hidden-item' : ''}`;
+
+          const eyeIcon = isVis
+            ? `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`
+            : `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+          chip.innerHTML = `
+            <div class="chip-main" onclick="selectStructure('${s.id}')">
+              <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${s.color};"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate">${s.en}</div>
+                <div class="text-[11px] truncate" style="color: var(--text-secondary);">${s.zh}</div>
+              </div>
+            </div>
+            <button class="eye-btn" title="Toggle visibility 顯示／隱藏" onclick="toggleStructureVisibility('${s.id}', event)">
+              ${eyeIcon}
+            </button>
+          `;
+          grid.appendChild(chip);
+        });
+
+        card.appendChild(grid);
+        container.appendChild(card);
+      });
+    }
+
+    /* =========================================================================
+       8. CLEAN STANDALONE HTML DOWNLOAD
+       ========================================================================= */
+    function downloadStandaloneHTML() {
+      const clone = document.documentElement.cloneNode(true);
+      // Remove dynamically inserted WebGL <canvas> inside #viewport-container so reload starts cleanly
+      const vp = clone.querySelector('#viewport-container');
+      if (vp) {
+        vp.querySelectorAll('canvas').forEach(c => c.remove());
+      }
+      // Clear dynamically rendered chips so they rebuild cleanly on load
+      const sg = clone.querySelector('#structure-groups-container');
+      if (sg) sg.innerHTML = '';
+
+      const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '05b_middle_ear_tympanic_3d.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* =========================================================================
+       9. BOOTSTRAP ON WINDOW LOAD
+       ========================================================================= */
+    window.onload = function () {
+      renderStructureChips();
+      initThree();
+      updateMaterials();
+    };
+  </script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "structure-groups-container", "chipSel": ".struct-chip", "grpSel": "#structure-groups-container > div", "eyeSel": ".eye-btn", "hidCls": ["hidden-item"], "hasBatch": true, "isGuide": false};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initNativeThemeSync() {
+  let syncingFromParent = false;
+  function applyDesired(theme) {
+    const wantLight = (theme === 'light');
+    const curLight = (document.documentElement.classList.contains("light"));
+    if (wantLight === curLight) return;
+    syncingFromParent = true;
+    const btn = document.getElementById('btn-theme');
+    if (btn) btn.click();
+    setTimeout(() => { syncingFromParent = false; }, 30);
+  }
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') applyDesired(e.data.theme);
+  });
+  function boot() {
+    const el = document.getElementById('btn-theme');
+    if (el) {
+      el.addEventListener('click', () => {
+        if (syncingFromParent) return;
+        setTimeout(() => {
+          const th = (document.documentElement.classList.contains("light")) ? 'light' : 'dark';
+          try { localStorage.setItem('atlas_theme_v1', th); } catch (err) {}
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: th }, '*');
+          }
+        }, 20);
+      });
+    }
+    try {
+      const saved = localStorage.getItem('atlas_theme_v1');
+      if (saved === 'light') applyDesired('light');
+    } catch (err) {}
+  }
+  window.addEventListener('load', () => setTimeout(boot, 80));
+})();
+</script>
+
+</body>
+</html>

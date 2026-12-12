@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06 · Thyroid, Parathyroid, Trachea &amp; Esophagus 3D</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    /* ==========================================================================
+       Medical Atlas Dark Clinical Slate Theme — Unobstructed 3D Viewport
+       ========================================================================== */
+    :root {
+      --bg-base: #0b1120;
+      --bg-surface: #111827;
+      --bg-elevated: #1e293b;
+      --bg-elevated-hover: #273549;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.34);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --cyan-border: rgba(56, 189, 248, 0.45);
+
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --emerald-border: rgba(52, 211, 153, 0.44);
+
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --amber-border: rgba(251, 191, 36, 0.44);
+
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --rose-border: rgba(251, 113, 133, 0.44);
+
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --violet-border: rgba(167, 139, 250, 0.44);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input { font-family: inherit; }
+
+    /* ==========================================================================
+       1. TOP 3D VIEWPORT: 100% Unobstructed (ZERO floating HUD / labels)
+       ========================================================================== */
+    .viewport-shell {
+      width: 100%;
+      height: 62vh;
+      min-height: 460px;
+      max-height: 700px;
+      background: radial-gradient(circle at 50% 44%, #14223d 0%, #0b1120 78%);
+      border-bottom: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container:active { cursor: grabbing; }
+    #canvas-container.hovering { cursor: pointer; }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* ==========================================================================
+       2. BOTTOM CONTROL STACK
+       ========================================================================== */
+    .deck {
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px 20px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+    }
+
+    /* Title Bar */
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mod-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: var(--rose-soft);
+      border: 1px solid var(--rose-border);
+      color: var(--rose);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .title-group .sub {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.81rem;
+      font-weight: 650;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+      min-height: 38px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-elevated-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #04131f;
+      border-color: rgba(125, 211, 252, 0.55);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      color: #04131f;
+    }
+
+    /* Inline Orientation Legend */
+    .orient-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(11, 17, 32, 0.8);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .orient-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .orient-pill {
+      font-family: var(--font-mono);
+      background: rgba(30, 41, 59, 0.85);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .orient-pill strong { color: var(--cyan); }
+
+    /* Section Headings */
+    .row-label {
+      font-size: 0.72rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-label .zh {
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    /* Camera & Focus Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-btn, .focus-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: 44px;
+    }
+
+    .preset-btn .en, .focus-btn .en { font-size: 0.8rem; font-weight: 700; line-height: 1.2; }
+    .preset-btn .zh, .focus-btn .zh { font-size: 0.69rem; color: var(--text-muted); margin-top: 2px; }
+    .preset-btn:hover, .focus-btn:hover { background: var(--bg-elevated-hover); border-color: var(--border-strong); }
+
+    .preset-btn.active { background: var(--cyan-soft); border-color: var(--cyan-border); }
+    .preset-btn.active .en { color: var(--cyan); }
+
+    .focus-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.3);
+    }
+    .focus-btn.active .en { color: var(--amber); }
+
+    /* Display Toggles */
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.79rem;
+      font-weight: 650;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+      min-height: 38px;
+    }
+
+    .toggle-chip input {
+      accent-color: var(--cyan);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .toggle-chip.on {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--text-primary);
+    }
+
+    /* Grouped Structure Selector Chips */
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    .group-card {
+      background: rgba(11, 17, 32, 0.56);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+    }
+
+    .group-card.full-span { grid-column: 1 / -1; }
+
+    .group-head {
+      margin: 0 0 8px;
+      font-size: 0.77rem;
+      font-weight: 750;
+      color: var(--cyan);
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .group-head .zh { font-size: 0.71rem; color: var(--text-muted); font-weight: 500; }
+
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .struct-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .struct-chip:hover { background: var(--bg-elevated-hover); border-color: var(--border-strong); }
+    .struct-chip.selected {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .chip-text { display: flex; flex-direction: column; }
+    .chip-text .en { font-size: 0.77rem; font-weight: 650; line-height: 1.18; }
+    .chip-text .zh { font-size: 0.67rem; color: var(--text-muted); margin-top: 2px; }
+    .struct-chip.selected .chip-text .en { color: var(--cyan); }
+
+    /* Bilingual Detail Card */
+    .detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .detail-title {
+      margin: 0;
+      font-size: 1.14rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .detail-zh {
+      margin: 3px 0 0;
+      font-size: 0.88rem;
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .meta-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 7px;
+    }
+
+    .cat-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .loc-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--violet-soft);
+      color: var(--violet);
+      border: 1px solid var(--violet-border);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .detail-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .detail-box h4 {
+      margin: 0 0 7px;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .detail-box p, .detail-box ul {
+      margin: 0;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .detail-box ul { padding-left: 17px; }
+    .detail-box li { margin-bottom: 4px; }
+
+    .detail-box.pearl {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+    }
+
+    .detail-box.pearl h4 { color: var(--amber); }
+    .detail-box.pearl p, .detail-box.pearl ul { color: #fef3c7; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      background: #0f172a;
+      color: var(--text-primary);
+      border: 1px solid var(--emerald-border);
+      padding: 10px 15px;
+      border-radius: var(--radius-md);
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1040px) {
+      .groups-grid, .detail-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .deck { padding: 14px 12px 36px; }
+      .viewport-shell { height: 52vh; min-height: 380px; }
+    }
+  
+    /* === UNIFIED V2: 100dvh FIXED SPLIT + INDIVIDUAL EYE + SEARCH BAR === */
+    html, body {
+      height: 100dvh !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    .viewport-shell {
+      flex: 0 0 52dvh !important;
+      height: 52dvh !important;
+      min-height: 220px !important;
+      max-height: none !important;
+      border-bottom: 1px solid #1e293b;
+    }
+    main.deck, main.controls-wrapper {
+      flex: 1 1 48dvh !important;
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      width: 100% !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    .neck-search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+    }
+    .neck-search-input {
+      flex: 1 1 200px;
+      min-width: 160px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .neck-search-input:focus { border-color: #38bdf8; }
+    .neck-sbtn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .neck-sbtn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .neck-sbtn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .neck-search-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .neck-chip-pair {
+      display: inline-flex;
+      align-items: stretch;
+      max-width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .neck-chip-pair .struct-chip {
+      border-top-right-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+      margin: 0 !important;
+    }
+    .neck-chip-pair.is-hidden-struct {
+      opacity: 0.42;
+    }
+    .neck-eye-btn {
+      appearance: none;
+      background: #0d1628;
+      border: 1px solid #334155;
+      border-left: none;
+      color: #cbd5e1;
+      padding: 0 8px;
+      min-width: 30px;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .neck-eye-btn:hover { background: #1e293b; color: #fff; }
+    .neck-eye-btn.is-off {
+      background: #1f1320;
+      border-color: #7f1d1d;
+      color: #f87171;
+    }
+    .neck-grp-hidden { display: none !important; }
+
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       TOP 3D VIEWPORT: 100% Unobstructed Canvas (Zero Floating Overlays)
+       ====================================================================== -->
+  <div class="viewport-shell">
+    <div id="canvas-container" aria-label="Interactive 3D Thyroid, Parathyroid, Trachea and Esophagus"></div>
+  </div>
+
+  <!-- ======================================================================
+       BOTTOM CONTROL PANEL (Clean Vertical Stack)
+       ====================================================================== -->
+  <main class="deck">
+
+    <!-- Compact Title Bar -->
+    <section class="panel header-bar">
+      <div class="title-group">
+        <div class="mod-badge">06</div>
+        <div>
+          <h1>06 · Thyroid, Parathyroid, Trachea &amp; Esophagus</h1>
+          <div class="sub">甲狀腺、副甲狀腺、氣管與食道 · Endocrine / Respiratory / Alimentary Visceral Layers</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="./00_neck_atlas_guide.html" class="btn">← 00 Guide <span style="opacity:0.75;">目錄</span></a>
+        <button type="button" id="reset-view-btn" class="btn">Reset View (重設視角)</button>
+        <button type="button" id="export-html-btn" class="btn btn-primary">Export Standalone .html (下載離線檔)</button>
+      </div>
+    </section>
+
+    <!-- Inline Anatomical Orientation Legend -->
+    <section class="orient-legend" aria-label="Anatomical Orientation Legend">
+      <div class="orient-pills">
+        <span class="orient-pill"><strong>+Y</strong> Superior (上)</span>
+        <span class="orient-pill"><strong>-Y</strong> Inferior (下)</span>
+        <span class="orient-pill"><strong>+Z</strong> Anterior (前)</span>
+        <span class="orient-pill"><strong>-Z</strong> Posterior (後)</span>
+        <span class="orient-pill"><strong>+X</strong> Left (左側)</span>
+        <span class="orient-pill"><strong>-X</strong> Right (右側)</span>
+      </div>
+      <span style="color:var(--text-muted);">Y Anchors: C3 Hyoid (+4.6) · C4–5 Thyroid (+3.2) · C6 Cricoid (+1.8) · C7 Isthmus (+0.5) · T1 (-0.8) · T4–5 Carina (-4.2)</span>
+    </section>
+
+    <!-- Camera Presets & High-Yield Exam Focus Presets -->
+    <section class="panel">
+      <div class="row-label">
+        <span>Camera Presets <span class="zh">視角預設</span></span>
+        <span class="zh">Left-Drag: Orbit · Right-Drag: Pan · Scroll: Zoom · Click 3D Mesh: Isolate</span>
+      </div>
+      <div class="btn-row" id="camera-row" style="margin-bottom: 14px;">
+        <button type="button" class="preset-btn active" data-cam="anterior">
+          <span class="en">Anterior View</span><span class="zh">前視・甲狀腺與氣管</span>
+        </button>
+        <button type="button" class="preset-btn" data-cam="posterior">
+          <span class="en">Posterior View</span><span class="zh">後視・副甲狀腺與喉返神經</span>
+        </button>
+        <button type="button" class="preset-btn" data-cam="right_postlat">
+          <span class="en">Right Posterolateral</span><span class="zh">右後外・動脈與喉返神經交叉</span>
+        </button>
+        <button type="button" class="preset-btn" data-cam="left_postlat">
+          <span class="en">Left Posterolateral</span><span class="zh">左後外・氣管食道溝</span>
+        </button>
+        <button type="button" class="preset-btn" data-cam="superior_axial">
+          <span class="en">Superior Axial View</span><span class="zh">俯視・三層臟器分層</span>
+        </button>
+        <button type="button" class="preset-btn" data-cam="tracheostomy">
+          <span class="en">Tracheostomy Focus</span><span class="zh">氣管造口與血管避險</span>
+        </button>
+      </div>
+
+      <div class="row-label">
+        <span>High-Yield Exam Focus Presets <span class="zh">七大高頻國考聚焦（自動隔離並飛至最佳視角）</span></span>
+      </div>
+      <div class="btn-row" id="focus-row">
+        <button type="button" class="focus-btn active" data-focus="all">
+          <span class="en">1. All Structures</span><span class="zh">全部結構</span>
+        </button>
+        <button type="button" class="focus-btn" data-focus="three_layers">
+          <span class="en">2. 3 Visceral Layers</span><span class="zh">三層臟器：內分泌/呼吸/消化</span>
+        </button>
+        <button type="button" class="focus-btn" data-focus="ita_rln">
+          <span class="en">3. ITA × RLN Danger Zone</span><span class="zh">外科高危：下甲狀腺動脈 × 喉返神經</span>
+        </button>
+        <button type="button" class="focus-btn" data-focus="sta_ebsln">
+          <span class="en">4. STA × EBSLN Upper Pole</span><span class="zh">上極高危：上甲狀腺動脈 × 外喉神經</span>
+        </button>
+        <button type="button" class="focus-btn" data-focus="venous_contrast">
+          <span class="en">5. Venous Drainage Contrast</span><span class="zh">靜脈回流對照：IJV vs 頭臂靜脈</span>
+        </button>
+        <button type="button" class="focus-btn" data-focus="parathyroids_ectopic">
+          <span class="en">6. Parathyroids &amp; Ectopic Sites</span><span class="zh">副甲狀腺與異位機率點</span>
+        </button>
+        <button type="button" class="focus-btn" data-focus="thyroglossal_trach">
+          <span class="en">7. Thyroglossal Tract &amp; Tracheostomy</span><span class="zh">甲狀舌管與氣切窗口</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Manual Display Toggles -->
+    <section class="panel">
+      <div class="row-label">
+        <span>Manual Display Toggles <span class="zh">顯示與變異圖層開關</span></span>
+        <button type="button" id="clear-sel-btn" class="btn" style="padding:4px 10px; min-height:28px; font-size:0.75rem;">Clear Selection (清除選取)</button>
+      </div>
+      <div class="toggle-row">
+        <label class="toggle-chip" id="lbl-axes">
+          <input type="checkbox" id="chk-axes" />
+          <span>Axes (軸向)</span>
+        </label>
+        <label class="toggle-chip" id="lbl-grid">
+          <input type="checkbox" id="chk-grid" />
+          <span>Grid (網格)</span>
+        </label>
+        <label class="toggle-chip on" id="lbl-outer">
+          <input type="checkbox" id="chk-outer" checked />
+          <span>Transparent Outer Layer (半透明筋膜鞘與甲狀腺外層)</span>
+        </label>
+        <label class="toggle-chip" id="lbl-straps">
+          <input type="checkbox" id="chk-straps" />
+          <span>Strap Muscles (舌骨下肌群)</span>
+        </label>
+        <label class="toggle-chip on" id="lbl-pyramidal">
+          <input type="checkbox" id="chk-pyramidal" checked />
+          <span>Pyramidal Lobe &amp; Thyroglossal Duct (錐狀葉與甲狀舌管)</span>
+        </label>
+        <label class="toggle-chip" id="lbl-ima">
+          <input type="checkbox" id="chk-ima" />
+          <span>Thyroid Ima Artery 10% (甲狀腺最下動脈變異)</span>
+        </label>
+        <label class="toggle-chip" id="lbl-ectopic">
+          <input type="checkbox" id="chk-ectopic" />
+          <span>Ectopic Parathyroid Map (副甲狀腺異位分佈)</span>
+        </label>
+        <label class="toggle-chip" id="lbl-vlevels">
+          <input type="checkbox" id="chk-vlevels" />
+          <span>Vertebral Levels C3–T5 (脊椎高度參考環)</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Grouped Structure Selector Chips -->
+    <section class="panel">
+      <div class="row-label">
+        <span>Anatomical Structure Directory <span class="zh">點擊結構標籤或 3D 模型隔離高亮</span></span>
+      </div>
+      <div class="groups-grid" id="structure-groups"></div>
+    </section>
+
+    <!-- Bilingual Detail Card -->
+    <section class="panel" id="detail-card"></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* ========================================================================
+       Snapshot Pristine Source HTML for Clean Offline Export
+       ======================================================================== */
+    let CLEAN_HTML_SNAPSHOT = '';
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        CLEAN_HTML_SNAPSHOT = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      });
+    } else {
+      CLEAN_HTML_SNAPSHOT = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    }
+
+    /* ========================================================================
+       1. Anatomical Dataset — 7 Groups, Complete Neck II Grounded Metadata
+       ======================================================================== */
+    const GROUPS = [
+      {
+        titleEn: '1. Endocrine Layer',
+        titleZh: '內分泌層（甲狀腺、副甲狀腺與包膜）',
+        ids: ['thyroid_gland', 'pyramidal_lobe', 'thyroglossal_tract', 'thyroid_capsule', 'thyroid_sheath', 'parathyroid_glands', 'ectopic_parathyroids']
+      },
+      {
+        titleEn: '2. Respiratory Layer',
+        titleZh: '呼吸層（舌骨、喉軟骨、氣管與氣切窗）',
+        ids: ['hyoid_bone', 'thyroid_cartilage', 'cricoid_cartilage', 'trachea', 'tracheostomy_window']
+      },
+      {
+        titleEn: '3. Alimentary Layer',
+        titleZh: '消化層（下咽縮肌與食道）',
+        ids: ['inferior_constrictor', 'esophagus']
+      },
+      {
+        titleEn: '4. Arterial Supply & Great Vessels',
+        titleZh: '動脈系統與大血管',
+        ids: ['aortic_arch_bt', 'cca_eca_ica', 'superior_thyroid_a', 'inferior_thyroid_a', 'thyroid_ima_a']
+      },
+      {
+        titleEn: '5. Venous Drainage',
+        titleZh: '靜脈回流（IJV vs 頭臂靜脈）',
+        ids: ['ijv_bcv_svc', 'sup_thyroid_v', 'mid_thyroid_v', 'inf_thyroid_v', 'jugular_venous_arch']
+      },
+      {
+        titleEn: '6. Nerves & Surgical Crossings',
+        titleZh: '神經與外科高危交叉',
+        ids: ['vagus_nerves', 'rln_right', 'rln_left', 'ebsln_sln', 'sympathetic_trunk']
+      },
+      {
+        titleEn: '7. Strap Muscles & Lymphatics',
+        titleZh: '舌骨下肌群與兩級淋巴結',
+        fullSpan: true,
+        ids: ['strap_muscles', 'lymph_level1', 'lymph_level2']
+      }
+    ];
+
+    const STRUCTURES = {
+      /* --- 1. Endocrine Layer --- */
+      thyroid_gland: {
+        en: 'Thyroid Gland (Lateral Lobes & Isthmus)', zh: '甲狀腺（左右葉與峽部）', cat: 'Endocrine Layer', loc: 'C5–T1 (Isthmus across Tracheal Rings 2–3, C7)', color: '#fb7185',
+        relations: 'Anterior: Sternohyoid & Sternothyroid. Posterior: Parathyroids, RLN, Esophagus, Carotid Sheath. Medial: Cricoid cartilage & upper trachea.',
+        supply: 'Arteries: Superior thyroid a. (ECA), Inferior thyroid a. (Thyrocervical trunk), ±10% Thyroid ima a. Veins: Sup./Mid. → IJV; Inf. → Brachiocephalic v. Vasomotor nerves: Cervical sympathetic ganglia.',
+        pearls: 'Body’s largest endocrine gland (thyroid hormone & calcitonin). Enlargement (Goiter) compresses trachea, esophagus, and recurrent laryngeal nerves.'
+      },
+      pyramidal_lobe: {
+        en: 'Pyramidal Lobe (~50%) & Fibrous Band', zh: '錐狀葉（約 50% 存在）與纖維帶', cat: 'Endocrine Variant', loc: 'Isthmus → Hyoid Bone (slightly left of midline)', color: '#f472b6',
+        relations: 'Ascends superiorly from the superior border of the thyroid isthmus (usually slightly left of midline) across the cricoid/thyroid cartilage toward the hyoid bone.',
+        supply: 'Embryological remnant of the inferior end of the Thyroglossal Duct.',
+        pearls: 'Present in ~50% of thyroid glands; may be connected to the hyoid bone by a fibrous connective tissue band or levator glandulae thyroideae.'
+      },
+      thyroglossal_tract: {
+        en: 'Thyroglossal Duct Tract & Cyst Sites', zh: '甲狀舌管路徑與囊腫好發點', cat: 'Embryologic Tract', loc: 'Foramen Cecum (y=+5.5) → Hyoid (C3) → Pyramidal Lobe', color: '#38bdf8',
+        relations: 'Midline developmental descent pathway from foramen cecum of tongue, passing intimately anterior to or through the hyoid bone down to the thyroid isthmus.',
+        supply: 'Normally obliterates; persistent epithelial remnants form Thyroglossal Duct Cysts (TDC).',
+        pearls: 'Most common congenital midline neck mass; classically located at or just below the hyoid bone and elevates when the patient swallows or protrudes the tongue.'
+      },
+      thyroid_capsule: {
+        en: 'Fibrous Thyroid Capsule (True Capsule)', zh: '甲狀腺纖維被膜（真被膜）', cat: 'Endocrine Capsule', loc: 'Tight Inner Membrane Anchoring to Cricoid/Trachea', color: '#fda4af',
+        relations: 'Dense connective tissue tightly adherent to the thyroid parenchyma, thickening posteromedially (Ligament of Berry) to anchor the gland to the cricoid cartilage and superior tracheal rings.',
+        supply: 'Parathyroid glands lie EXTERNAL to this fibrous capsule (but inside the pretracheal thyroid sheath).',
+        pearls: 'Because the true fibrous capsule anchors the thyroid to the cricoid cartilage & trachea, the thyroid gland moves upward as one unit with the larynx during swallowing.'
+      },
+      thyroid_sheath: {
+        en: 'Pretracheal Thyroid Sheath (False Capsule)', zh: '氣管前筋膜甲狀腺鞘（假被膜）', cat: 'Deep Cervical Fascia', loc: 'Outer Visceral Fascial Envelope', color: '#2dd4bf',
+        relations: 'Loose outer fascial envelope derived from the visceral part of the Pretracheal Layer of deep cervical fascia, enclosing thyroid, parathyroids, trachea, and esophagus.',
+        supply: 'Inferiorly communicates with the superior/anterior mediastinum down to the fibrous pericardium.',
+        pearls: 'Toggle "Transparent Outer Layer" to inspect the true fibrous capsule, parathyroids, and RLN inside this fascial sheath.'
+      },
+      parathyroid_glands: {
+        en: 'Parathyroid Glands (4 Golden-Amber Glands)', zh: '副甲狀腺（通常 4 顆：上下各一對）', cat: 'Endocrine Layer', loc: 'Posterior Surface of Thyroid (Medial Half)', color: '#fbbf24',
+        relations: 'Superior pair: mid-posterior border near cricothyroid level. Inferior pair: lower posterior poles near ITA. Located EXTERNAL to fibrous capsule but INSIDE thyroid sheath.',
+        supply: 'Primary arterial supply: Inferior Thyroid Artery (both superior & inferior pairs!). Venous: Thyroid venous plexus. Lymph: Deep cervical & paratracheal nodes.',
+        pearls: 'Secrete PTH to regulate blood calcium & phosphorus. Accidental removal/ischemia during thyroidectomy causes hypocalcemic tetany.'
+      },
+      ectopic_parathyroids: {
+        en: 'Ectopic Parathyroid Probability Map', zh: '副甲狀腺異位分佈機率點', cat: 'Embryologic Distribution', loc: 'Hyoid (0.3%) → Superior Mediastinum / Thymus (6% / 4%)', color: '#fde047',
+        relations: 'Inferior parathyroids (3rd pharyngeal pouch, migrating with thymus) have much more variable positions than superior parathyroids (4th pouch).',
+        supply: 'Textbook distribution (Neck II p.45): Lower poles (38% L / 20% R), Upper poles (13% L / 11% R), Superior mediastinum (6% / 4%), Carotid sheath lateral (1.6% / 1%), Hyoid/Larynx (0.3%).',
+        pearls: 'Could be located anywhere from the pharynx/hyoid down into the superior mediastinum—critical knowledge in parathyroidectomy for hyperparathyroidism.'
+      },
+
+      /* --- 2. Respiratory Layer --- */
+      hyoid_bone: {
+        en: 'Hyoid Bone & Thyrohyoid Membrane', zh: '舌骨與甲狀舌骨膜', cat: 'Respiratory Anchor', loc: 'C3 Level (y = +4.6)', color: '#e5dac3',
+        relations: 'U-shaped bone suspended superior to thyroid cartilage; connected by the broad Thyrohyoid Membrane (pierced laterally by Internal Laryngeal Nerve).',
+        supply: 'Serves as attachment for strap muscles and developmental landmark for thyroglossal duct cysts.',
+        pearls: 'Only bone in the body without direct bony articulation.'
+      },
+      thyroid_cartilage: {
+        en: 'Thyroid Cartilage', zh: '甲狀軟骨', cat: 'Respiratory Layer', loc: 'C4–C5 Level (y = +3.2)', color: '#93c5fd',
+        relations: 'Largest laryngeal cartilage: two shield laminae meeting anteriorly at the laryngeal prominence; oblique line anchors Sternothyroid & Thyrohyoid muscles.',
+        supply: 'Superior border marks C4 (CCA bifurcation); inferior horns articulate with cricoid cartilage at cricothyroid joint.',
+        pearls: 'Sternothyroid attaches to its oblique line, preventing an enlarged thyroid goiter from extending superiorly into the upper neck.'
+      },
+      cricoid_cartilage: {
+        en: 'Cricoid Cartilage & Cricothyroid Ligament', zh: '環狀軟骨與環甲韌帶', cat: 'Respiratory Master Landmark', loc: 'C6 Level (y = +1.8) ★', color: '#60a5fa',
+        relations: 'Signet-ring cartilage (narrow anterior arch, tall posterior quadrate lamina) linked superiorly to thyroid cartilage by Median Cricothyroid Ligament.',
+        supply: 'Marks C6 vertebral level: lower border is the exact laryngo-tracheal AND pharyngo-esophageal junction.',
+        pearls: 'Board Exam (110-2): Both Trachea and Esophagus begin at the lower border of Cricoid Cartilage (C6). Median cricothyroid ligament is the site for emergency cricothyrotomy.'
+      },
+      trachea: {
+        en: 'Trachea & Main Bronchi (C6–T4/T5)', zh: '氣管（C 形軟骨環）與主支氣管', cat: 'Respiratory Layer', loc: 'C6 (+1.8) → T4–T5 Carina (-4.2)', color: '#7dd3fc',
+        relations: 'Anterior: Thyroid isthmus (rings 2–3), Inferior thyroid veins, Jugular venous arch, ±Thyroid ima a. Lateral: Thyroid lobes & CCA. Posterior: Flat membranous trachealis wall against Esophagus.',
+        supply: 'Artery: Inferior thyroid a. Veins: Inferior thyroid v. Lymph: Pretracheal & Paratracheal nodes.',
+        pearls: 'Posteriorly deficient C-shaped hyaline cartilage rings allow the esophagus to expand anteriorly during swallowing.'
+      },
+      tracheostomy_window: {
+        en: 'Tracheostomy Access Window (Rings 2–4)', zh: '氣管造口安全窗口（第 2–4 氣管環）', cat: 'Clinical Procedure Zone', loc: 'Anterior Trachea (C7–T1)', color: '#34d399',
+        relations: 'Accessed after retracting infrahyoid strap muscles laterally and retracting or dividing the Thyroid Isthmus.',
+        supply: 'Vessels at risk in lower midline: Inferior thyroid veins, Jugular venous arch (suprasternal space), Brachiocephalic trunk (right), and ~10% Thyroid ima artery.',
+        pearls: 'Avoid incising too low (risks Brachiocephalic trunk / Left Brachiocephalic vein / Thyroid ima a.) or too high (risks Cricoid cartilage stenosis).'
+      },
+
+      /* --- 3. Alimentary Layer --- */
+      inferior_constrictor: {
+        en: 'Inferior Pharyngeal Constrictor (Cricopharyngeus)', zh: '下咽縮肌（含環咽肌縮窄）', cat: 'Alimentary Layer', loc: 'C5–C6 Posterior to Larynx', color: '#c47a5e',
+        relations: 'Thyropharyngeus (from thyroid oblique line) and Cricopharyngeus (encircling pharyngo-esophageal junction without a raphe at C6).',
+        supply: 'Innervation: Pharyngeal plexus (CN X) + External & Recurrent Laryngeal Nerves.',
+        pearls: 'Recurrent laryngeal nerve enters the larynx by passing strictly DEEP to the inferior border of the Inferior Constrictor (Cricopharyngeus).'
+      },
+      esophagus: {
+        en: 'Cervical & Upper Thoracic Esophagus', zh: '頸部與上胸段食道（氣管食道溝）', cat: 'Alimentary Layer', loc: 'Begins at C6 (+1.8), slightly Left of Midline', color: '#d48c70',
+        relations: 'Begins at lower border of cricoid cartilage (C6), immediately posterior to membranous wall of trachea, deviating slightly left to form the bilateral Tracheo-Esophageal (TE) Grooves.',
+        supply: 'Artery: Inferior thyroid a. Vein: Inferior thyroid v. Lymph: Paratracheal & Inferior deep cervical nodes. Upper 1/3 = striated muscle; lower 1/3 = smooth muscle.',
+        pearls: 'Recurrent laryngeal nerves ascend inside or immediately adjacent to the Tracheo-Esophageal Grooves. TEF (Tracheo-Esophageal Fistula) is the most common congenital esophageal defect.'
+      },
+
+      /* --- 4. Arterial Supply --- */
+      aortic_arch_bt: {
+        en: 'Aortic Arch, Brachiocephalic Trunk & Subclavian a.', zh: '主動脈弓、頭臂幹與鎖骨下動脈', cat: 'Great Artery', loc: 'T4–T5 Arch (-4.2) → T1 Root (-0.8)', color: '#dc2626',
+        relations: 'Aortic arch curves posteriorly to the left at T4–T5; gives off Brachiocephalic trunk (ascending right of trachea), Left CCA, and Left Subclavian a.',
+        supply: 'Left RLN loops under Aortic Arch (T4–T5); Right RLN loops under Right Subclavian a. (T1–T2).',
+        pearls: 'Brachiocephalic trunk lies immediately to the right/anterior of lower trachea—a major hazard in low tracheostomy.'
+      },
+      cca_eca_ica: {
+        en: 'Common, External & Internal Carotid Arteries', zh: '總頸動脈與內／外頸動脈分叉', cat: 'Great Artery', loc: 'Lateral to Thyroid Lobes → C4 Bifurcation', color: '#ef4444',
+        relations: 'Ascend bilaterally inside Carotid Sheath lateral to trachea and thyroid lobes; bifurcate at superior border of thyroid cartilage (C4).',
+        supply: 'ECA gives off Superior Thyroid Artery as its 1st anterior branch.',
+        pearls: 'Inferior Thyroid Artery arches superomedially strictly POSTERIOR to the Common Carotid Artery / Carotid Sheath.'
+      },
+      superior_thyroid_a: {
+        en: 'Superior Thyroid Artery (STA)', zh: '上甲狀腺動脈（外頸動脈第 1 前支）', cat: 'Thyroid Artery', loc: 'ECA (C4) → Superior Thyroid Pole', color: '#f43f5e',
+        relations: 'Descends anteroinferiorly deep to infrahyoid muscles to the superior pole of the thyroid gland, closely accompanied by the External Branch of Superior Laryngeal Nerve (EBSLN).',
+        supply: 'Supplies superior thyroid gland, larynx (via superior laryngeal a.), cricothyroid m., and infrahyoid muscles.',
+        pearls: 'Surgical Rule: Ligate STA CLOSE to the superior thyroid pole to avoid injuring EBSLN (which innervates Cricothyroid muscle).'
+      },
+      inferior_thyroid_a: {
+        en: 'Thyrocervical Trunk → Inferior Thyroid Artery (ITA)', zh: '甲狀頸幹 → 下甲狀腺動脈（與喉返神經交叉）', cat: 'Thyroid & Parathyroid Artery', loc: 'Subclavian 1st Part → Posterior to CCA → Lower Pole', color: '#fb7185',
+        relations: 'Arises from Thyrocervical trunk, arches superomedially POSTERIOR to Carotid Sheath, divides into branches supplying lower/posterior thyroid AND ALL 4 parathyroids, directly crossing the Recurrent Laryngeal Nerve!',
+        supply: 'Supplies inferior thyroid, all 4 parathyroids, inferior larynx (inf. laryngeal a.), cervical trachea & esophagus.',
+        pearls: 'Surgical Danger: Because ITA branches intertwine with RLN near the lower thyroid pole, ligate ITA LATERALLY (away from the gland) or preserve posterior twigs to protect both RLN and parathyroids!'
+      },
+      thyroid_ima_a: {
+        en: 'Thyroid Ima Artery (~10% Variant)', zh: '甲狀腺最下動脈（約 10% 變異）', cat: 'Arterial Variant (Toggleable)', loc: 'Brachiocephalic Trunk → Midline Anterior Trachea → Isthmus', color: '#f97316',
+        relations: 'Small, unpaired midline artery ascending directly anterior to the lower cervical trachea to enter the inferior border of the thyroid isthmus.',
+        supply: 'Typically arises from Brachiocephalic trunk (or aortic arch / R CCA).',
+        pearls: 'High-yield clinical warning: Potential source of severe unexpected arterial bleeding during tracheostomy or inferior thyroid surgery!'
+      },
+
+      /* --- 5. Venous Drainage --- */
+      ijv_bcv_svc: {
+        en: 'IJV, Subclavian v., Brachiocephalic v. & SVC', zh: '內頸靜脈、鎖骨下靜脈、頭臂靜脈與上腔靜脈', cat: 'Great Vein', loc: 'Lateral to CCA → Venous Angles → Mediastinum', color: '#1d4ed8',
+        relations: 'IJVs descend lateral to CCAs, joining Subclavian veins at Venous Angles; Left Brachiocephalic Vein crosses obliquely anterior to aortic arch branches to meet Right BCV forming SVC.',
+        supply: 'IJV receives Superior & Middle Thyroid Veins; Brachiocephalic Vein receives Inferior Thyroid Veins.',
+        pearls: 'Remember the Board Exam contrast (110-1 & 113-2): Sup./Mid. thyroid veins → IJV; Inferior thyroid vein → Brachiocephalic vein!'
+      },
+      sup_thyroid_v: {
+        en: 'Superior Thyroid Vein (→ IJV)', zh: '上甲狀腺靜脈（注入內頸靜脈）', cat: 'Thyroid Vein — IJV', loc: 'Upper Thyroid Pole → IJV', color: '#2563eb',
+        relations: 'Accompanies Superior Thyroid Artery from superior pole laterally to empty into the Internal Jugular Vein.',
+        supply: 'Drains superior pole of thyroid gland and receives Superior Laryngeal Vein.',
+        pearls: 'Board Exam (113-2): Superior thyroid vein drains into the Internal Jugular Vein (IJV).'
+      },
+      mid_thyroid_v: {
+        en: 'Middle Thyroid Vein (→ IJV)', zh: '中甲狀腺靜脈（無伴行動脈，注入內頸靜脈）', cat: 'Thyroid Vein — IJV', loc: 'Mid-Lateral Lobe → Crosses Anterior to CCA → IJV', color: '#3b82f6',
+        relations: 'Short horizontal vein emerging from mid-lateral border of thyroid lobe, crossing directly anterior to Common Carotid Artery to enter IJV.',
+        supply: 'Unaccompanied by any middle thyroid artery.',
+        pearls: 'Must be ligated early when mobilizing the thyroid lobe medially during thyroidectomy to prevent avulsion bleeding from IJV.'
+      },
+      inf_thyroid_v: {
+        en: 'Inferior Thyroid Veins (→ Brachiocephalic v.)', zh: '下甲狀腺靜脈叢（注入頭臂靜脈）', cat: 'Thyroid Vein — Brachiocephalic', loc: 'Anterior Trachea → Left / Right Brachiocephalic Vein', color: '#0284c7',
+        relations: 'Form a venous plexus descending vertically anterior to the trachea from the isthmus and lower poles directly into the Left (and right) Brachiocephalic Vein.',
+        supply: 'Drains inferior thyroid, trachea, and receives Inferior Laryngeal Vein.',
+        pearls: 'Board Exam (110-1): Inferior thyroid vein drains into the BRACHIOCEPHALIC VEIN (NOT IJV!). Also lies directly in the midline tracheostomy path.'
+      },
+      jugular_venous_arch: {
+        en: 'Jugular Venous Arch (Suprasternal Space)', zh: '頸靜脈弓（胸骨上間隙）', cat: 'Superficial Midline Vein', loc: 'Anterior to Lower Trachea (T1)', color: '#38bdf8',
+        relations: 'Transverse superficial venous bridge connecting right and left Anterior Jugular Veins inside the Suprasternal Space just above the manubrium.',
+        supply: 'Drains laterally into EJV or Subclavian Vein.',
+        pearls: 'Encountered superficially in the midline during low tracheostomy.'
+      },
+
+      /* --- 6. Nerves --- */
+      vagus_nerves: {
+        en: 'Right & Left Vagus Nerves (CN X)', zh: '左右迷走神經（頸動脈鞘內）', cat: 'Cranial Nerve X', loc: 'Posterior between CCA and IJV', color: '#facc15',
+        relations: 'Descend vertically inside Carotid Sheath between CCA (medial) and IJV (lateral). Right vagus crosses anterior to R Subclavian a.; Left vagus crosses anterior to Aortic Arch.',
+        supply: 'Gives off Superior Laryngeal Nerve and asymmetric Recurrent Laryngeal Nerves.',
+        pearls: 'Provides all motor and sensory innervation to the larynx.'
+      },
+      rln_right: {
+        en: 'Right Recurrent Laryngeal Nerve (T1–T2)', zh: '右側喉返神經（繞右鎖骨下動脈→氣管食道溝）', cat: 'CN X — Surgical Danger', loc: 'Loops R Subclavian a. (T1–T2) → Crosses R ITA', color: '#f59e0b',
+        relations: 'Loops under Right Subclavian Artery at T1–T2, ascends obliquely superomedially toward right TE groove, crosses Right Inferior Thyroid Artery branches, and enters larynx deep to Cricopharyngeus.',
+        supply: 'Motor to all intrinsic laryngeal muscles EXCEPT Cricothyroid; sensory to laryngeal mucosa below vocal folds.',
+        pearls: 'Unilateral RLN injury causes hoarseness; bilateral RLN injury causes airway obstruction (stridor/aphonia) due to loss of Posterior Cricoarytenoid abduction.'
+      },
+      rln_left: {
+        en: 'Left Recurrent Laryngeal Nerve (T4–T5)', zh: '左側喉返神經（繞主動脈弓→左氣管食道溝）', cat: 'CN X — Surgical Danger', loc: 'Loops Aortic Arch (T4–T5) → Tightly in Left TE Groove', color: '#fb923c',
+        relations: 'Loops under Arch of Aorta at T4–T5, ascends tightly vertically inside the left Tracheo-Esophageal Groove, crosses Left Inferior Thyroid Artery, and enters larynx deep to Cricopharyngeus.',
+        supply: 'Motor to all intrinsic laryngeal muscles EXCEPT Cricothyroid; sensory below vocal folds.',
+        pearls: 'Board Exams (109-1 & 114-1): Longer intrathoracic course makes Left RLN vulnerable to aortic arch aneurysm and lung/mediastinal tumors.'
+      },
+      ebsln_sln: {
+        en: 'External & Internal Branches of Superior Laryngeal n.', zh: '上喉神經外支（伴上甲狀腺動脈）與內支', cat: 'CN X — Upper Pole Danger', loc: 'EBSLN × STA (Upper Pole) · Internal Pierces Thyrohyoid Mem.', color: '#fde047',
+        relations: 'EBSLN descends closely alongside Superior Thyroid Artery to innervate Cricothyroid muscle; Internal Laryngeal Nerve pierces Thyrohyoid Membrane superiorly.',
+        supply: 'EBSLN = Motor to Cricothyroid (vocal fold tensor). Internal = Sensory above vocal folds.',
+        pearls: 'Injury to EBSLN during superior thyroid artery ligation causes monotone voice and inability to hit high notes.'
+      },
+      sympathetic_trunk: {
+        en: 'Cervical Sympathetic Trunk (Sup / Mid C6 / Stellate)', zh: '頸交感神經幹（僅供甲狀腺血管運動神經）', cat: 'Autonomic Chain', loc: 'Posterior to Carotid Sheath (Middle Ganglion at C6 near ITA)', color: '#4ade80',
+        relations: 'Descends posterior to carotid sheath; Middle Cervical Ganglion sits at C6 directly anterior to the Inferior Thyroid Artery arch.',
+        supply: 'Vasomotor (vasoconstrictor) fibers to thyroid & parathyroid blood vessels via peri-arterial plexuses.',
+        pearls: 'Key Physiology Pearl (Neck II p.39): Thyroid hormone secretion is regulated hormonally by the pituitary (TSH), NOT by sympathetic secretomotor nerves!'
+      },
+
+      /* --- 7. Strap Muscles & Lymphatics --- */
+      strap_muscles: {
+        en: 'Infrahyoid Strap Muscles (Sternohyoid & Sternothyroid)', zh: '舌骨下肌群（胸骨舌骨肌、胸骨甲狀肌）', cat: 'Covering Muscles (Toggleable)', loc: 'Anterior to Thyroid Gland & Trachea', color: '#b8564e',
+        relations: 'Sternohyoid (superficial medial strap from manubrium to hyoid); Sternothyroid (deep strap covering thyroid lobe up to oblique line of thyroid cartilage).',
+        supply: 'Innervation: Ansa Cervicalis (C1–C3).',
+        pearls: 'Retracted laterally during thyroidectomy and tracheostomy; Sternothyroid’s attachment to the thyroid oblique line directs goiter growth downward (retrosternal goiter).'
+      },
+      lymph_level1: {
+        en: '1st-Level Lymph Nodes (Prelaryngeal, Pretracheal, Paratracheal)', zh: '第一級淋巴結（喉前、氣管前、氣管旁）', cat: '1st-Level Drainage', loc: 'Cricothyroid Lig., Anterior Trachea & TE Groove', color: '#34d399',
+        relations: 'Prelaryngeal (Delphian) nodes on median cricothyroid ligament; Pretracheal nodes anterior to trachea; Paratracheal nodes along TE groove beside RLN.',
+        supply: 'First echelon drainage directly from thyroid interlobular lymphatics and cervical trachea/esophagus.',
+        pearls: 'Palpable enlargement of these nodes can be the first clinical sign of papillary thyroid carcinoma (Neck II p.40).'
+      },
+      lymph_level2: {
+        en: '2nd-Level Lymph Nodes (Sup. & Inf. Deep Cervical)', zh: '第二級淋巴結（上／下深頸淋巴結鏈）', cat: '2nd-Level Drainage', loc: 'Along Internal Jugular Vein (IJV)', color: '#059669',
+        relations: 'Superior deep cervical nodes receive lymph from Prelaryngeal nodes; Inferior deep cervical nodes receive lymph from Pretracheal & Paratracheal nodes.',
+        supply: 'Drain into Jugular Lymph Trunk → Left Thoracic Duct / Right Lymphatic Duct.',
+        pearls: 'Some lower thyroid lymphatics may also drain directly into brachiocephalic lymph nodes or the thoracic duct.'
+      }
+    };
+
+    /* ========================================================================
+       2. Three.js Scene, Camera, Lighting & OrbitControls
+       ======================================================================== */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+      window.__atlasSetBg = function(isLight) {
+        if (typeof scene !== 'undefined' && scene) {
+          scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x0b1120);
+        }
+      };
+      if (window.__atlasPendingTheme === 'light' || document.documentElement.classList.contains('atlas-light')) {
+        window.__atlasSetBg(true);
+      }
+
+    const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 160);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 3.6;
+    controls.maxDistance = 34;
+
+    // Multi-point Clinical Studio Lighting
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.96));
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
+    keyLight.position.set(10, 12, 14);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.78);
+    fillLight.position.set(-12, 5, 8);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.90);
+    rimLight.position.set(0, 8, -15);
+    scene.add(rimLight);
+
+    // Optional Helpers (OFF by default)
+    const axesHelper = new THREE.AxesHelper(7.5);
+    axesHelper.position.set(0, -5.6, 0);
+    axesHelper.visible = false;
+    scene.add(axesHelper);
+
+    const gridHelper = new THREE.GridHelper(18, 18, 0x38bdf8, 0x1e293b);
+    gridHelper.position.set(0, -5.6, 0);
+    gridHelper.visible = false;
+    scene.add(gridHelper);
+
+    // Optional Vertebral Level Rings C3–T5 (OFF by default)
+    const vLevelsGroup = new THREE.Group();
+    vLevelsGroup.visible = false;
+    scene.add(vLevelsGroup);
+    [
+      { y:  4.6, color: 0x38bdf8 }, // C3 Hyoid
+      { y:  3.2, color: 0x93c5fd }, // C4-C5 Thyroid Cartilage
+      { y:  1.8, color: 0xfbbf24 }, // C6 Cricoid / Trachea & Esophagus start
+      { y:  0.5, color: 0xf472b6 }, // C7 Thyroid Isthmus
+      { y: -0.8, color: 0x34d399 }, // T1 Inferior Poles / Thoracic Inlet
+      { y: -4.2, color: 0xf43f5e }  // T4-T5 Aortic Arch & Carina
+    ].forEach(lv => {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(4.6, 4.66, 64),
+        new THREE.MeshBasicMaterial({ color: lv.color, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, lv.y, 0);
+      vLevelsGroup.add(ring);
+    });
+
+    /* ========================================================================
+       3. Mesh Registry & Geometry Helpers
+       ======================================================================== */
+    const allMeshes = [];
+
+    function makeMat(hex, opts = {}) {
+      const transparent = opts.transparent ?? false;
+      const opacity = opts.opacity ?? 1.0;
+      return new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: opts.roughness ?? 0.48,
+        metalness: opts.metalness ?? 0.06,
+        transparent,
+        opacity,
+        side: opts.side ?? THREE.FrontSide,
+        depthWrite: opts.depthWrite ?? !(transparent && opacity < 0.72)
+      });
+    }
+
+    function registerMesh(mesh, structId, opts = {}) {
+      mesh.material = mesh.material.clone();
+      mesh.userData.structureId = structId;
+      mesh.userData.isOuter = !!opts.isOuter;
+      mesh.userData.isStrap = structId === 'strap_muscles';
+      mesh.userData.isPyramidalGroup = structId === 'pyramidal_lobe' || structId === 'thyroglossal_tract';
+      mesh.userData.isIma = structId === 'thyroid_ima_a';
+      mesh.userData.isEctopic = structId === 'ectopic_parathyroids';
+      mesh.userData.baseOpacity = mesh.material.opacity;
+      mesh.userData.baseTransparent = mesh.material.transparent;
+      if (opts.renderOrder !== undefined) mesh.renderOrder = opts.renderOrder;
+      allMeshes.push(mesh);
+      return mesh;
+    }
+
+    function makeTube(points, radius, mat, structId, opts = {}, segs = 36, rSegs = 12) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+      const geo = new THREE.TubeGeometry(curve, segs, radius, rSegs, false);
+      return registerMesh(new THREE.Mesh(geo, mat), structId, opts);
+    }
+
+    const root = new THREE.Group();
+    scene.add(root);
+
+    /* ========================================================================
+       4. Build Realistic Bilateral 3D Anatomy
+          +X = Left | -X = Right | +Y = Superior | +Z = Anterior
+       ======================================================================== */
+
+    // --- 1. Respiratory Layer: Hyoid (C3), Thyroid Cartilage (C4–5), Cricoid (C6), Trachea (C6–T4/5) ---
+    function buildRespiratoryLayer() {
+      const matBone = makeMat(0xe5dac3, { roughness: 0.56 });
+      const matCart = makeMat(0x93c5fd, { roughness: 0.40 });
+      const matCric = makeMat(0x60a5fa, { roughness: 0.38 });
+      const matTrach = makeMat(0x7dd3fc, { roughness: 0.42 });
+      const matMem = makeMat(0xe2e8f0, { transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false });
+
+      // Hyoid Bone (C3, y = +4.6)
+      root.add(makeTube([
+        [-1.35, 4.72, -0.35],
+        [-0.92, 4.62,  0.55],
+        [ 0.00, 4.58,  0.98],
+        [ 0.92, 4.62,  0.55],
+        [ 1.35, 4.72, -0.35]
+      ], 0.13, matBone, 'hyoid_bone'));
+
+      // Thyrohyoid Membrane (y = +3.7 to +4.6)
+      const thMem = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 1.02, 0.92, 24, 1, true, -Math.PI * 0.55, Math.PI * 1.1),
+        matMem
+      ), 'hyoid_bone');
+      thMem.position.set(0, 4.12, 0.05);
+      root.add(thMem);
+
+      // Thyroid Cartilage (C4–C5, y = +2.6 to +3.7)
+      [-1, 1].forEach(s => {
+        const lam = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.18, 0.16), matCart), 'thyroid_cartilage');
+        lam.position.set(s * 0.52, 3.16, 0.52);
+        lam.rotation.y = s * 0.62;
+        root.add(lam);
+        // Superior & Inferior horns
+        root.add(makeTube([[s * 1.02, 3.70, 0.14], [s * 1.08, 4.30, 0.04]], 0.08, matCart, 'thyroid_cartilage'));
+        root.add(makeTube([[s * 1.00, 2.62, 0.16], [s * 0.86, 1.85, 0.18]], 0.075, matCart, 'thyroid_cartilage'));
+      });
+
+      // Median Cricothyroid Ligament (y = +2.15 to +2.65)
+      const ctLig = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.56, 18, 1, true, -0.5, 1.0), matMem), 'cricoid_cartilage');
+      ctLig.position.set(0, 2.34, 0.25);
+      root.add(ctLig);
+
+      // Cricoid Cartilage (C6, y = +1.8) — Complete Signet Ring (narrow ant. arch + tall post. lamina)
+      const cricRing = registerMesh(new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.16, 16, 32), matCric), 'cricoid_cartilage');
+      cricRing.rotation.x = Math.PI / 2;
+      cricRing.position.set(0, 1.82, 0.22);
+      root.add(cricRing);
+
+      const cricPost = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.78, 0.80, 0.85, 20, 1, true, Math.PI * 0.72, Math.PI * 0.56),
+        matCric
+      ), 'cricoid_cartilage');
+      cricPost.position.set(0, 2.18, 0.22);
+      root.add(cricPost);
+
+      // Trachea (C6 y=+1.5 down to T4–T5 Carina y=-4.2): 13 incomplete C-rings + smooth posterior membranous wall
+      const innerTube = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.66, 0.68, 5.75, 24, 1, true),
+        makeMat(0xbae6fd, { transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      ), 'trachea');
+      innerTube.position.set(0, -1.32, 0.22);
+      root.add(innerTube);
+
+      // Posterior flat membranous trachealis wall facing Esophagus
+      const memWall = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.12, 5.72, 0.10), makeMat(0x94a3b8, { roughness: 0.65 })), 'trachea');
+      memWall.position.set(0, -1.32, -0.42);
+      root.add(memWall);
+
+      for (let i = 0; i < 13; i++) {
+        const ty = 1.34 - i * 0.44;
+        const cRing = registerMesh(new THREE.Mesh(new THREE.TorusGeometry(0.70, 0.105, 10, 28, Math.PI * 1.48), matTrach), 'trachea');
+        cRing.rotation.x = Math.PI / 2;
+        cRing.rotation.z = -Math.PI * 0.24;
+        cRing.position.set(0, ty, 0.22);
+        root.add(cRing);
+      }
+
+      // Right & Left Main Bronchi bifurcating at T4–T5 Carina (y = -4.2)
+      root.add(makeTube([[0, -4.18, 0.22], [-1.35, -5.25, 0.15]], 0.44, matTrach, 'trachea'));
+      root.add(makeTube([[0, -4.18, 0.22], [ 1.65, -5.35, 0.12]], 0.40, matTrach, 'trachea'));
+
+      // Tracheostomy Window Marker (Rings 2–4, y = +0.1 to +1.0)
+      const trachWin = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.84, 0.84, 0.96, 20, 1, true, -0.58, 1.16),
+        makeMat(0x34d399, { transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false })
+      ), 'tracheostomy_window', { renderOrder: 5 });
+      trachWin.position.set(0, 0.48, 0.24);
+      root.add(trachWin);
+    }
+
+    // --- 2. Alimentary Layer: Inferior Pharyngeal Constrictor & Esophagus ---
+    function buildAlimentaryLayer() {
+      const matCons = makeMat(0xc47a5e, { side: THREE.DoubleSide, roughness: 0.62 });
+      const matEsop = makeMat(0xd48c70, { roughness: 0.60 });
+
+      // Inferior Pharyngeal Constrictor wrapping posteriorly around larynx down to C6 constriction
+      const infCons = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(1.12, 0.82, 2.05, 24, 1, true, Math.PI * 0.55, Math.PI * 0.90),
+        matCons
+      ), 'inferior_constrictor');
+      infCons.position.set(0, 2.85, -0.18);
+      root.add(infCons);
+
+      // Cricopharyngeus sphincter band at C6 (y = +1.85)
+      const cricoPh = registerMesh(new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.14, 12, 24, Math.PI), matCons), 'inferior_constrictor');
+      cricoPh.rotation.x = Math.PI / 2;
+      cricoPh.rotation.z = Math.PI;
+      cricoPh.position.set(0, 1.85, -0.25);
+      root.add(cricoPh);
+
+      // Cervical & Upper Thoracic Esophagus (begins at C6 y=+1.8, flattened tube slightly shifted LEFT +X)
+      const esop = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.58, 7.2, 22), matEsop), 'esophagus');
+      esop.scale.set(1.18, 1, 0.52);
+      esop.position.set(0.14, -1.80, -0.78);
+      root.add(esop);
+    }
+
+    // --- 3. Endocrine Layer: Thyroid, Pyramidal, Thyroglossal Tract, Capsule, Sheath, 4 Parathyroids, Ectopic Map ---
+    function buildEndocrineLayer() {
+      const matThyroid = makeMat(0xfb7185, { transparent: true, opacity: 0.78, roughness: 0.42 });
+      const matPyr = makeMat(0xf472b6, { roughness: 0.44 });
+      const matTract = makeMat(0x38bdf8, { transparent: true, opacity: 0.68, roughness: 0.32 });
+      const matCaps = makeMat(0xfda4af, { transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false });
+      const matSheath = makeMat(0x2dd4bf, { transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false });
+      const matPara = makeMat(0xfbbf24, { roughness: 0.28, metalness: 0.10 });
+      const matEct = makeMat(0xfde047, { roughness: 0.22, metalness: 0.15 });
+
+      // Right (-X) & Left (+X) Sculpted Thyroid Lateral Lobes (C5–T1, y = -0.8 to +2.3)
+      [-1, 1].forEach(s => {
+        const lobe = registerMesh(new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 1.85, 14, 22), matThyroid), 'thyroid_gland', { isOuter: true, renderOrder: 4 });
+        lobe.scale.set(0.92, 1.0, 1.18);
+        lobe.position.set(s * 1.12, 0.72, 0.28);
+        lobe.rotation.z = -s * 0.16;
+        root.add(lobe);
+
+        // Tight Inner Fibrous Capsule (True Capsule) hugging lobe
+        const caps = registerMesh(new THREE.Mesh(new THREE.CapsuleGeometry(0.66, 1.92, 12, 18), matCaps), 'thyroid_capsule', { isOuter: true, renderOrder: 5 });
+        caps.scale.set(0.92, 1.0, 1.18);
+        caps.position.set(s * 1.12, 0.72, 0.28);
+        caps.rotation.z = -s * 0.16;
+        root.add(caps);
+      });
+
+      // Isthmus bridging anteriorly across Tracheal Rings 2–3 (C7, y = +0.5)
+      const isth = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.88, 0.38), matThyroid), 'thyroid_gland', { isOuter: true, renderOrder: 4 });
+      isth.position.set(0, 0.50, 0.96);
+      root.add(isth);
+
+      // Pyramidal Lobe (~50%, rising slightly LEFT of midline from isthmus toward hyoid)
+      root.add(makeTube([[0.22, 0.85, 1.04], [0.28, 1.95, 1.06], [0.22, 3.05, 1.02]], 0.16, matPyr, 'pyramidal_lobe'));
+      // Fibrous band continuing to hyoid
+      root.add(makeTube([[0.22, 3.05, 1.02], [0.16, 3.85, 1.04], [0.06, 4.55, 1.00]], 0.055, makeMat(0xe2e8f0), 'pyramidal_lobe'));
+
+      // Thyroglossal Duct Tract & Cyst Sites (Foramen Cecum y=+5.5 -> Hyoid -> Pyramidal Lobe)
+      root.add(makeTube([[0, 5.55, 0.72], [0, 4.62, 1.12], [0.18, 3.20, 1.14]], 0.055, matTract, 'thyroglossal_tract'));
+      // Classic Cyst Marker Spheres (suprahyoid/hyoid & infrahyoid sites)
+      [[0, 4.62, 1.18, 0.22], [0.08, 3.82, 1.18, 0.24]].forEach(([x, y, z, r]) => {
+        const cyst = registerMesh(new THREE.Mesh(new THREE.SphereGeometry(r, 16, 14), matTract), 'thyroglossal_tract');
+        cyst.position.set(x, y, z);
+        root.add(cyst);
+      });
+
+      // Outer Pretracheal Thyroid Sheath (False Capsule) wrapping thyroid, trachea & esophagus
+      const sheath = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(1.88, 1.96, 4.2, 32, 1, true),
+        matSheath
+      ), 'thyroid_sheath', { isOuter: true, renderOrder: 6 });
+      sheath.scale.set(1.05, 1, 0.88);
+      sheath.position.set(0, 0.65, 0.15);
+      root.add(sheath);
+
+      // 4 Oval Golden-Amber Parathyroid Glands (medial half of posterior thyroid surface, external to fibrous capsule)
+      [
+        [-0.95,  1.52, -0.34], // Right Superior
+        [ 0.95,  1.52, -0.34], // Left Superior
+        [-1.02, -0.18, -0.32], // Right Inferior
+        [ 1.02, -0.18, -0.32]  // Left Inferior
+      ].forEach(p => {
+        const pg = registerMesh(new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), matPara), 'parathyroid_glands');
+        pg.scale.set(0.85, 1.32, 0.72);
+        pg.position.set(...p);
+        root.add(pg);
+      });
+
+      // Ectopic Parathyroid Probability Sites (Toggleable — OFF by default)
+      [
+        [ 0.00,  4.85,  0.92, 0.13], // Hyoid (0.3%)
+        [ 0.00,  3.10,  0.98, 0.13], // Larynx (0.3%)
+        [-2.35,  0.55,  0.15, 0.15], // Right Carotid Sheath (1%)
+        [ 2.35,  0.55,  0.15, 0.16], // Left Carotid Sheath (1.6%)
+        [-0.55, -2.15,  0.92, 0.20], // Upper Superior Mediastinum (6%)
+        [ 0.35, -3.25,  0.98, 0.19]  // Lower Thymic / Mediastinal (4%)
+      ].forEach(([x, y, z, r]) => {
+        const orb = registerMesh(new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), matEct), 'ectopic_parathyroids');
+        orb.position.set(x, y, z);
+        orb.visible = false;
+        root.add(orb);
+
+        const halo = registerMesh(new THREE.Mesh(new THREE.TorusGeometry(r * 1.55, 0.032, 8, 22), matEct), 'ectopic_parathyroids');
+        halo.position.set(x, y, z);
+        halo.visible = false;
+        root.add(halo);
+      });
+    }
+
+    // --- 4. Arterial Supply & Great Vessels ---
+    function buildArteries() {
+      const matArch = makeMat(0xdc2626, { roughness: 0.28, metalness: 0.12 });
+      const matCCA  = makeMat(0xef4444, { roughness: 0.28, metalness: 0.12 });
+      const matSTA  = makeMat(0xf43f5e, { roughness: 0.28, metalness: 0.10 });
+      const matITA  = makeMat(0xfb7185, { roughness: 0.28, metalness: 0.10 });
+      const matIma  = makeMat(0xf97316, { roughness: 0.26, metalness: 0.12 });
+
+      // Aortic Arch (T4–T5, y = -4.2)
+      root.add(makeTube([
+        [-0.45, -5.65,  0.85],
+        [-0.25, -4.05,  0.85],
+        [ 0.52, -3.55,  0.55],
+        [ 1.38, -3.72, -0.15],
+        [ 1.58, -5.15, -0.95]
+      ], 0.54, matArch, 'aortic_arch_bt', {}, 48, 16));
+
+      // Brachiocephalic Trunk (ascending right of trachea)
+      root.add(makeTube([[-0.22, -3.65, 0.72], [-0.95, -2.40, 0.52], [-1.58, -1.45, 0.28]], 0.34, matArch, 'aortic_arch_bt'));
+
+      // Right & Left Subclavian Arteries
+      root.add(makeTube([[-1.58, -1.45, 0.28], [-2.75, -1.20, 0.12], [-4.35, -1.65, 0.08]], 0.25, matArch, 'aortic_arch_bt'));
+      root.add(makeTube([[ 1.32, -3.65, -0.10], [ 1.95, -1.75, 0.08], [ 2.85, -1.20, 0.12], [ 4.35, -1.65, 0.08]], 0.25, matArch, 'aortic_arch_bt'));
+
+      // Bilateral Common Carotid Arteries -> C4 Bifurcation (y = +3.3) -> ICA & ECA
+      root.add(makeTube([[-1.58, -1.45, 0.28], [-2.12, 0.85, 0.18], [-2.15, 3.30, 0.15]], 0.24, matCCA, 'cca_eca_ica'));
+      root.add(makeTube([[ 0.55, -3.48, 0.45], [ 1.65, -1.40, 0.25], [ 2.12, 0.85, 0.18], [ 2.15, 3.30, 0.15]], 0.24, matCCA, 'cca_eca_ica'));
+
+      [-1, 1].forEach(s => {
+        // ICA (posterolateral) & ECA (anteromedial)
+        root.add(makeTube([[s * 2.15, 3.30, 0.15], [s * 2.28, 4.95, -0.05]], 0.20, matCCA, 'cca_eca_ica'));
+        root.add(makeTube([[s * 2.15, 3.30, 0.15], [s * 2.02, 4.95,  0.35]], 0.19, matCCA, 'cca_eca_ica'));
+
+        // Superior Thyroid Artery (1st anterior branch of ECA -> upper thyroid pole)
+        root.add(makeTube([
+          [s * 2.04, 3.65, 0.30],
+          [s * 1.68, 3.15, 0.58],
+          [s * 1.32, 2.25, 0.65],
+          [s * 1.12, 1.55, 0.58]
+        ], 0.095, matSTA, 'superior_thyroid_a'));
+
+        // Thyrocervical Trunk -> Inferior Thyroid Artery (arches POSTERIOR to CCA -> crosses RLN -> lower pole & parathyroids!)
+        root.add(makeTube([
+          [s * 2.52, -1.22,  0.14],
+          [s * 2.58, -0.15, -0.25],
+          [s * 2.28,  0.58, -0.45], // Strictly POSTERIOR to CCA (z=+0.18)!
+          [s * 1.48,  0.35, -0.42], // Crosses RLN in TE groove danger zone!
+          [s * 1.05, -0.10, -0.22]  // Enters lower/posterior thyroid & parathyroids
+        ], 0.095, matITA, 'inferior_thyroid_a', {}, 44));
+
+        // Fine parathyroid arterial twigs from ITA to superior & inferior parathyroids
+        root.add(makeTube([[s * 1.38, 0.32, -0.40], [s * 0.96, 1.48, -0.36]], 0.042, matITA, 'inferior_thyroid_a'));
+        root.add(makeTube([[s * 1.32, 0.22, -0.38], [s * 1.02, -0.18, -0.32]], 0.042, matITA, 'inferior_thyroid_a'));
+      });
+
+      // Thyroid Ima Artery (~10% variant, OFF by default): Brachiocephalic trunk -> midline anterior trachea -> isthmus
+      const ima = makeTube([
+        [-0.78, -2.55, 0.58],
+        [-0.22, -1.45, 0.96],
+        [ 0.00, -0.45, 1.02],
+        [ 0.00,  0.18, 1.00]
+      ], 0.085, matIma, 'thyroid_ima_a');
+      ima.visible = false;
+      root.add(ima);
+    }
+
+    // --- 5. Venous Drainage (IJV vs Brachiocephalic Contrast) ---
+    function buildVeins() {
+      const matIJV = makeMat(0x1d4ed8, { roughness: 0.30, metalness: 0.10 });
+      const matSupV = makeMat(0x2563eb, { roughness: 0.32 });
+      const matMidV = makeMat(0x3b82f6, { roughness: 0.32 });
+      const matInfV = makeMat(0x0284c7, { roughness: 0.30 });
+      const matArchV = makeMat(0x38bdf8, { roughness: 0.32 });
+
+      [-1, 1].forEach(s => {
+        // IJV descending lateral to CCA -> Venous Angle
+        root.add(makeTube([[s * 2.85, 4.95, 0.18], [s * 2.82, 1.25, 0.32], [s * 2.65, -1.95, 0.65]], 0.32, matIJV, 'ijv_bcv_svc'));
+        // Subclavian Vein meeting IJV at Venous Angle
+        root.add(makeTube([[s * 4.55, -2.05, 0.68], [s * 3.55, -1.98, 0.72], [s * 2.65, -1.95, 0.65]], 0.30, matIJV, 'ijv_bcv_svc'));
+
+        // Superior Thyroid Vein (upper pole -> IJV)
+        root.add(makeTube([[s * 1.18, 1.68, 0.62], [s * 1.98, 2.25, 0.52], [s * 2.82, 2.38, 0.32]], 0.085, matSupV, 'sup_thyroid_v'));
+
+        // Middle Thyroid Vein (mid-lateral lobe -> crosses ANTERIOR to CCA -> IJV directly)
+        root.add(makeTube([[s * 1.56, 0.65, 0.56], [s * 2.22, 0.62, 0.52], [s * 2.82, 0.58, 0.34]], 0.085, matMidV, 'mid_thyroid_v'));
+      });
+
+      // Right & Left Brachiocephalic Veins -> Superior Vena Cava
+      root.add(makeTube([[-2.65, -1.95, 0.65], [-1.92, -3.15, 0.95], [-1.65, -5.45, 0.95]], 0.40, matIJV, 'ijv_bcv_svc'));
+      root.add(makeTube([[ 2.65, -1.95, 0.65], [ 0.55, -2.65, 1.18], [-1.72, -3.28, 0.98]], 0.38, matIJV, 'ijv_bcv_svc'));
+
+      // Inferior Thyroid Veins (Plexus descending anterior to trachea -> Left Brachiocephalic Vein!)
+      root.add(makeTube([[-0.65, 0.02, 1.04], [-0.45, -1.45, 1.12], [-0.22, -2.75, 1.16]], 0.095, matInfV, 'inf_thyroid_v'));
+      root.add(makeTube([[ 0.58, 0.02, 1.04], [ 0.48, -1.45, 1.14], [ 0.42, -2.65, 1.18]], 0.095, matInfV, 'inf_thyroid_v'));
+      root.add(makeTube([[ 0.00, 0.08, 1.08], [ 0.05, -1.35, 1.15], [ 0.12, -2.70, 1.18]], 0.085, matInfV, 'inf_thyroid_v'));
+
+      // Jugular Venous Arch (transverse superficial bridge in suprasternal space)
+      root.add(makeTube([[-1.45, -0.65, 1.55], [-1.05, -1.68, 1.62], [0.00, -1.78, 1.65], [1.05, -1.68, 1.62], [1.45, -0.65, 1.55]], 0.085, matArchV, 'jugular_venous_arch'));
+    }
+
+    // --- 6. Nerves: Bilateral Vagus, Asymmetric RLN (R T1–2 vs L T4–5), EBSLN & Internal SLN, Sympathetic Trunk ---
+    function buildNerves() {
+      const matVag = makeMat(0xfacc15, { roughness: 0.36 });
+      const matRLNR = makeMat(0xf59e0b, { roughness: 0.30 });
+      const matRLNL = makeMat(0xfb923c, { roughness: 0.30 });
+      const matSLN = makeMat(0xfde047, { roughness: 0.32 });
+      const matSymp = makeMat(0x4ade80, { roughness: 0.34 });
+
+      // Right Vagus (-X) & Left Vagus (+X)
+      root.add(makeTube([[-2.46, 4.95, -0.05], [-2.46, 1.25, 0.08], [-2.35, -1.25, 0.46], [-1.85, -3.55, -0.15], [-1.45, -5.45, -0.45]], 0.09, matVag, 'vagus_nerves'));
+      root.add(makeTube([[ 2.46, 4.95, -0.05], [ 2.46, 1.25, 0.08], [ 2.05, -1.85, 0.35], [ 1.38, -3.55,  0.52], [ 1.18, -5.45, -0.35]], 0.09, matVag, 'vagus_nerves'));
+
+      // RIGHT RLN (-X): loops under Right Subclavian a. (T1–T2) -> crosses Right ITA -> right TE groove -> larynx
+      root.add(makeTube([
+        [-2.35, -1.25,  0.46],
+        [-2.38, -1.58,  0.14], // Loops underneath Right Subclavian a.
+        [-2.18, -1.32, -0.28],
+        [-1.38,  0.22, -0.46], // Surgical crossing with Right Inferior Thyroid Artery!
+        [-0.78,  1.25, -0.46], // Right TE groove
+        [-0.72,  1.88, -0.32]  // Enters larynx deep to Cricopharyngeus
+      ], 0.082, matRLNR, 'rln_right', {}, 48));
+
+      // LEFT RLN (+X): loops under Aortic Arch (T4–T5) -> vertically in Left TE groove -> crosses Left ITA -> larynx
+      root.add(makeTube([
+        [1.38, -3.55,  0.52],
+        [1.38, -4.35,  0.08], // Loops underneath Aortic Arch!
+        [1.15, -4.05, -0.58],
+        [0.74, -2.15, -0.48], // Tightly vertical in Left TE groove
+        [0.78,  0.22, -0.46], // Surgical crossing with Left Inferior Thyroid Artery!
+        [0.76,  1.25, -0.46],
+        [0.72,  1.88, -0.32]  // Enters larynx deep to Cricopharyngeus
+      ], 0.082, matRLNL, 'rln_left', {}, 64));
+
+      // EBSLN (accompanying STA to Cricothyroid m.) + Internal Laryngeal Nerve (piercing Thyrohyoid membrane)
+      [-1, 1].forEach(s => {
+        // EBSLN
+        root.add(makeTube([
+          [s * 2.25, 4.55, 0.05],
+          [s * 1.72, 3.35, 0.52],
+          [s * 1.24, 2.38, 0.68], // Close to STA at upper pole!
+          [s * 0.72, 2.22, 0.76]  // Cricothyroid muscle
+        ], 0.058, matSLN, 'ebsln_sln'));
+        // Internal Laryngeal Nerve piercing Thyrohyoid Membrane
+        root.add(makeTube([[s * 2.25, 4.55, 0.05], [s * 1.55, 4.18, 0.45], [s * 0.92, 4.08, 0.42]], 0.058, matSLN, 'ebsln_sln'));
+
+        // Cervical Sympathetic Trunk (Superior, Middle at C6 near ITA, Stellate at C7–T1)
+        root.add(makeTube([[s * 1.78, 4.85, -0.95], [s * 1.82, 1.80, -0.88], [s * 1.88, -0.25, -0.95], [s * 1.92, -2.55, -1.05]], 0.062, matSymp, 'sympathetic_trunk'));
+        [4.55, 1.80, -0.35].forEach((gy, idx) => {
+          const gang = registerMesh(new THREE.Mesh(new THREE.SphereGeometry(idx === 2 ? 0.19 : 0.15, 12, 10), matSymp), 'sympathetic_trunk');
+          gang.scale.set(0.9, 1.4, 0.85);
+          gang.position.set(s * (1.78 + idx * 0.05), gy, -0.92);
+          root.add(gang);
+        });
+      });
+    }
+
+    // --- 7. Strap Muscles (Toggleable, OFF by default) & 1st/2nd-Level Lymph Nodes ---
+    function buildStrapsAndLymph() {
+      const matSH = makeMat(0xc45b4f, { transparent: true, opacity: 0.48, roughness: 0.56 });
+      const matST = makeMat(0x963d34, { transparent: true, opacity: 0.56, roughness: 0.56 });
+      const matL1 = makeMat(0x34d399, { roughness: 0.36 });
+      const matL2 = makeMat(0x059669, { roughness: 0.38 });
+
+      // Strap Muscles (OFF by default)
+      [-1, 1].forEach(s => {
+        const sh = makeTube([[s * 0.45, -2.25, 1.52], [s * 0.52, 1.15, 1.48], [s * 0.42, 4.55, 1.02]], 0.24, matSH, 'strap_muscles');
+        sh.visible = false;
+        root.add(sh);
+
+        const st = makeTube([[s * 0.82, -2.25, 1.32], [s * 1.08, 0.65, 1.28], [s * 0.88, 3.05, 0.72]], 0.25, matST, 'strap_muscles');
+        st.visible = false;
+        root.add(st);
+      });
+
+      function addNode(pos, r, mat, sid) {
+        const n = registerMesh(new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat), sid);
+        n.scale.set(0.9, 1.22, 0.85);
+        n.position.set(...pos);
+        root.add(n);
+      }
+
+      // 1st-Level Nodes: Prelaryngeal (Delphian), Pretracheal, Paratracheal
+      addNode([ 0.00,  2.35,  1.05], 0.14, matL1, 'lymph_level1'); // Prelaryngeal
+      addNode([-0.28, -0.55,  1.10], 0.14, matL1, 'lymph_level1'); // Pretracheal
+      addNode([ 0.25, -1.15,  1.08], 0.14, matL1, 'lymph_level1'); // Pretracheal
+      [-1, 1].forEach(s => {
+        addNode([s * 0.92, -0.95, -0.35], 0.14, matL1, 'lymph_level1'); // Paratracheal
+        addNode([s * 0.92, -1.95, -0.35], 0.14, matL1, 'lymph_level1'); // Paratracheal
+      });
+
+      // 2nd-Level Nodes: Superior & Inferior Deep Cervical along IJV
+      [-1, 1].forEach(s => {
+        addNode([s * 3.12,  3.25, 0.25], 0.16, matL2, 'lymph_level2'); // Sup Deep Cervical
+        addNode([s * 3.15,  1.85, 0.32], 0.16, matL2, 'lymph_level2'); // Sup Deep Cervical
+        addNode([s * 3.08, -0.45, 0.42], 0.16, matL2, 'lymph_level2'); // Inf Deep Cervical
+        addNode([s * 2.98, -1.45, 0.52], 0.16, matL2, 'lymph_level2'); // Inf Deep Cervical
+      });
+    }
+
+    buildRespiratoryLayer();
+    buildAlimentaryLayer();
+    buildEndocrineLayer();
+    buildArteries();
+    buildVeins();
+    buildNerves();
+    buildStrapsAndLymph();
+
+    /* ========================================================================
+       5. Camera Presets & 7 High-Yield Exam Focus Presets
+       ======================================================================== */
+    const CAMERA_PRESETS = {
+      anterior:       { pos: [  0.0,  0.9, 13.8], target: [ 0.0,  0.4,  0.2] },
+      posterior:      { pos: [  0.0,  1.0,-13.4], target: [ 0.0,  0.5, -0.2] },
+      right_postlat:  { pos: [ -8.8,  1.0, -7.8], target: [-0.9,  0.4, -0.2] },
+      left_postlat:   { pos: [  8.8,  0.5, -7.8], target: [ 0.9,  0.0, -0.2] },
+      superior_axial: { pos: [  0.0, 12.8,  4.2], target: [ 0.0,  0.5,  0.1] },
+      tracheostomy:   { pos: [  2.2,  0.2,  9.2], target: [ 0.0, -0.4,  0.7] }
+    };
+
+    const FOCUS_PRESETS = {
+      all: {
+        ids: [], primary: null, cam: CAMERA_PRESETS.anterior
+      },
+      three_layers: {
+        ids: ['thyroid_gland', 'parathyroid_glands', 'thyroid_cartilage', 'cricoid_cartilage', 'trachea', 'inferior_constrictor', 'esophagus', 'thyroid_sheath'],
+        primary: 'thyroid_gland',
+        cam: CAMERA_PRESETS.superior_axial
+      },
+      ita_rln: {
+        ids: ['thyroid_gland', 'parathyroid_glands', 'trachea', 'esophagus', 'aortic_arch_bt', 'inferior_thyroid_a', 'vagus_nerves', 'rln_right', 'rln_left'],
+        primary: 'inferior_thyroid_a',
+        cam: CAMERA_PRESETS.right_postlat
+      },
+      sta_ebsln: {
+        ids: ['hyoid_bone', 'thyroid_cartilage', 'cricoid_cartilage', 'thyroid_gland', 'cca_eca_ica', 'superior_thyroid_a', 'ebsln_sln'],
+        primary: 'ebsln_sln',
+        cam: { pos: [-6.8, 3.2, 8.4], target: [-0.8, 2.4, 0.4] }
+      },
+      venous_contrast: {
+        ids: ['thyroid_gland', 'trachea', 'ijv_bcv_svc', 'sup_thyroid_v', 'mid_thyroid_v', 'inf_thyroid_v', 'jugular_venous_arch'],
+        primary: 'inf_thyroid_v',
+        cam: { pos: [0.0, -0.2, 12.8], target: [0.0, -0.6, 0.6] }
+      },
+      parathyroids_ectopic: {
+        ids: ['thyroid_gland', 'thyroid_capsule', 'parathyroid_glands', 'ectopic_parathyroids', 'inferior_thyroid_a', 'trachea', 'esophagus'],
+        primary: 'parathyroid_glands',
+        enableEctopic: true,
+        cam: CAMERA_PRESETS.posterior
+      },
+      thyroglossal_trach: {
+        ids: ['hyoid_bone', 'thyroid_cartilage', 'cricoid_cartilage', 'trachea', 'tracheostomy_window', 'thyroid_gland', 'pyramidal_lobe', 'thyroglossal_tract', 'thyroid_ima_a', 'inf_thyroid_v', 'jugular_venous_arch'],
+        primary: 'thyroglossal_tract',
+        enableIma: true,
+        enablePyramidal: true,
+        cam: CAMERA_PRESETS.tracheostomy
+      }
+    };
+
+    let camAnim = null;
+    function flyTo(pos, target) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...target),
+        t: 0
+      };
+    }
+
+    camera.position.set(...CAMERA_PRESETS.anterior.pos);
+    controls.target.set(...CAMERA_PRESETS.anterior.target);
+    controls.update();
+
+    /* ========================================================================
+       6. State, Display Toggles & Selection Isolation Engine
+       ======================================================================== */
+    let selectedIds = new Set();
+    let primaryDetailId = null;
+    let activeFocusKey = 'all';
+
+    let transparentOuter = true;
+    let showStraps = false;
+    let showPyramidal = true;
+    let showIma = false;
+    let showEctopic = false;
+
+    function syncTogglesUI() {
+      const setChk = (id, lbl, val) => {
+        document.getElementById(id).checked = val;
+        document.getElementById(lbl).classList.toggle('on', val);
+      };
+      setChk('chk-outer', 'lbl-outer', transparentOuter);
+      setChk('chk-straps', 'lbl-straps', showStraps);
+      setChk('chk-pyramidal', 'lbl-pyramidal', showPyramidal);
+      setChk('chk-ima', 'lbl-ima', showIma);
+      setChk('chk-ectopic', 'lbl-ectopic', showEctopic);
+
+      document.querySelectorAll('.focus-btn').forEach(b => b.classList.toggle('active', b.dataset.focus === activeFocusKey));
+      document.querySelectorAll('.struct-chip').forEach(b => b.classList.toggle('selected', selectedIds.has(b.dataset.id)));
+    }
+
+    
+    const neckHiddenIds = new Set();
+    const neckForcedOnIds = new Set();
+function refreshScene() {
+      const hasSel = selectedIds.size > 0;
+
+      allMeshes.forEach(m => {
+        const sid = m.userData.structureId;
+        const isSel = selectedIds.has(sid);
+
+        // Visibility rules for toggleable layers
+        if (m.userData.isStrap) m.visible = showStraps || isSel;
+        else if (m.userData.isPyramidalGroup) m.visible = showPyramidal || isSel;
+        else if (m.userData.isIma) m.visible = showIma || isSel;
+        else if (m.userData.isEctopic) m.visible = showEctopic || isSel;
+        else m.visible = true;
+
+        let baseOp = m.userData.baseOpacity;
+        if (m.userData.isOuter) {
+          if (sid === 'thyroid_sheath') baseOp = transparentOuter ? 0.14 : 0.42;
+          else if (sid === 'thyroid_capsule') baseOp = transparentOuter ? 0.24 : 0.52;
+          else if (sid === 'thyroid_gland') baseOp = transparentOuter ? 0.78 : 1.0;
+        }
+
+        const mat = m.material;
+        if (!hasSel) {
+          mat.opacity = baseOp;
+          mat.transparent = baseOp < 0.99 || m.userData.baseTransparent;
+          mat.depthWrite = baseOp >= 0.72 && sid !== 'thyroid_sheath' && sid !== 'thyroid_capsule';
+          mat.emissive.setHex(0x000000);
+          mat.emissiveIntensity = 0;
+        } else if (isSel) {
+          if (sid === 'thyroid_sheath' || sid === 'thyroid_capsule') {
+            mat.opacity = Math.max(0.35, baseOp);
+            mat.transparent = true;
+            mat.depthWrite = false;
+          } else {
+            mat.opacity = 1.0;
+            mat.transparent = false;
+            mat.depthWrite = true;
+          }
+          mat.emissive.setHex(0x0284c7);
+          mat.emissiveIntensity = 0.42;
+        } else {
+          mat.opacity = Math.min(baseOp, 0.12);
+          mat.transparent = true;
+          mat.depthWrite = false;
+          mat.emissive.setHex(0x000000);
+          mat.emissiveIntensity = 0;
+        }
+        if (neckHiddenIds.has(sid)) { m.visible = false; }
+        else if (neckForcedOnIds.has(sid)) { m.visible = true; }
+        mat.needsUpdate = true;
+      });
+    }
+
+    function selectStructures(idsArr, primaryId, focusKey = null) {
+      selectedIds = new Set(idsArr);
+      primaryDetailId = primaryId || (idsArr.length ? idsArr[0] : null);
+      activeFocusKey = focusKey || (idsArr.length === 0 ? 'all' : '');
+      syncTogglesUI();
+      refreshScene();
+      renderDetailCard();
+    }
+
+    /* ========================================================================
+       7. Pointer Raycasting (Click vs Orbit Drag < 5px + Hover Cursor)
+       ======================================================================== */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0, downY = 0;
+
+    function getHit(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const pickable = allMeshes.filter(m => m.visible);
+      const hits = raycaster.intersectObjects(pickable, false);
+      return hits.length > 0 ? hits[0].object : null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (e.buttons !== 0) {
+        container.classList.remove('hovering');
+        return;
+      }
+      container.classList.toggle('hovering', !!getHit(e.clientX, e.clientY));
+    });
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 5) return;
+      const hit = getHit(e.clientX, e.clientY);
+      if (hit && hit.userData.structureId) {
+        const sid = hit.userData.structureId;
+        if (selectedIds.size === 1 && selectedIds.has(sid)) selectStructures([], null, 'all');
+        else selectStructures([sid], sid, '');
+      } else {
+        selectStructures([], null, 'all');
+      }
+    });
+
+    /* ========================================================================
+       8. UI Rendering & Event Bindings
+       ======================================================================== */
+    function renderStructureGroups() {
+      document.getElementById('structure-groups').innerHTML = GROUPS.map(g => `
+        <div class="group-card ${g.fullSpan ? 'full-span' : ''}">
+          <h3 class="group-head">${g.titleEn} <span class="zh">${g.titleZh}</span></h3>
+          <div class="chip-wrap">
+            ${g.ids.map(id => {
+              const s = STRUCTURES[id];
+              return `
+                <button type="button" class="struct-chip" data-id="${id}">
+                  <span class="swatch" style="background:${s.color};"></span>
+                  <span class="chip-text">
+                    <span class="en">${s.en}</span>
+                    <span class="zh">${s.zh}</span>
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDetailCard() {
+      const card = document.getElementById('detail-card');
+      if (!primaryDetailId || !STRUCTURES[primaryDetailId]) {
+        card.innerHTML = `
+          <div class="detail-head">
+            <div>
+              <h2 class="detail-title">Thyroid, Parathyroid, Trachea &amp; Esophagus — Inspector Ready</h2>
+              <p class="detail-zh">點選上方「高頻國考聚焦」、結構標籤，或直接點擊 3D 模型檢視雙語解剖與國考重點</p>
+              <div class="meta-badges">
+                <span class="cat-pill">3 Visceral Layers (Endocrine · Respiratory · Alimentary)</span>
+                <span class="loc-pill">C6 Cricoid / Trachea &amp; Esophagus Origin · T4–T5 Carina</span>
+              </div>
+            </div>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-box">
+              <h4>Surgical Danger Crossings · 外科高危交叉</h4>
+              <ul>
+                <li><strong>Upper Pole</strong>: Superior Thyroid Artery × External Branch of Superior Laryngeal Nerve (ligate STA close to gland).</li>
+                <li><strong>Lower Pole / TE Groove</strong>: Inferior Thyroid Artery × Recurrent Laryngeal Nerve (ligate ITA laterally).</li>
+              </ul>
+            </div>
+            <div class="detail-box">
+              <h4>Venous Drainage Contrast · 靜脈回流必考對照</h4>
+              <ul>
+                <li><strong>Superior &amp; Middle Thyroid Veins</strong> → drain laterally into <strong>Internal Jugular Vein (IJV)</strong>.</li>
+                <li><strong>Inferior Thyroid Veins</strong> → descend anterior to trachea into <strong>Brachiocephalic Vein</strong> (110-1 Exam).</li>
+              </ul>
+            </div>
+            <div class="detail-box pearl">
+              <h4>High-Yield Board Exam Pearls · 國考重點</h4>
+              <ul>
+                <li><strong>Parathyroids (4)</strong> lie external to fibrous capsule, inside pretracheal sheath; supplied by <strong>Inferior Thyroid Artery</strong>.</li>
+                <li><strong>Trachea &amp; Esophagus</strong> both begin at <strong>C6</strong> (lower border of cricoid cartilage).</li>
+                <li><strong>Thyroid Ima Artery (~10%)</strong> ascends midline anterior to trachea—bleeding hazard in tracheostomy.</li>
+              </ul>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const s = STRUCTURES[primaryDetailId];
+      card.innerHTML = `
+        <div class="detail-head">
+          <div>
+            <h2 class="detail-title">
+              <span class="swatch" style="width:14px; height:14px; background:${s.color};"></span>
+              ${s.en}
+            </h2>
+            <p class="detail-zh">${s.zh}</p>
+            <div class="meta-badges">
+              <span class="cat-pill">${s.cat}</span>
+              <span class="loc-pill">${s.loc}</span>
+            </div>
+          </div>
+          <button type="button" id="card-clear-btn" class="btn">Clear Selection (清除選取)</button>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-box">
+            <h4>Spatial Relationships · 空間毗鄰關係</h4>
+            <p>${s.relations}</p>
+          </div>
+          <div class="detail-box">
+            <h4>Blood, Nerve &amp; Lymph Supply · 血管神經淋巴</h4>
+            <p>${s.supply}</p>
+          </div>
+          <div class="detail-box pearl">
+            <h4>High-Yield Medical Exam Pearls · 國考重點</h4>
+            <p>${s.pearls}</p>
+          </div>
+        </div>
+      `;
+      document.getElementById('card-clear-btn').addEventListener('click', () => selectStructures([], null, 'all'));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    renderStructureGroups();
+    renderDetailCard();
+    syncTogglesUI();
+    refreshScene();
+
+    // Camera Presets
+    document.getElementById('camera-row').addEventListener('click', e => {
+      const btn = e.target.closest('[data-cam]');
+      if (!btn) return;
+      const p = CAMERA_PRESETS[btn.dataset.cam];
+      if (!p) return;
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b === btn));
+      flyTo(p.pos, p.target);
+    });
+
+    // High-Yield Exam Focus Presets
+    document.getElementById('focus-row').addEventListener('click', e => {
+      const btn = e.target.closest('[data-focus]');
+      if (!btn) return;
+      const key = btn.dataset.focus;
+      const fp = FOCUS_PRESETS[key];
+      if (!fp) return;
+      if (fp.enableEctopic) showEctopic = true;
+      if (fp.enableIma) showIma = true;
+      if (fp.enablePyramidal) showPyramidal = true;
+      selectStructures(fp.ids, fp.primary, key);
+      if (fp.cam) flyTo(fp.cam.pos, fp.cam.target);
+    });
+
+    // Manual Display Toggles
+    document.getElementById('chk-axes').addEventListener('change', e => {
+      axesHelper.visible = e.target.checked;
+      document.getElementById('lbl-axes').classList.toggle('on', e.target.checked);
+    });
+    document.getElementById('chk-grid').addEventListener('change', e => {
+      gridHelper.visible = e.target.checked;
+      document.getElementById('lbl-grid').classList.toggle('on', e.target.checked);
+    });
+    document.getElementById('chk-outer').addEventListener('change', e => {
+      transparentOuter = e.target.checked;
+      syncTogglesUI();
+      refreshScene();
+    });
+    document.getElementById('chk-straps').addEventListener('change', e => {
+      showStraps = e.target.checked;
+      syncTogglesUI();
+      refreshScene();
+    });
+    document.getElementById('chk-pyramidal').addEventListener('change', e => {
+      showPyramidal = e.target.checked;
+      syncTogglesUI();
+      refreshScene();
+    });
+    document.getElementById('chk-ima').addEventListener('change', e => {
+      showIma = e.target.checked;
+      syncTogglesUI();
+      refreshScene();
+    });
+    document.getElementById('chk-ectopic').addEventListener('change', e => {
+      showEctopic = e.target.checked;
+      syncTogglesUI();
+      refreshScene();
+    });
+    document.getElementById('chk-vlevels').addEventListener('change', e => {
+      vLevelsGroup.visible = e.target.checked;
+      document.getElementById('lbl-vlevels').classList.toggle('on', e.target.checked);
+    });
+
+    // Structure Chips
+    document.getElementById('structure-groups').addEventListener('click', e => {
+      const chip = e.target.closest('.struct-chip');
+      if (!chip) return;
+      const id = chip.dataset.id;
+      if (selectedIds.size === 1 && selectedIds.has(id)) selectStructures([], null, 'all');
+      else selectStructures([id], id, '');
+    });
+
+    // Reset View & Clear Selection
+    document.getElementById('reset-view-btn').addEventListener('click', () => {
+      selectStructures([], null, 'all');
+      flyTo(CAMERA_PRESETS.anterior.pos, CAMERA_PRESETS.anterior.target);
+    });
+    document.getElementById('clear-sel-btn').addEventListener('click', () => selectStructures([], null, 'all'));
+
+    // Export Standalone HTML
+    document.getElementById('export-html-btn').addEventListener('click', () => {
+      try {
+        const htmlStr = CLEAN_HTML_SNAPSHOT || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+        const blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '06_thyroid_parathyroid_trachea_3d.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported 06_thyroid_parathyroid_trachea_3d.html');
+      } catch (err) {
+        showToast('Export failed in this browser context');
+      }
+    });
+
+    /* ========================================================================
+       9. Resize & Animation Loop
+       ======================================================================== */
+    window.addEventListener('resize', () => {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    function animate() {
+        requestAnimationFrame(animate);
+        if (camAnim) {
+          camAnim.t = Math.min(1, camAnim.t + 0.065);
+          const ease = 1 - Math.pow(1 - camAnim.t, 3);
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+          if (camAnim.t >= 1) camAnim = null;
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+    animate();
+  
+    // =========================================================================
+    // UNIFIED V2: INDIVIDUAL EYE TOGGLES + INSTANT SEARCH + RESIZE OBSERVER
+    // =========================================================================
+    (function initUnifiedNeckControls() {
+      // A. ResizeObserver for 100dvh split viewport sharpness
+      try {
+        const cEl = document.getElementById('canvas-container');
+        if (cEl && typeof ResizeObserver !== 'undefined') {
+          const doResize = () => {
+            const w = cEl.clientWidth, h = cEl.clientHeight;
+            if (w > 0 && h > 0 && typeof camera !== 'undefined' && typeof renderer !== 'undefined') {
+              camera.aspect = w / h;
+              camera.updateProjectionMatrix();
+              renderer.setSize(w, h);
+            }
+          };
+          new ResizeObserver(doResize).observe(cEl);
+          setTimeout(doResize, 80);
+        }
+      } catch (e) {}
+
+      const sgEl = document.getElementById('structure-groups');
+      if (!sgEl) return;
+
+      // B. Wrap every .struct-chip with an individual Eye Toggle Button
+      const allChipMeta = [];
+      sgEl.querySelectorAll('.struct-chip[data-id]').forEach(chip => {
+        const id = chip.dataset.id;
+        const pair = document.createElement('div');
+        pair.className = 'neck-chip-pair';
+        pair.dataset.id = id;
+        chip.parentNode.insertBefore(pair, chip);
+        pair.appendChild(chip);
+
+        const eyeBtn = document.createElement('button');
+        eyeBtn.type = 'button';
+        eyeBtn.className = 'neck-eye-btn';
+        eyeBtn.title = '獨立顯示／隱藏此結構';
+        eyeBtn.textContent = '👁';
+        eyeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (neckHiddenIds.has(id)) {
+            neckHiddenIds.delete(id);
+            neckForcedOnIds.add(id);
+          } else {
+            neckHiddenIds.add(id);
+            neckForcedOnIds.delete(id);
+          }
+          syncNeckEyeUI();
+          refreshScene();
+        });
+        pair.appendChild(eyeBtn);
+
+        const cardEl = pair.closest('.group-card, .group-box');
+        const textHay = (chip.textContent + ' ' + id + ' ' + (cardEl ? (cardEl.querySelector('h3')?.textContent || '') : '')).toLowerCase();
+        allChipMeta.push({ id, pair, eyeBtn, cardEl, textHay });
+      });
+
+      function syncNeckEyeUI() {
+        allChipMeta.forEach(item => {
+          const isOff = neckHiddenIds.has(item.id);
+          item.pair.classList.toggle('is-hidden-struct', isOff);
+          item.eyeBtn.classList.toggle('is-off', isOff);
+          item.eyeBtn.textContent = isOff ? '✕' : '👁';
+        });
+      }
+
+      // C. Insert Search Bar & Batch Controls right above #structure-groups
+      const bar = document.createElement('div');
+      bar.className = 'neck-search-bar';
+      bar.innerHTML = `
+        <input type="text" class="neck-search-input" placeholder="🔍 搜尋本頁結構（中英文或關鍵字，空白可多條件）..." />
+        <span class="neck-search-cnt">${allChipMeta.length} / ${allChipMeta.length}</span>
+        <button type="button" class="neck-sbtn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="neck-sbtn accent" data-act="add" title="保留目前顯示並加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="neck-sbtn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="neck-sbtn" data-act="allon">👁 全顯</button>
+        <button type="button" class="neck-sbtn" data-act="alloff">🙈 全隱</button>
+        <button type="button" class="neck-sbtn" data-act="clear">✕ 清除</button>
+      `;
+      sgEl.parentNode.insertBefore(bar, sgEl);
+
+      const input = bar.querySelector('.neck-search-input');
+      const cntEl = bar.querySelector('.neck-search-cnt');
+
+      function getMatchedItems() {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        return allChipMeta.filter(it => !terms.length || terms.every(t => it.textHay.includes(t)));
+      }
+
+      function applySearchFilter() {
+        const matchedSet = new Set(getMatchedItems().map(it => it.pair));
+        const cardVisibleCount = new Map();
+        allChipMeta.forEach(it => {
+          const show = matchedSet.has(it.pair);
+          it.pair.style.display = show ? '' : 'none';
+          if (it.cardEl) {
+            cardVisibleCount.set(it.cardEl, (cardVisibleCount.get(it.cardEl) || 0) + (show ? 1 : 0));
+          }
+        });
+        cardVisibleCount.forEach((cnt, card) => {
+          card.classList.toggle('neck-grp-hidden', cnt === 0);
+        });
+        cntEl.textContent = `${matchedSet.size} / ${allChipMeta.length}`;
+      }
+
+      input.addEventListener('input', applySearchFilter);
+      bar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        const act = btn.dataset.act;
+        if (act === 'clear') {
+          input.value = '';
+          applySearchFilter();
+        } else if (act === 'only') {
+          const hits = new Set(getMatchedItems().map(it => it.id));
+          if (!hits.size) return;
+          allChipMeta.forEach(it => {
+            if (hits.has(it.id)) { neckHiddenIds.delete(it.id); neckForcedOnIds.add(it.id); }
+            else { neckHiddenIds.add(it.id); neckForcedOnIds.delete(it.id); }
+          });
+          syncNeckEyeUI(); refreshScene();
+        } else if (act === 'add') {
+          getMatchedItems().forEach(it => { neckHiddenIds.delete(it.id); neckForcedOnIds.add(it.id); });
+          syncNeckEyeUI(); refreshScene();
+        } else if (act === 'hide') {
+          getMatchedItems().forEach(it => { neckHiddenIds.add(it.id); neckForcedOnIds.delete(it.id); });
+          syncNeckEyeUI(); refreshScene();
+        } else if (act === 'allon') {
+          neckHiddenIds.clear();
+          neckForcedOnIds.clear();
+          syncNeckEyeUI(); refreshScene();
+        } else if (act === 'alloff') {
+          allChipMeta.forEach(it => { neckHiddenIds.add(it.id); neckForcedOnIds.delete(it.id); });
+          syncNeckEyeUI(); refreshScene();
+        }
+      });
+    })();
+
+  </script>
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+</body>
+</html>

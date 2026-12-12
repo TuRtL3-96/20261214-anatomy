@@ -1,0 +1,2735 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 Cervical Fascia &amp; Deep Neck Spaces 3D</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    /* ==========================================================================
+       Medical Atlas Dark Clinical Theme — Zero Canvas Overlays
+       ========================================================================== */
+    :root {
+      --bg-base: #0d131f;
+      --bg-surface: #121a2b;
+      --bg-elevated: #1b263b;
+      --bg-elevated-hover: #24334f;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.34);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --cyan-border: rgba(56, 189, 248, 0.45);
+
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --emerald-border: rgba(52, 211, 153, 0.42);
+
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --amber-border: rgba(251, 191, 36, 0.42);
+
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --rose-border: rgba(251, 113, 133, 0.42);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input { font-family: inherit; }
+
+    /* ==========================================================================
+       1. 100% Unobstructed 3D Viewport (Zero Floating Elements)
+       ========================================================================== */
+    .viewport-shell {
+      width: 100%;
+      height: 58vh;
+      min-height: 440px;
+      max-height: 740px;
+      background-color: #0d131f;
+      border-bottom: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* ==========================================================================
+       2. Below-Canvas Control Deck
+       ========================================================================== */
+    .deck {
+      width: 100%;
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 15px 18px;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mod-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: var(--cyan-soft);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .title-group .sub {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.81rem;
+      font-weight: 650;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+      min-height: 38px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-elevated-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #04131f;
+      border-color: rgba(125, 211, 252, 0.55);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      color: #04131f;
+    }
+
+    /* Section Label */
+    .row-label {
+      font-size: 0.73rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-label .zh {
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    /* Row 1: Camera Presets */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-btn, .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 7px 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: 44px;
+    }
+
+    .preset-btn .en, .mode-btn .en {
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .preset-btn .zh, .mode-btn .zh {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .preset-btn:hover, .mode-btn:hover {
+      background: var(--bg-elevated-hover);
+      border-color: var(--border-strong);
+    }
+
+    .preset-btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+    }
+
+    .preset-btn.active .en {
+      color: var(--cyan);
+    }
+
+    .mode-btn.active {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+
+    .mode-btn.active .en {
+      color: var(--emerald);
+    }
+
+    /* Row 2: Section Modes + Vertebral Level Slider */
+    .mode-slider-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .slider-card {
+      background: rgba(13, 19, 31, 0.68);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    .slider-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .level-badge {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .level-landmark-text {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    /* Row 3: Display Toggles */
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.81rem;
+      font-weight: 650;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+      min-height: 38px;
+    }
+
+    .toggle-chip input {
+      accent-color: var(--cyan);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .toggle-chip.on {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--text-primary);
+    }
+
+    .toggle-chip.flow-on {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: #ffe4e6;
+    }
+
+    /* Row 4: Compact Anatomical Orientation Key Bar */
+    .orient-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: rgba(18, 26, 43, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      font-size: 0.76rem;
+    }
+
+    .orient-keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .orient-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      background: rgba(13, 19, 31, 0.72);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .orient-pill strong {
+      color: var(--cyan);
+    }
+
+    .mouse-hint {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    /* Row 5: Clickable Grouped Structure Selector Chips */
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .group-card {
+      background: rgba(13, 19, 31, 0.56);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+    }
+
+    .group-head {
+      margin: 0 0 9px;
+      font-size: 0.77rem;
+      font-weight: 750;
+      color: var(--cyan);
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .group-head .zh {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .struct-chip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .struct-chip:hover {
+      background: var(--bg-elevated-hover);
+      border-color: var(--border-strong);
+    }
+
+    .struct-chip.selected {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .chip-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .chip-text .en {
+      font-size: 0.79rem;
+      font-weight: 650;
+      line-height: 1.2;
+    }
+
+    .chip-text .zh {
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .struct-chip.selected .chip-text .en {
+      color: var(--cyan);
+    }
+
+    /* Row 6: Bilingual Detail Card */
+    .detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .detail-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .detail-zh {
+      margin: 3px 0 0;
+      font-size: 0.87rem;
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .detail-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .detail-box h4 {
+      margin: 0 0 7px;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .detail-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .detail-box li {
+      margin-bottom: 4px;
+    }
+
+    .detail-box.pearl {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+    }
+
+    .detail-box.pearl h4 { color: var(--amber); }
+    .detail-box.pearl ul { color: #fef3c7; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      background: #0f172a;
+      color: var(--text-primary);
+      border: 1px solid var(--emerald-border);
+      padding: 10px 15px;
+      border-radius: var(--radius-md);
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1060px) {
+      .mode-slider-grid,
+      .groups-grid,
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .deck { padding: 14px 12px 36px; }
+      .viewport-shell { height: 50vh; min-height: 360px; }
+    }
+  
+    /* === UNIFIED V2: 100dvh FIXED SPLIT + INDIVIDUAL EYE + SEARCH BAR === */
+    html, body {
+      height: 100dvh !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    .viewport-shell {
+      flex: 0 0 52dvh !important;
+      height: 52dvh !important;
+      min-height: 220px !important;
+      max-height: none !important;
+      border-bottom: 1px solid #1e293b;
+    }
+    main.deck, main.controls-wrapper {
+      flex: 1 1 48dvh !important;
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      width: 100% !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    .neck-search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+    }
+    .neck-search-input {
+      flex: 1 1 200px;
+      min-width: 160px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .neck-search-input:focus { border-color: #38bdf8; }
+    .neck-sbtn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .neck-sbtn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .neck-sbtn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .neck-search-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .neck-chip-pair {
+      display: inline-flex;
+      align-items: stretch;
+      max-width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .neck-chip-pair .struct-chip {
+      border-top-right-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+      margin: 0 !important;
+    }
+    .neck-chip-pair.is-hidden-struct {
+      opacity: 0.42;
+    }
+    .neck-eye-btn {
+      appearance: none;
+      background: #0d1628;
+      border: 1px solid #334155;
+      border-left: none;
+      color: #cbd5e1;
+      padding: 0 8px;
+      min-width: 30px;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .neck-eye-btn:hover { background: #1e293b; color: #fff; }
+    .neck-eye-btn.is-off {
+      background: #1f1320;
+      border-color: #7f1d1d;
+      color: #f87171;
+    }
+    .neck-grp-hidden { display: none !important; }
+
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       TOP: 100% Unobstructed 3D WebGL Viewport (Zero Overlapping Elements)
+       ====================================================================== -->
+  <div class="viewport-shell">
+    <div id="canvas-container" aria-label="Interactive 3D Cervical Fascia and Deep Neck Spaces"></div>
+  </div>
+
+  <!-- ======================================================================
+       BOTTOM: Organized Control Deck & Bilingual Inspector
+       ====================================================================== -->
+  <main class="deck">
+
+    <!-- Header Bar -->
+    <section class="panel header-bar">
+      <div class="title-group">
+        <div class="mod-badge">02</div>
+        <div>
+          <h1>02 · Cervical Fascia &amp; Deep Neck Spaces 3D</h1>
+          <p class="sub">頸部筋膜分層與深層感染空間 · Concentric Rings, Sagittal Spread &amp; Axial Cross-Section</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="./00_neck_atlas_guide.html" class="btn">← 00 Guide <span style="opacity:0.75;">目錄</span></a>
+        <a href="./01_cervical_bones_joints_3d.html" class="btn">← 01 Bones</a>
+        <button type="button" id="export-html-btn" class="btn btn-primary">Export HTML (匯出單檔)</button>
+      </div>
+    </section>
+
+    <!-- Row 1: Camera Presets -->
+    <section class="panel">
+      <div class="row-label">
+        <span>Row 1 · Camera Presets <span class="zh">視角預設</span></span>
+      </div>
+      <div class="btn-row" id="camera-preset-row">
+        <button type="button" class="preset-btn active" data-preset="cutaway3d">
+          <span class="en">3D Cutaway</span><span class="zh">3D 剖視</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="axial">
+          <span class="en">Axial C6–C7</span><span class="zh">橫切俯視</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="sagittal">
+          <span class="en">Sagittal Midline</span><span class="zh">矢狀縱剖</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="carotid">
+          <span class="en">Carotid Sheath</span><span class="zh">頸動脈鞘</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="posterior_spaces">
+          <span class="en">Posterior Spaces</span><span class="zh">咽後與危險間隙</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="reset">
+          <span class="en">Reset View</span><span class="zh">重置視角</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Row 2: Section Modes + Vertebral Level Slider -->
+    <section class="panel mode-slider-grid">
+      <div>
+        <div class="row-label"><span>Row 2 · Section Mode <span class="zh">剖切模式</span></span></div>
+        <div class="btn-row" id="section-mode-row">
+          <button type="button" class="mode-btn active" data-mode="cutaway">
+            <span class="en">Stepped 3D Cutaway</span><span class="zh">階梯剖切</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="sagittal">
+            <span class="en">Sagittal Half-Cut</span><span class="zh">矢狀半剖</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="axial">
+            <span class="en">Axial Slab</span><span class="zh">橫切切片</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="slider-card">
+        <div class="slider-head">
+          <span class="level-badge" id="level-badge">C6</span>
+          <span class="level-landmark-text" id="level-landmark-text">Cricoid Cartilage / Classic Concentric Fascia Ring</span>
+        </div>
+        <input type="range" id="level-slider" min="0" max="6" step="1" value="3" aria-label="Vertebral Level C3 to T2" />
+        <div class="slider-ticks">
+          <span>C3</span><span>C4</span><span>C5</span><span>C6 ★</span><span>C7</span><span>T1</span><span>T2</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 3: Display Toggles -->
+    <section class="panel">
+      <div class="row-label"><span>Row 3 · Display Toggles <span class="zh">顯示與感染流動開關</span></span></div>
+      <div class="toggle-row">
+        <label class="toggle-chip" id="lbl-axes">
+          <input type="checkbox" id="chk-axes" />
+          <span>Axes (軸向)</span>
+        </label>
+        <label class="toggle-chip" id="lbl-grid">
+          <input type="checkbox" id="chk-grid" />
+          <span>Grid (網格)</span>
+        </label>
+        <label class="toggle-chip on" id="lbl-trans">
+          <input type="checkbox" id="chk-trans" checked />
+          <span>Transparent Fascia (半透明筋膜)</span>
+        </label>
+        <label class="toggle-chip" id="lbl-flow">
+          <input type="checkbox" id="chk-flow" />
+          <span>Infection Flow (感染擴散路徑)</span>
+        </label>
+        <button type="button" id="clear-selection-btn" class="btn" style="margin-left:auto;">Clear Selection (清除選取)</button>
+      </div>
+    </section>
+
+    <!-- Row 4: Compact Anatomical Orientation Key Bar -->
+    <section class="orient-bar" aria-label="Anatomical Orientation Key">
+      <div class="orient-keys">
+        <span class="orient-pill"><strong>A (+Z)</strong> Anterior / 前</span>
+        <span class="orient-pill"><strong>P (-Z)</strong> Posterior / 後</span>
+        <span class="orient-pill"><strong>R (-X)</strong> Right / 右</span>
+        <span class="orient-pill"><strong>L (+X)</strong> Left / 左</span>
+        <span class="orient-pill"><strong>S (+Y)</strong> Superior / 上</span>
+        <span class="orient-pill"><strong>I (-Y)</strong> Inferior / 下</span>
+      </div>
+      <div class="mouse-hint">Drag: Rotate | Right-Drag: Pan | Scroll: Zoom | Click Mesh: Isolate</div>
+    </section>
+
+    <!-- Row 5: Clickable Grouped Structure Selector Chips -->
+    <section class="panel">
+      <div class="row-label">
+        <span>Row 5 · Structure Selector <span class="zh">點選標籤或 3D 模型隔離檢視（共 18 項構造）</span></span>
+      </div>
+      <div class="groups-grid" id="structure-groups"></div>
+    </section>
+
+    <!-- Row 6: Bilingual Detail Card -->
+    <section class="panel" id="detail-card"></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* ========================================================================
+       Snapshot Clean Standalone HTML Before Runtime Injection
+       ======================================================================== */
+    let CLEAN_HTML = '';
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        CLEAN_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      });
+    } else {
+      CLEAN_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    }
+
+    /* ========================================================================
+       1. Vertebral Level Anchors (C3 to T2) & 18 Anatomical Structures
+       ======================================================================== */
+    const LEVELS = [
+      { code: 'C3', y:  2.8, text: 'Hyoid Bone / Suprahyoid–Infrahyoid Transition (舌骨基準)' },
+      { code: 'C4', y:  1.7, text: 'Upper Thyroid Cartilage / CCA Bifurcation (甲狀軟骨上緣／頸動脈分叉)' },
+      { code: 'C5', y:  0.6, text: 'Thyroid Lamina / Vocal Fold / Upper Thyroid Pole (聲帶與甲狀腺上極)' },
+      { code: 'C6', y: -0.4, text: 'Cricoid Cartilage / Classic Concentric Fascia Ring ★ (環狀軟骨／標準筋膜橫切面)' },
+      { code: 'C7', y: -1.5, text: 'Vertebra Prominens / Lower Alar Transition (隆椎／翼狀筋膜下段)' },
+      { code: 'T1', y: -2.6, text: 'Thoracic Inlet / Suprasternal Space & Retropharyngeal End (胸廓上口／胸骨上間隙)' },
+      { code: 'T2', y: -3.7, text: 'Superior Mediastinum / Danger Space & Pericardium Approach (上縱膈／危險間隙續行)' }
+    ];
+
+    const GROUPS = [
+      {
+        titleEn: 'Group A · Fascial Layers',
+        titleZh: '筋膜分層',
+        ids: ['superficial_fascia', 'investing_layer', 'pretracheal_muscular', 'pretracheal_visceral', 'carotid_sheath', 'alar_fascia', 'prevertebral_layer']
+      },
+      {
+        titleEn: 'Group B · Spaces & Spread Pathways',
+        titleZh: '筋膜間隙與感染路徑',
+        ids: ['suprasternal_space', 'retropharyngeal_space', 'danger_space', 'pretracheal_space']
+      },
+      {
+        titleEn: 'Group C · Compartments & Landmarks',
+        titleZh: '腔室臟器與標誌結構',
+        ids: ['vertebrae', 'scm_trapezius', 'infrahyoid_muscles', 'visceral_column', 'carotid_contents', 'prevertebral_muscles', 'thorax_pericardium']
+      }
+    ];
+
+    const STRUCTURES = {
+      superficial_fascia: {
+        en: 'Superficial Cervical Fascia & Platysma',
+        zh: '淺頸筋膜與頸闊肌',
+        color: '#94a3b8',
+        boundaries: ['Loose subcutaneous fatty tissue layer between dermis and Investing Layer of deep cervical fascia.', 'Continuous from scalp/face down over clavicles into thorax.'],
+        contents: ['Platysma muscle (thin sheet innervated by cervical branch of CN VII).', 'External & anterior jugular veins, cutaneous nerves of cervical plexus, superficial lymph nodes.'],
+        pearls: ['Platysma lies INSIDE the superficial cervical fascia—NOT enclosed by the Investing Layer (frequent board exam distractor).']
+      },
+      investing_layer: {
+        en: 'Investing Layer',
+        zh: '深頸筋膜封套層',
+        color: '#ef4444',
+        boundaries: ['Most superficial layer of deep cervical fascia encircling the entire neck like a collar.', 'Superior: superior nuchal line, mastoid, mandible, hyoid. Inferior: manubrium, clavicle, acromion, scapular spine.'],
+        contents: ['Splits to enclose 2 muscles (SCM & Trapezius), 2 glands (Parotid & Submandibular), and 2 spaces (Suprasternal & Supraclavicular).', 'Forms the roof of both Anterior and Posterior Triangles.'],
+        pearls: ['Thickens to form the Stylomandibular ligament and Parotidomasseteric fascia. Splits just above manubrium to create the Suprasternal Space.']
+      },
+      pretracheal_muscular: {
+        en: 'Pretracheal Layer (Muscular)',
+        zh: '氣管前層—肌肉部',
+        color: '#a855f7',
+        boundaries: ['Anterior thin muscular division of the pretracheal fascia limited to the anterior neck below the hyoid bone.', 'Blends laterally with the Carotid Sheath.'],
+        contents: ['Encloses the four Infrahyoid (strap) muscles: Sternohyoid, Omohyoid, Sternothyroid, Thyrohyoid.', 'Forms the fascial sling anchoring the intermediate tendon of the Omohyoid muscle to the clavicle.'],
+        pearls: ['Sternohyoid and Omohyoid lie in the superficial strap plane; Sternothyroid and Thyrohyoid lie deeper directly over the thyroid gland and larynx.']
+      },
+      pretracheal_visceral: {
+        en: 'Pretracheal Layer (Visceral) & Buccopharyngeal',
+        zh: '氣管前層—臟器部／頰咽筋膜',
+        color: '#38bdf8',
+        boundaries: ['Visceral sleeve enclosing thyroid, trachea, and esophagus; continues posteriorly as the Buccopharyngeal Fascia (lime green).', 'Descends inferiorly into the superior/anterior mediastinum to blend with the Fibrous Pericardium.'],
+        contents: ['Forms the false capsule (thyroid sheath) of the thyroid gland.', 'Buccopharyngeal fascia separates pharynx/esophagus from the Retropharyngeal Space.'],
+        pearls: ['Provides a direct vertical conduit from the anterior neck visceral compartment down to the pericardium and anterior/superior mediastinum.']
+      },
+      carotid_sheath: {
+        en: 'Carotid Sheath',
+        zh: '頸動脈鞘',
+        color: '#d97706',
+        boundaries: ['Paired tubular fascial condensation receiving contributions from all three deep cervical fascia layers (Investing, Pretracheal, Prevertebral).', 'Extends continuously from cranial base (jugular foramen / carotid canal) down to the aortic arch / root of neck.'],
+        contents: ['V-A-N: Internal Jugular Vein (lateral), Common/Internal Carotid Artery (medial), Vagus Nerve CN X (posterior).', 'Deep cervical lymph nodes, carotid sinus nerve, and peri-arterial sympathetic fibers; Ansa cervicalis lies on its anterior wall.'],
+        pearls: ['Called "Lincoln’s Highway" of the neck because infections can track from skull base straight into the mediastinum. Does NOT contain CN IX or the Sympathetic Trunk!']
+      },
+      alar_fascia: {
+        en: 'Alar Fascia',
+        zh: '翼狀筋膜',
+        color: '#2563eb',
+        boundaries: ['Thin coronal fibrous partition stretching transversely between the right and left Carotid Sheaths.', 'Extends from the cranial base down to approximately T1–T2 (range C7–T4), where it fuses anteriorly with the Buccopharyngeal Fascia.'],
+        contents: ['Subdivides the posterior potential space into two clinically distinct corridors: Retropharyngeal Space (anterior) and Danger Space (posterior).'],
+        pearls: ['Crucial anatomical barrier: because Alar fascia fuses forward at T1–T2, Retropharyngeal infections are checked there, whereas breaching Alar fascia enters the Danger Space.']
+      },
+      prevertebral_layer: {
+        en: 'Prevertebral Layer & Axillary Sheath',
+        zh: '椎前層與腋鞘延伸',
+        color: '#f59e0b',
+        boundaries: ['Tubular fascial cylinder enclosing the vertebral column and deep neck muscles from cranial base down to T3 (fusing with Anterior Longitudinal Ligament & endothoracic fascia).', 'Extends laterally around the subclavian artery and brachial plexus as the Axillary Sheath.'],
+        contents: ['Vertebral column, Longus colli & capitis, Scalene muscles, Deep cervical extensors, Phrenic nerve, and Cervical Sympathetic Trunk.'],
+        pearls: ['High-yield board exam question: The Cervical Sympathetic Trunk is embedded INSIDE the Prevertebral Fascia (vertebral compartment), NOT inside the Carotid Sheath.']
+      },
+      suprasternal_space: {
+        en: 'Suprasternal Space',
+        zh: '胸骨上間隙（Burns’ Space）',
+        color: '#ec4899',
+        boundaries: ['Small triangular space immediately superior to the jugular notch of the manubrium.', 'Formed where the Investing Layer splits into anterior and posterior laminae attaching to the front and back of the manubrium.'],
+        contents: ['Jugular venous arch (connecting right & left anterior jugular veins), sternal heads of SCM, fat, and lymph nodes.'],
+        pearls: ['Important landmark during low tracheostomy—incising too low risks bleeding from the Jugular Venous Arch inside the suprasternal space.']
+      },
+      retropharyngeal_space: {
+        en: 'Retropharyngeal Space',
+        zh: '咽後間隙',
+        color: '#fb923c',
+        boundaries: ['Anterior: Buccopharyngeal fascia. Posterior: Alar fascia. Lateral: Carotid sheaths.', 'Superior: Skull base. Inferior: Terminates around T1–T2 where buccopharyngeal and alar fasciae fuse.'],
+        contents: ['Loose areolar connective tissue permitting free vertical sliding of pharynx, larynx, trachea, and esophagus during swallowing; retropharyngeal lymph nodes.'],
+        pearls: ['Most common site of deep neck abscess in children (3–5 yrs) or after penetrating pharyngeal trauma (e.g., chicken bone). Can cause dysphagia, stridor, and nuchal rigidity.']
+      },
+      danger_space: {
+        en: 'Danger Space',
+        zh: '危險間隙',
+        color: '#f43f5e',
+        boundaries: ['Anterior: Alar fascia. Posterior: Prevertebral fascia. Lateral: Transverse processes / carotid sheaths.', 'Superior: Skull base. Inferior: Unobstructed all the way through Posterior Mediastinum down to the Diaphragm (T12)!'],
+        contents: ['Loose areolar tissue with virtually zero resistance to gravity-assisted infectious spread.'],
+        pearls: ['Named "Danger Space" because neck infections breaching the Alar fascia plunge directly into the posterior mediastinum, causing lethal descending necrotizing mediastinitis or pneumomediastinum.']
+      },
+      pretracheal_space: {
+        en: 'Pretracheal (Visceral) Space',
+        zh: '氣管前／臟器間隙',
+        color: '#06b6d4',
+        boundaries: ['Lies within the Pretracheal Visceral fascia surrounding trachea, thyroid, and anterior esophagus.', 'Communicates inferiorly with the Superior and Anterior Mediastinum down to the Fibrous Pericardium (T3–T4).'],
+        contents: ['Thyroid gland, parathyroid glands, trachea, recurrent laryngeal nerves, inferior thyroid veins.'],
+        pearls: ['Anterior esophageal perforation or thyroid/tracheal infection can track down this plane directly to the pericardial sac.']
+      },
+      vertebrae: {
+        en: 'Cervical & Thoracic Vertebrae (C1–T4)',
+        zh: '頸椎與上胸椎骨架',
+        color: '#e5d7be',
+        boundaries: ['Central bony axis running along the shared Y-axis from C1 (+5.2) through C6 (-0.4) to T4 (-5.8).'],
+        contents: ['Vertebral bodies, intervertebral discs, neural arches, transverse processes, and spinous processes.'],
+        pearls: ['C6 marks the classic axial cross-section for cervical fascia; T1–T2 marks retropharyngeal termination; T3–T4 marks pericardial fusion & aortic arch level.']
+      },
+      scm_trapezius: {
+        en: 'SCM & Trapezius Muscles',
+        zh: '胸鎖乳突肌與斜方肌',
+        color: '#c2410c',
+        boundaries: ['Both muscles are completely wrapped by splits of the Investing Layer of deep cervical fascia.'],
+        contents: ['Sternocleidomastoid (anterolateral) and Trapezius (posterolateral), both motor-innervated by Spinal Accessory Nerve (CN XI).'],
+        pearls: ['Classic board exam question: Which muscles are enclosed by the Investing Layer? Answer: SCM and Trapezius (NOT Platysma, NOT Sternohyoid).']
+      },
+      infrahyoid_muscles: {
+        en: 'Infrahyoid Strap Muscles',
+        zh: '舌骨下肌群',
+        color: '#b45309',
+        boundaries: ['Enclosed by the Muscular Part of the Pretracheal Fascia anterior to the thyroid gland and trachea.'],
+        contents: ['Sternohyoid, Omohyoid, Sternothyroid (innervated by Ansa Cervicalis C1–C3) and Thyrohyoid (C1 via CN XII).'],
+        pearls: ['Lie deep to the Investing Layer and superficial to the Visceral Pretracheal Layer.']
+      },
+      visceral_column: {
+        en: 'Visceral Column (Larynx, Trachea, Esophagus, Thyroid)',
+        zh: '臟器柱：喉、氣管、食道、甲狀腺',
+        color: '#2dd4bf',
+        boundaries: ['Central anterior visceral compartment enclosed by the Visceral Pretracheal Fascia.'],
+        contents: ['Endocrine layer (Thyroid gland), Respiratory layer (Larynx & Trachea), Alimentary layer (Pharynx & Esophagus).'],
+        pearls: ['Trachea and Esophagus both begin at C6 (lower border of cricoid cartilage).']
+      },
+      carotid_contents: {
+        en: 'Carotid Sheath Contents (V-A-N)',
+        zh: '頸動脈鞘內容物：IJV、CCA、CN X',
+        color: '#ef4444',
+        boundaries: ['Paired vascular compartments flanking the visceral column.'],
+        contents: ['Internal Jugular Vein (Lateral, Blue), Common/Internal Carotid Artery (Medial, Red), Vagus Nerve CN X (Posterior, Yellow).'],
+        pearls: ['Remember lateral-to-medial order: V (Vein lateral) – A (Artery medial) – N (Vagus Nerve posterior).']
+      },
+      prevertebral_muscles: {
+        en: 'Prevertebral Muscles & Sympathetic Trunk',
+        zh: '椎前肌群、斜角肌與交感神經幹',
+        color: '#84cc16',
+        boundaries: ['Located inside the Prevertebral Fascia surrounding the cervical vertebral column.'],
+        contents: ['Longus colli & capitis anteriorly, Anterior/Middle/Posterior Scalenes laterally, deep neck extensors posteriorly, and Cervical Sympathetic Trunk embedded anterolaterally.'],
+        pearls: ['Phrenic nerve descends on the anterior surface of the Anterior Scalene muscle beneath the Prevertebral Fascia.']
+      },
+      thorax_pericardium: {
+        en: 'Manubrium, Clavicle & Fibrous Pericardium',
+        zh: '胸骨柄、鎖骨與心包膜參考',
+        color: '#64748b',
+        boundaries: ['Inferior bony boundary of the neck (Manubrium & Clavicles at T1) and anterior mediastinal floor (Fibrous Pericardium at T3–T4).'],
+        contents: ['Manubrium sterni, clavicles, and the superior dome of the Fibrous Pericardium where the Pretracheal Fascia blends.'],
+        pearls: ['Visualizes why anterior cervical infections in the pretracheal plane can reach the heart/pericardium.']
+      }
+    };
+
+    /* ========================================================================
+       2. Three.js Scene, Camera, Lighting & OrbitControls
+       ======================================================================== */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d131f);
+      window.__atlasSetBg = function(isLight) {
+        if (typeof scene !== 'undefined' && scene) {
+          scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x0d131f);
+        }
+      };
+      if (window.__atlasPendingTheme === 'light' || document.documentElement.classList.contains('atlas-light')) {
+        window.__atlasSetBg(true);
+      }
+
+    const camera = new THREE.PerspectiveCamera(
+      40,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      140
+    );
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 3.5;
+    controls.maxDistance = 30;
+
+    // Medical Studio Lighting
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.95));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    keyLight.position.set(9, 13, 12);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.72);
+    fillLight.position.set(-11, 5, 7);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    rimLight.position.set(-2, 6, -13);
+    scene.add(rimLight);
+
+    // Helpers — BOTH OFF BY DEFAULT
+    const axesHelper = new THREE.AxesHelper(7);
+    axesHelper.position.set(0, -6.2, 0);
+    axesHelper.visible = false;
+    scene.add(axesHelper);
+
+    const gridHelper = new THREE.GridHelper(18, 18, 0x38bdf8, 0x1e293b);
+    gridHelper.position.set(0, -6.2, 0);
+    gridHelper.visible = false;
+    scene.add(gridHelper);
+
+    /* ========================================================================
+       3. Mesh Registry & Material Factory
+       ======================================================================== */
+    const allMeshes = [];
+
+    function makeMat(hex, opts = {}) {
+      return new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: opts.roughness ?? 0.48,
+        metalness: opts.metalness ?? 0.05,
+        transparent: opts.transparent ?? false,
+        opacity: opts.opacity ?? 1.0,
+        side: opts.side ?? THREE.FrontSide,
+        depthWrite: opts.depthWrite ?? !(opts.transparent && (opts.opacity ?? 1) < 0.72)
+      });
+    }
+
+    function registerMesh(mesh, structId, opts = {}) {
+      mesh.material = mesh.material.clone();
+      mesh.userData.structureId = structId;
+      mesh.userData.isFascia = !!opts.isFascia;
+      mesh.userData.baseOpacity = mesh.material.opacity;
+      mesh.userData.baseTransparent = mesh.material.transparent;
+      allMeshes.push(mesh);
+      return mesh;
+    }
+
+    function makeTube(points, radius, mat, structId, opts = {}, segs = 36) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+      return registerMesh(new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 14, false), mat), structId, opts);
+    }
+
+    // Standard Textbook Color Palette
+    const C_SUPERFICIAL = 0x94a3b8;
+    const C_INVESTING   = 0xef4444; // Red
+    const C_PRETR_MUSC  = 0xa855f7; // Purple
+    const C_PRETR_VISC  = 0x38bdf8; // Sky Blue
+    const C_BUCCOPHARYN = 0x84cc16; // Lime Green
+    const C_CAROTID_SH  = 0xd97706; // Copper / Brown
+    const C_ALAR        = 0x2563eb; // Vivid Blue
+    const C_PREVERT     = 0xf59e0b; // Amber / Orange
+
+    const C_SP_SUPRAST  = 0xec4899; // Pink
+    const C_SP_RETRO    = 0xfb923c; // Warm Orange
+    const C_SP_DANGER   = 0xf43f5e; // Bright Rose / Magenta
+    const C_SP_PRETR    = 0x06b6d4; // Cyan
+
+    const C_BONE        = 0xe5d7be;
+    const C_DISC        = 0x64748b;
+    const C_MUSCLE      = 0xb45309;
+    const C_MUSCLE_DEEP = 0x92400e;
+    const C_TRACHEA     = 0x7dd3fc;
+    const C_ESOPHAGUS   = 0xfda4af;
+    const C_THYROID     = 0xf472b6;
+    const C_IJV         = 0x2563eb;
+    const C_CCA         = 0xdc2626;
+    const C_VAGUS       = 0xfacc15;
+    const C_SYMP        = 0x4ade80;
+    const C_PERICARDIUM = 0x475569;
+
+    /* ========================================================================
+       4. Three Dedicated Mode Groups + Animated Infection Flow Group
+       ======================================================================== */
+    const cutawayGroup = new THREE.Group();
+    const sagittalGroup = new THREE.Group();
+    const axialSlabGroup = new THREE.Group();
+    const axialRingGroup = new THREE.Group(); // Slides along Y in cutaway mode
+    const infectionFlowGroup = new THREE.Group();
+
+    scene.add(cutawayGroup);
+    scene.add(sagittalGroup);
+    scene.add(axialSlabGroup);
+    cutawayGroup.add(axialRingGroup);
+    scene.add(infectionFlowGroup);
+
+    sagittalGroup.visible = false;
+    axialSlabGroup.visible = false;
+    infectionFlowGroup.visible = false;
+
+    /* ========================================================================
+       5. Helper: Build Concentric Axial Fascia Rings (Used in Cutaway Slider & Axial Slab)
+       ======================================================================== */
+    function buildAxialContourRings(parent, thickness = 0.08, isSlab = false) {
+      const h = isSlab ? 1.55 : thickness;
+      const rThick = isSlab ? 0.075 : 0.065;
+
+      // Helper to extrude a closed 2D loop of [x, z] points into a crisp 3D band/ring
+      function makeContourLoop(pts, color, structId, opts = {}) {
+        const vecs = pts.map(p => new THREE.Vector3(p[0], 0, p[1]));
+        const curve = new THREE.CatmullRomCurve3(vecs, true);
+        if (!isSlab) {
+          const geo = new THREE.TubeGeometry(curve, 64, rThick, 10, true);
+          const m = registerMesh(new THREE.Mesh(geo, makeMat(color, { roughness: 0.35 })), structId, opts);
+          parent.add(m);
+          return m;
+        } else {
+          // Slab wall: build two stacked edge rings + thin translucent wall
+          const wallPts = curve.getPoints(64);
+          const shape = new THREE.Shape(wallPts.map(v => new THREE.Vector2(v.x, v.z)));
+          // Use Tube rings at top & bottom for razor-sharp outline
+          [-h / 2, h / 2].forEach(yOff => {
+            const ring = registerMesh(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.055, 8, true), makeMat(color, { roughness: 0.32 })), structId, opts);
+            ring.position.y = yOff;
+            parent.add(ring);
+          });
+          // Thin translucent vertical band
+          const positions = [];
+          for (let i = 0; i < wallPts.length; i++) {
+            const a = wallPts[i];
+            const b = wallPts[(i + 1) % wallPts.length];
+            positions.push(a.x, -h/2, a.z, b.x, -h/2, b.z, b.x, h/2, b.z);
+            positions.push(a.x, -h/2, a.z, b.x, h/2, b.z, a.x, h/2, a.z);
+          }
+          const bandGeo = new THREE.BufferGeometry();
+          bandGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          bandGeo.computeVertexNormals();
+          const band = registerMesh(new THREE.Mesh(bandGeo, makeMat(color, { transparent: true, opacity: 0.24, side: THREE.DoubleSide })), structId, { isFascia: true });
+          parent.add(band);
+          return band;
+        }
+      }
+
+      // 1. Investing Layer (Red outer collar)
+      makeContourLoop([
+        [0, 3.05], [1.65, 2.75], [2.75, 1.55], [3.05, -0.35], [2.55, -2.15],
+        [1.35, -3.05], [0, -3.25], [-1.35, -3.05], [-2.55, -2.15], [-3.05, -0.35],
+        [-2.75, 1.55], [-1.65, 2.75]
+      ], C_INVESTING, 'investing_layer');
+
+      // 2. Pretracheal Muscular (Purple anterior strap loop)
+      makeContourLoop([
+        [0, 2.78], [1.25, 2.55], [1.45, 2.15], [0, 2.32], [-1.45, 2.15], [-1.25, 2.55]
+      ], C_PRETR_MUSC, 'pretracheal_muscular');
+
+      // 3. Pretracheal Visceral (Sky Blue around thyroid, trachea, esophagus)
+      makeContourLoop([
+        [0, 2.24], [1.22, 1.98], [1.34, 1.05], [0.85, 0.56], [0, 0.52],
+        [-0.85, 0.56], [-1.34, 1.05], [-1.22, 1.98]
+      ], C_PRETR_VISC, 'pretracheal_visceral');
+
+      // 4. Buccopharyngeal Fascia (Lime Green bar behind esophagus)
+      const bucco = makeTube([[-0.82, 0, 0.46], [0, 0, 0.42], [0.82, 0, 0.46]], rThick, makeMat(C_BUCCOPHARYN, { roughness: 0.35 }), 'pretracheal_visceral');
+      if (isSlab) bucco.position.y = h / 2;
+      parent.add(bucco);
+
+      // 5. Alar Fascia (Vivid Blue sheet bridging right ↔ left Carotid Sheaths)
+      const alar = makeTube([[-1.42, 0, 0.32], [0, 0, 0.24], [1.42, 0, 0.32]], rThick, makeMat(C_ALAR, { roughness: 0.35 }), 'alar_fascia');
+      if (isSlab) alar.position.y = h / 2;
+      parent.add(alar);
+
+      // 6. Prevertebral Layer (Amber/Orange collar around spine & deep muscles)
+      makeContourLoop([
+        [0, 0.08], [1.45, 0.02], [2.45, -0.42], [2.52, -1.68], [1.42, -2.65],
+        [0, -2.88], [-1.42, -2.65], [-2.52, -1.68], [-2.45, -0.42], [-1.45, 0.02]
+      ], C_PREVERT, 'prevertebral_layer');
+
+      // 7. Bilateral Carotid Sheaths (Copper/Brown ovals)
+      [-1, 1].forEach(side => {
+        makeContourLoop([
+          [side * 1.45, 0.85], [side * 2.15, 0.92], [side * 2.38, 0.45],
+          [side * 1.95, 0.14], [side * 1.38, 0.28]
+        ], C_CAROTID_SH, 'carotid_sheath');
+      });
+
+      // Space highlights in Axial Slab mode
+      if (isSlab) {
+        // Retropharyngeal Space strip (between Buccopharyngeal z=0.42 and Alar z=0.24)
+        const retroBox = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.55, h * 0.92, 0.14), makeMat(C_SP_RETRO, { transparent: true, opacity: 0.55 })), 'retropharyngeal_space', { isFascia: true });
+        retroBox.position.set(0, 0, 0.33);
+        parent.add(retroBox);
+
+        // Danger Space strip (between Alar z=0.24 and Prevertebral z=0.08)
+        const dangerBox = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.65, h * 0.92, 0.13), makeMat(C_SP_DANGER, { transparent: true, opacity: 0.62 })), 'danger_space', { isFascia: true });
+        dangerBox.position.set(0, 0, 0.15);
+        parent.add(dangerBox);
+      }
+    }
+
+    /* ========================================================================
+       6. Mode 1: Stepped 3D Cutaway Builder
+       ======================================================================== */
+    function buildCutawayMode() {
+      // --- A. C1–T4 Vertebral Column ---
+      const vertYs = [5.2, 4.1, 2.8, 1.7, 0.6, -0.4, -1.5, -2.6, -3.7, -4.8, -5.8];
+      vertYs.forEach((y, idx) => {
+        const w = 0.62 + idx * 0.035;
+        const body = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(w, w * 1.04, 0.72, 20), makeMat(C_BONE)), 'vertebrae');
+        body.scale.set(1.15, 1, 0.85);
+        body.position.set(0, y, -0.62);
+        cutawayGroup.add(body);
+
+        if (idx > 0) {
+          const disc = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(w * 0.96, w * 0.96, 0.24, 18), makeMat(C_DISC)), 'vertebrae');
+          disc.scale.set(1.12, 1, 0.82);
+          disc.position.set(0, y + 0.52, -0.62);
+          cutawayGroup.add(disc);
+        }
+
+        // Spinous process posteriorly
+        const sp = registerMesh(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.85, 8, 10), makeMat(C_BONE)), 'vertebrae');
+        sp.rotation.x = Math.PI / 2 + 0.35;
+        sp.position.set(0, y - 0.15, -1.85);
+        cutawayGroup.add(sp);
+      });
+
+      // --- B. Visceral Column (Larynx/Trachea, Esophagus, Thyroid) ---
+      const trachea = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 7.6, 22), makeMat(C_TRACHEA, { roughness: 0.42 })), 'visceral_column');
+      trachea.position.set(0, -1.4, 1.52);
+      cutawayGroup.add(trachea);
+
+      // Larynx shield at top of trachea (C4–C6)
+      const larynx = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.60, 0.50, 2.0, 20), makeMat(0x93c5fd, { roughness: 0.45 })), 'visceral_column');
+      larynx.position.set(0, 1.25, 1.58);
+      cutawayGroup.add(larynx);
+
+      // Esophagus & Pharynx behind trachea
+      const esoph = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 10.6, 18), makeMat(C_ESOPHAGUS, { roughness: 0.55 })), 'visceral_column');
+      esoph.scale.set(1.25, 1, 0.58);
+      esoph.position.set(0, -0.45, 0.78);
+      cutawayGroup.add(esoph);
+
+      // Butterfly Thyroid Gland flanking trachea at C5–T1
+      [-1, 1].forEach(side => {
+        const lobe = registerMesh(new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 1.35, 10, 16), makeMat(C_THYROID, { roughness: 0.45 })), 'visceral_column');
+        lobe.position.set(side * 0.74, -0.75, 1.48);
+        lobe.rotation.z = -side * 0.12;
+        cutawayGroup.add(lobe);
+      });
+      const isthmus = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.52, 0.24), makeMat(C_THYROID, { roughness: 0.45 })), 'visceral_column');
+      isthmus.position.set(0, -0.95, 1.98);
+      cutawayGroup.add(isthmus);
+
+      // --- C. Bilateral Carotid Sheath Contents (V-A-N) ---
+      [-1, 1].forEach(side => {
+        // IJV (Lateral, Blue)
+        const ijv = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 9.6, 16), makeMat(C_IJV, { roughness: 0.3 })), 'carotid_contents');
+        ijv.position.set(side * 2.04, -0.1, 0.55);
+        cutawayGroup.add(ijv);
+
+        // CCA/ICA (Medial, Red)
+        const cca = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 9.6, 16), makeMat(C_CCA, { roughness: 0.28 })), 'carotid_contents');
+        cca.position.set(side * 1.54, -0.1, 0.56);
+        cutawayGroup.add(cca);
+
+        // Vagus Nerve CN X (Posterior between V & A, Yellow)
+        const vagus = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 9.6, 12), makeMat(C_VAGUS, { roughness: 0.4 })), 'carotid_contents');
+        vagus.position.set(side * 1.78, -0.1, 0.26);
+        cutawayGroup.add(vagus);
+
+        // Carotid Sheath translucent tube (cut shorter on right for visibility)
+        const shH = side === -1 ? 5.2 : 9.4;
+        const shY = side === -1 ? -2.2 : -0.1;
+        const sheath = registerMesh(new THREE.Mesh(
+          new THREE.CylinderGeometry(0.56, 0.58, shH, 20, 1, true),
+          makeMat(C_CAROTID_SH, { transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+        ), 'carotid_sheath', { isFascia: true });
+        sheath.scale.set(1.05, 1, 0.72);
+        sheath.position.set(side * 1.82, shY, 0.52);
+        cutawayGroup.add(sheath);
+      });
+
+      // --- D. Prevertebral Muscles & Sympathetic Trunk ---
+      [-1, 1].forEach(side => {
+        const longus = registerMesh(new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 6.2, 8, 12), makeMat(C_MUSCLE_DEEP)), 'prevertebral_muscles');
+        longus.position.set(side * 0.52, 0.8, -0.12);
+        cutawayGroup.add(longus);
+
+        const scalene = registerMesh(new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 4.4, 8, 12), makeMat(C_MUSCLE_DEEP)), 'prevertebral_muscles');
+        scalene.position.set(side * 1.65, -0.45, -0.42);
+        scalene.rotation.z = side * 0.24;
+        cutawayGroup.add(scalene);
+
+        // Cervical Sympathetic Trunk (Green beaded cord tucked INSIDE Prevertebral Fascia!)
+        const symp = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 8.6, 10), makeMat(C_SYMP, { roughness: 0.35 })), 'prevertebral_muscles');
+        symp.position.set(side * 1.15, 0.2, -0.02);
+        cutawayGroup.add(symp);
+        [4.2, -0.4, -2.0].forEach(gy => {
+          const gang = registerMesh(new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), makeMat(C_SYMP)), 'prevertebral_muscles');
+          gang.scale.set(0.85, 1.5, 0.85);
+          gang.position.set(side * 1.15, gy, -0.02);
+          cutawayGroup.add(gang);
+        });
+      });
+
+      // --- E. SCM, Trapezius & Infrahyoid Strap Muscles ---
+      [-1, 1].forEach(side => {
+        // SCM (Left full, Right cut upper half for stepped cutaway)
+        if (side === 1) {
+          const scm = makeTube([[2.2, 4.4, -0.2], [2.4, 1.4, 1.3], [1.1, -2.5, 2.7]], 0.36, makeMat(C_MUSCLE), 'scm_trapezius');
+          cutawayGroup.add(scm);
+        } else {
+          const scmUpper = makeTube([[-2.2, 4.4, -0.2], [-2.4, 2.2, 0.9]], 0.36, makeMat(C_MUSCLE), 'scm_trapezius');
+          cutawayGroup.add(scmUpper);
+        }
+
+        // Trapezius posteriorly
+        const trap = makeTube([[side * 0.8, 4.4, -2.2], [side * 1.9, 1.0, -2.4], [side * 2.9, -2.5, -1.8]], 0.42, makeMat(C_MUSCLE), 'scm_trapezius');
+        cutawayGroup.add(trap);
+
+        // Infrahyoid strap muscles (Left full, Right cut lower)
+        const strapH = side === 1 ? 5.2 : 2.2;
+        const strapY = side === 1 ? 0.1 : -1.4;
+        const strap = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.68, strapH, 0.18), makeMat(0xc2410c)), 'infrahyoid_muscles');
+        strap.position.set(side * 0.55, strapY, 2.52);
+        cutawayGroup.add(strap);
+      });
+
+      // --- F. Stepped Cutaway Fascial Sleeves (Open on Right-Anterior Quadrant to Prevent Alpha Fog!) ---
+      // 1. Superficial Fascia & Platysma (outermost, shown on Left + upper collar)
+      const supSleeve = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(3.22, 3.45, 5.4, 36, 1, true, 0.25, Math.PI * 1.42),
+        makeMat(C_SUPERFICIAL, { transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+      ), 'superficial_fascia', { isFascia: true });
+      supSleeve.position.set(0, 1.2, 0.0);
+      cutawayGroup.add(supSleeve);
+
+      // 2. Investing Layer (Red sleeve, cut away on right anterior quadrant)
+      const invSleeve = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(3.0, 3.22, 7.6, 40, 1, true, 0.15, Math.PI * 1.48),
+        makeMat(C_INVESTING, { transparent: true, opacity: 0.20, side: THREE.DoubleSide })
+      ), 'investing_layer', { isFascia: true });
+      invSleeve.position.set(0, 0.4, 0.0);
+      cutawayGroup.add(invSleeve);
+
+      // 3. Pretracheal Visceral Sleeve (Sky Blue, open right front, descends to pericardium)
+      const pretrSleeve = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(1.32, 1.42, 7.4, 32, 1, true, -0.2, Math.PI * 1.35),
+        makeMat(C_PRETR_VISC, { transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+      ), 'pretracheal_visceral', { isFascia: true });
+      pretrSleeve.position.set(0, -1.2, 1.35);
+      cutawayGroup.add(pretrSleeve);
+
+      // 4. Prevertebral Fascia Sleeve (Amber/Orange cylinder + Left Axillary Sheath extension)
+      const prevertSleeve = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(2.55, 2.75, 8.8, 36, 1, true, Math.PI * 0.55, Math.PI * 1.9),
+        makeMat(C_PREVERT, { transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+      ), 'prevertebral_layer', { isFascia: true });
+      prevertSleeve.scale.set(1.0, 1, 0.62);
+      prevertSleeve.position.set(0, 0.2, -1.15);
+      cutawayGroup.add(prevertSleeve);
+
+      // Axillary Sheath lateral extension (Left side)
+      const axSheath = makeTube([[2.1, -1.2, -0.35], [3.6, -2.0, -0.15], [4.9, -2.9, 0.25]], 0.52,
+        makeMat(C_PREVERT, { transparent: true, opacity: 0.30, side: THREE.DoubleSide }), 'prevertebral_layer', { isFascia: true });
+      cutawayGroup.add(axSheath);
+
+      // 5. Alar Fascia vertical coronal sheet (C1 down to T1–T2 y=-3.2)
+      const alarSheet = registerMesh(new THREE.Mesh(
+        new THREE.BoxGeometry(2.65, 8.2, 0.05),
+        makeMat(C_ALAR, { transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      ), 'alar_fascia', { isFascia: true });
+      alarSheet.position.set(0, 1.0, 0.24);
+      cutawayGroup.add(alarSheet);
+
+      // --- G. Deep Spaces Vertical Corridors ---
+      // Retropharyngeal Space (ends at T1–T2 y=-3.2)
+      const retroCorr = registerMesh(new THREE.Mesh(
+        new THREE.BoxGeometry(1.55, 8.1, 0.16),
+        makeMat(C_SP_RETRO, { transparent: true, opacity: 0.32 })
+      ), 'retropharyngeal_space', { isFascia: true });
+      retroCorr.position.set(0, 1.05, 0.35);
+      cutawayGroup.add(retroCorr);
+
+      // Danger Space (plunges from skull base y=+5.0 straight past T4 y=-6.0!)
+      const dangerCorr = registerMesh(new THREE.Mesh(
+        new THREE.BoxGeometry(1.65, 11.2, 0.16),
+        makeMat(C_SP_DANGER, { transparent: true, opacity: 0.36 })
+      ), 'danger_space', { isFascia: true });
+      dangerCorr.position.set(0, -0.45, 0.14);
+      cutawayGroup.add(dangerCorr);
+
+      // Pretracheal (Visceral) Space descending to pericardium
+      const pretrSpace = registerMesh(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.92, 1.08, 6.2, 24, 1, true),
+        makeMat(C_SP_PRETR, { transparent: true, opacity: 0.18, side: THREE.DoubleSide })
+      ), 'pretracheal_space', { isFascia: true });
+      pretrSpace.position.set(0, -2.0, 1.48);
+      cutawayGroup.add(pretrSpace);
+
+      // Suprasternal Space (Burns' space) above manubrium + Jugular Venous Arch
+      const supraBox = registerMesh(new THREE.Mesh(
+        new THREE.BoxGeometry(1.45, 0.95, 0.42),
+        makeMat(C_SP_SUPRAST, { transparent: true, opacity: 0.42 })
+      ), 'suprasternal_space', { isFascia: true });
+      supraBox.position.set(0, -2.45, 2.72);
+      cutawayGroup.add(supraBox);
+
+      const jva = makeTube([[-0.85, -1.8, 2.72], [-0.55, -2.48, 2.75], [0, -2.55, 2.78], [0.55, -2.48, 2.75], [0.85, -1.8, 2.72]],
+        0.09, makeMat(0x38bdf8), 'suprasternal_space');
+      cutawayGroup.add(jva);
+
+      // --- H. Manubrium, Clavicles & Fibrous Pericardium Dome ---
+      const manub = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.55, 0.34), makeMat(C_BONE, { transparent: true, opacity: 0.72 })), 'thorax_pericardium');
+      manub.position.set(0, -3.55, 2.85);
+      cutawayGroup.add(manub);
+
+      [-1, 1].forEach(side => {
+        const clav = makeTube([[side * 0.85, -2.85, 2.88], [side * 2.4, -2.75, 2.95], [side * 4.1, -2.65, 2.0]],
+          0.16, makeMat(C_BONE, { transparent: true, opacity: 0.72 }), 'thorax_pericardium');
+        cutawayGroup.add(clav);
+      });
+
+      const peri = registerMesh(new THREE.Mesh(
+        new THREE.SphereGeometry(1.75, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        makeMat(C_PERICARDIUM, { transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+      ), 'thorax_pericardium');
+      peri.position.set(0, -6.15, 1.55);
+      cutawayGroup.add(peri);
+
+      // Build the movable axial cross-section contour ring at default C6 (y = -0.4)
+      buildAxialContourRings(axialRingGroup, 0.065, false);
+      axialRingGroup.position.y = LEVELS[3].y;
+    }
+
+    /* ========================================================================
+       7. Mode 2: Sagittal Half-Cut Builder (Left Half x >= 0, Crisp Midsagittal Plates)
+       ======================================================================== */
+    function buildSagittalMode() {
+      // Half Vertebral Bodies (x >= 0) from C1 to T4
+      const vertYs = [5.2, 4.1, 2.8, 1.7, 0.6, -0.4, -1.5, -2.6, -3.7, -4.8, -5.8];
+      vertYs.forEach((y, idx) => {
+        const body = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.72, 1.05), makeMat(C_BONE)), 'vertebrae');
+        body.position.set(0.48, y, -0.78);
+        sagittalGroup.add(body);
+
+        if (idx > 0) {
+          const disc = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.24, 1.0), makeMat(C_DISC)), 'vertebrae');
+          disc.position.set(0.48, y + 0.52, -0.78);
+          sagittalGroup.add(disc);
+        }
+      });
+
+      // Longus Colli anterior to vertebral bodies
+      const longus = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.55, 8.8, 0.22), makeMat(C_MUSCLE_DEEP)), 'prevertebral_muscles');
+      longus.position.set(0.28, 0.4, -0.14);
+      sagittalGroup.add(longus);
+
+      // Prevertebral Fascia (Gold sheet fusing with ALL around T3 y=-4.5)
+      const prevert = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.15, 10.6, 0.08), makeMat(C_PREVERT)), 'prevertebral_layer');
+      prevert.position.set(0.58, 0.05, 0.02);
+      sagittalGroup.add(prevert);
+
+      // Danger Space (Bright Rose vertical corridor plunging from skull base past T4!)
+      const danger = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.95, 11.4, 0.22), makeMat(C_SP_DANGER, { transparent: true, opacity: 0.72 })), 'danger_space', { isFascia: true });
+      danger.position.set(0.48, -0.35, 0.18);
+      sagittalGroup.add(danger);
+
+      // Alar Fascia (Vivid Blue vertical sheet fusing forward at T1–T2 y=-3.2)
+      const alar = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.15, 8.4, 0.08), makeMat(C_ALAR)), 'alar_fascia');
+      alar.position.set(0.58, 1.05, 0.32);
+      sagittalGroup.add(alar);
+
+      // Fusion curve of Alar Fascia forward to Buccopharyngeal at T1–T2
+      const alarFuse = makeTube([[0.15, -3.15, 0.32], [0.15, -3.35, 0.50], [0.15, -3.45, 0.64]], 0.06, makeMat(C_ALAR), 'alar_fascia');
+      sagittalGroup.add(alarFuse);
+
+      // Retropharyngeal Space (Warm Orange corridor terminating at T1–T2!)
+      const retro = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.95, 8.3, 0.22), makeMat(C_SP_RETRO, { transparent: true, opacity: 0.72 })), 'retropharyngeal_space', { isFascia: true });
+      retro.position.set(0.48, 1.08, 0.47);
+      sagittalGroup.add(retro);
+
+      // Buccopharyngeal Fascia (Lime Green line behind pharynx & esophagus)
+      const bucco = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.1, 10.4, 0.08), makeMat(C_BUCCOPHARYN)), 'pretracheal_visceral');
+      bucco.position.set(0.55, 0.1, 0.62);
+      sagittalGroup.add(bucco);
+
+      // Pharynx & Esophagus half-tube
+      const esoph = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.65, 10.8, 0.45), makeMat(C_ESOPHAGUS)), 'visceral_column');
+      esoph.position.set(0.34, -0.3, 0.90);
+      sagittalGroup.add(esoph);
+
+      // Larynx & Trachea half-cylinder
+      const trachea = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 8.2, 20, 1, false, 0, Math.PI), makeMat(C_TRACHEA)), 'visceral_column');
+      trachea.position.set(0, -1.2, 1.65);
+      sagittalGroup.add(trachea);
+
+      // Thyroid Isthmus cut in midsagittal plane
+      const isthmus = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.75, 0.26), makeMat(C_THYROID)), 'visceral_column');
+      isthmus.position.set(0.3, -0.95, 2.26);
+      sagittalGroup.add(isthmus);
+
+      // Pretracheal Visceral Fascia (Sky Blue) descending into Fibrous Pericardium dome
+      const pretrV = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.0, 8.4, 0.08), makeMat(C_PRETR_VISC)), 'pretracheal_visceral');
+      pretrV.position.set(0.5, -1.45, 2.46);
+      sagittalGroup.add(pretrV);
+
+      // Pretracheal Space corridor
+      const pretrSp = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.85, 6.4, 0.20), makeMat(C_SP_PRETR, { transparent: true, opacity: 0.50 })), 'pretracheal_space', { isFascia: true });
+      pretrSp.position.set(0.42, -2.3, 2.34);
+      sagittalGroup.add(pretrSp);
+
+      // Infrahyoid Strap Muscles
+      const strap = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.75, 5.4, 0.20), makeMat(C_MUSCLE)), 'infrahyoid_muscles');
+      strap.position.set(0.38, -0.2, 2.74);
+      sagittalGroup.add(strap);
+
+      // Investing Layer (Red) splitting anteriorly & posteriorly over Manubrium to form Suprasternal Space
+      const invUpper = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.05, 5.8, 0.08), makeMat(C_INVESTING)), 'investing_layer');
+      invUpper.position.set(0.52, 0.9, 2.98);
+      sagittalGroup.add(invUpper);
+
+      const invAnt = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.35, 0.07), makeMat(C_INVESTING)), 'investing_layer');
+      invAnt.position.set(0.52, -2.45, 3.16);
+      invAnt.rotation.x = -0.22;
+      sagittalGroup.add(invAnt);
+
+      const invPost = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.35, 0.07), makeMat(C_INVESTING)), 'investing_layer');
+      invPost.position.set(0.52, -2.45, 2.80);
+      invPost.rotation.x = 0.22;
+      sagittalGroup.add(invPost);
+
+      // Suprasternal Space + Blue Jugular Venous Arch cross-section
+      const supra = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.0, 0.30), makeMat(C_SP_SUPRAST, { transparent: true, opacity: 0.60 })), 'suprasternal_space', { isFascia: true });
+      supra.position.set(0.42, -2.55, 2.98);
+      sagittalGroup.add(supra);
+
+      const jvaCross = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.95, 14), makeMat(0x38bdf8)), 'suprasternal_space');
+      jvaCross.rotation.z = Math.PI / 2;
+      jvaCross.position.set(0.45, -2.62, 2.98);
+      sagittalGroup.add(jvaCross);
+
+      // Manubrium & Fibrous Pericardium Dome (Half-cut x >= 0)
+      const manub = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.6, 0.38), makeMat(C_BONE)), 'thorax_pericardium');
+      manub.position.set(0.48, -3.75, 2.98);
+      sagittalGroup.add(manub);
+
+      const peri = registerMesh(new THREE.Mesh(
+        new THREE.SphereGeometry(1.75, 24, 16, 0, Math.PI, 0, Math.PI * 0.55),
+        makeMat(C_PERICARDIUM, { side: THREE.DoubleSide })
+      ), 'thorax_pericardium');
+      peri.position.set(0, -6.05, 1.65);
+      sagittalGroup.add(peri);
+
+      // Left-side Carotid Sheath & Contents in background for 3D depth
+      const ijvL = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 9.2, 14), makeMat(C_IJV)), 'carotid_contents');
+      ijvL.position.set(2.0, -0.1, 0.55);
+      sagittalGroup.add(ijvL);
+
+      const ccaL = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.20, 9.2, 14), makeMat(C_CCA)), 'carotid_contents');
+      ccaL.position.set(1.52, -0.1, 0.56);
+      sagittalGroup.add(ccaL);
+
+      const cnXL = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 9.2, 10), makeMat(C_VAGUS)), 'carotid_contents');
+      cnXL.position.set(1.75, -0.1, 0.28);
+      sagittalGroup.add(cnXL);
+    }
+
+    /* ========================================================================
+       8. Mode 3: Axial Slab Builder (1.6-unit-thick Transverse Cross-Section)
+       ======================================================================== */
+    function buildAxialSlabMode() {
+      const h = 1.55;
+      buildAxialContourRings(axialSlabGroup, h, true);
+
+      // Vertebral body + arch
+      const vBody = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, h, 22), makeMat(C_BONE)), 'vertebrae');
+      vBody.scale.set(1.18, 1, 0.86);
+      vBody.position.set(0, 0, -0.68);
+      axialSlabGroup.add(vBody);
+
+      const vSp = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.22, h * 0.85, 1.35), makeMat(C_BONE)), 'vertebrae');
+      vSp.position.set(0, 0, -1.75);
+      axialSlabGroup.add(vSp);
+
+      // Trachea, Esophagus & Thyroid Lobes
+      const tr = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, h, 22), makeMat(C_TRACHEA)), 'visceral_column');
+      tr.position.set(0, 0, 1.52);
+      axialSlabGroup.add(tr);
+
+      const es = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, h, 18), makeMat(C_ESOPHAGUS)), 'visceral_column');
+      es.scale.set(1.3, 1, 0.52);
+      es.position.set(0, 0, 0.78);
+      axialSlabGroup.add(es);
+
+      [-1, 1].forEach(side => {
+        // Thyroid lobe
+        const thy = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, h * 0.95, 16), makeMat(C_THYROID)), 'visceral_column');
+        thy.scale.set(0.85, 1, 1.35);
+        thy.position.set(side * 0.78, 0, 1.48);
+        axialSlabGroup.add(thy);
+
+        // Carotid Sheath V-A-N
+        const ijv = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, h, 16), makeMat(C_IJV)), 'carotid_contents');
+        ijv.position.set(side * 2.04, 0, 0.55);
+        axialSlabGroup.add(ijv);
+
+        const cca = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, h, 16), makeMat(C_CCA)), 'carotid_contents');
+        cca.position.set(side * 1.54, 0, 0.56);
+        axialSlabGroup.add(cca);
+
+        const cnX = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, h, 12), makeMat(C_VAGUS)), 'carotid_contents');
+        cnX.position.set(side * 1.78, 0, 0.28);
+        axialSlabGroup.add(cnX);
+
+        // SCM & Trapezius cross-sections
+        const scm = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, h * 0.96, 16), makeMat(C_MUSCLE)), 'scm_trapezius');
+        scm.scale.set(1.45, 1, 0.55);
+        scm.rotation.y = side * 0.65;
+        scm.position.set(side * 2.15, 0, 1.85);
+        axialSlabGroup.add(scm);
+
+        const trap = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, h * 0.96, 16), makeMat(C_MUSCLE)), 'scm_trapezius');
+        trap.scale.set(1.6, 1, 0.42);
+        trap.rotation.y = -side * 0.55;
+        trap.position.set(side * 1.75, 0, -2.55);
+        axialSlabGroup.add(trap);
+
+        // Infrahyoid straps
+        const strap = registerMesh(new THREE.Mesh(new THREE.BoxGeometry(0.72, h * 0.94, 0.18), makeMat(0xc2410c)), 'infrahyoid_muscles');
+        strap.position.set(side * 0.58, 0, 2.52);
+        axialSlabGroup.add(strap);
+
+        // Longus colli, Scalenes & Sympathetic Trunk inside Prevertebral Fascia
+        const lc = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, h * 0.94, 14), makeMat(C_MUSCLE_DEEP)), 'prevertebral_muscles');
+        lc.position.set(side * 0.55, 0, -0.14);
+        axialSlabGroup.add(lc);
+
+        const sc = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, h * 0.94, 14), makeMat(C_MUSCLE_DEEP)), 'prevertebral_muscles');
+        sc.scale.set(1.2, 1, 0.75);
+        sc.position.set(side * 1.62, 0, -0.45);
+        axialSlabGroup.add(sc);
+
+        const symp = registerMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 10), makeMat(C_SYMP)), 'prevertebral_muscles');
+        symp.position.set(side * 1.15, 0, -0.02);
+        axialSlabGroup.add(symp);
+      });
+
+      axialSlabGroup.position.y = LEVELS[3].y;
+    }
+
+    /* ========================================================================
+       9. Animated Infection Flow Particles (4 Clinical Spread Pathways)
+       ======================================================================== */
+    const flowParticles = [];
+    function buildInfectionFlow() {
+      const paths = [
+        // 1. Retropharyngeal Space (stops & pools at T1–T2 y = -3.1)
+        { color: 0xfb923c, x: 0.0,  z: 0.44, yTop: 4.8, yBot: -3.1, speed: 0.028, count: 8 },
+        // 2. Danger Space (plunges unobstructed past T4 y = -6.0!)
+        { color: 0xf43f5e, x: 0.0,  z: 0.17, yTop: 4.8, yBot: -6.1, speed: 0.044, count: 12 },
+        // 3. Pretracheal / Visceral Space (descends to fibrous pericardium dome y = -5.1)
+        { color: 0x38bdf8, x: 0.0,  z: 2.30, yTop: 1.4, yBot: -5.0, speed: 0.032, count: 8 },
+        // 4. Carotid Sheath ("Lincoln's Highway" bilateral mediastinal descent)
+        { color: 0xfbbf24, x: 1.78, z: 0.54, yTop: 4.4, yBot: -5.2, speed: 0.036, count: 8 },
+        { color: 0xfbbf24, x:-1.78, z: 0.54, yTop: 4.4, yBot: -5.2, speed: 0.036, count: 8 }
+      ];
+
+      const pGeo = new THREE.SphereGeometry(0.11, 10, 10);
+      paths.forEach(p => {
+        const pMat = new THREE.MeshBasicMaterial({ color: p.color });
+        for (let i = 0; i < p.count; i++) {
+          const mesh = new THREE.Mesh(pGeo, pMat);
+          const phase = i / p.count;
+          mesh.position.set(p.x, THREE.MathUtils.lerp(p.yTop, p.yBot, phase), p.z);
+          infectionFlowGroup.add(mesh);
+          flowParticles.push({ mesh, ...p, t: phase });
+        }
+      });
+    }
+
+    // Build all geometry
+    buildCutawayMode();
+    buildSagittalMode();
+    buildAxialSlabMode();
+    buildInfectionFlow();
+
+    /* ========================================================================
+       10. Camera Presets, Section Modes & Selection Isolation
+       ======================================================================== */
+    const CAMERA_PRESETS = {
+      cutaway3d:        { pos: [-7.8, 2.2, 10.4], target: [0, -0.4, 0.5] },
+      axial:            { pos: [0.0, 10.6, 1.4],  target: [0, -0.4, 0.2] },
+      sagittal:         { pos: [-11.8, -0.2, 1.0],target: [0.4, -0.6, 0.8] },
+      carotid:          { pos: [-5.8, 0.8, 5.8],  target: [-1.7, -0.3, 0.5] },
+      posterior_spaces: { pos: [-8.6, 0.2, 0.8],  target: [0.2, -0.6, 0.3] },
+      reset:            { pos: [-7.8, 2.2, 10.4], target: [0, -0.4, 0.5] }
+    };
+
+    let camAnim = null;
+    function flyTo(pos, target) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...target),
+        t: 0
+      };
+    }
+
+    camera.position.set(...CAMERA_PRESETS.cutaway3d.pos);
+    controls.target.set(...CAMERA_PRESETS.cutaway3d.target);
+    controls.update();
+
+    let currentMode = 'cutaway';
+    let selectedId = null;
+    let isTransparentFascia = true;
+
+    function setSectionMode(mode) {
+      currentMode = mode;
+      cutawayGroup.visible = mode === 'cutaway';
+      sagittalGroup.visible = mode === 'sagittal';
+      axialSlabGroup.visible = mode === 'axial';
+
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === mode);
+      });
+
+      if (mode === 'sagittal') flyTo(CAMERA_PRESETS.sagittal.pos, CAMERA_PRESETS.sagittal.target);
+      else if (mode === 'axial') {
+        const y = LEVELS[Number(document.getElementById('level-slider').value)].y;
+        flyTo([0, y + 9.2, 1.2], [0, y, 0.2]);
+      } else {
+        flyTo(CAMERA_PRESETS.cutaway3d.pos, CAMERA_PRESETS.cutaway3d.target);
+      }
+    }
+
+    
+    const neckHiddenIds = new Set();
+    const neckForcedOnIds = new Set();
+function refreshMaterials() {
+      allMeshes.forEach(m => {
+        const sid = m.userData.structureId;
+        const isSel = selectedId === sid;
+        const mat = m.material;
+
+        let baseOp = m.userData.baseOpacity;
+        if (m.userData.isFascia) {
+          baseOp = isTransparentFascia ? m.userData.baseOpacity : Math.min(0.88, m.userData.baseOpacity + 0.45);
+        }
+
+        if (selectedId === null) {
+          mat.opacity = baseOp;
+          mat.transparent = baseOp < 0.99 || m.userData.baseTransparent;
+          mat.depthWrite = baseOp >= 0.72;
+          mat.emissive.setHex(0x000000);
+          mat.emissiveIntensity = 0;
+        } else if (isSel) {
+          mat.opacity = Math.max(0.88, baseOp);
+          mat.transparent = mat.opacity < 0.99;
+          mat.depthWrite = true;
+          mat.emissive.setHex(0x0284c7);
+          mat.emissiveIntensity = 0.45;
+        } else {
+          mat.opacity = Math.min(baseOp, 0.14);
+          mat.transparent = true;
+          mat.depthWrite = false;
+          mat.emissive.setHex(0x000000);
+          mat.emissiveIntensity = 0;
+        }
+        if (neckHiddenIds.has(sid)) { m.visible = false; }
+        else if (neckForcedOnIds.has(sid)) { m.visible = true; }
+        mat.needsUpdate = true;
+      });
+    }
+
+    function selectStructure(id) {
+      selectedId = id;
+      refreshMaterials();
+      document.querySelectorAll('.struct-chip').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.id === selectedId);
+      });
+      renderDetailCard();
+    }
+
+    /* ========================================================================
+       11. Raycasting Click on 3D Canvas
+       ======================================================================== */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0, downY = 0;
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const activeRoot = currentMode === 'cutaway' ? cutawayGroup : (currentMode === 'sagittal' ? sagittalGroup : axialSlabGroup);
+      const hits = raycaster.intersectObjects(activeRoot.children, true).filter(h => h.object.userData?.structureId);
+      if (hits.length > 0) {
+        const hitId = hits[0].object.userData.structureId;
+        selectStructure(hitId === selectedId ? null : hitId);
+      } else {
+        selectStructure(null);
+      }
+    });
+
+    /* ========================================================================
+       12. UI Rendering & Event Bindings
+       ======================================================================== */
+    function renderStructureGroups() {
+      const wrap = document.getElementById('structure-groups');
+      wrap.innerHTML = GROUPS.map(g => `
+        <div class="group-card">
+          <h3 class="group-head">${g.titleEn} <span class="zh">${g.titleZh}</span></h3>
+          <div class="chip-list">
+            ${g.ids.map(id => {
+              const s = STRUCTURES[id];
+              return `
+                <button type="button" class="struct-chip" data-id="${id}">
+                  <span class="swatch" style="background:${s.color};"></span>
+                  <span class="chip-text">
+                    <span class="en">${s.en}</span>
+                    <span class="zh">${s.zh}</span>
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDetailCard() {
+      const card = document.getElementById('detail-card');
+      if (!selectedId || !STRUCTURES[selectedId]) {
+        card.innerHTML = `
+          <div class="detail-head">
+            <div>
+              <h2 class="detail-title">Select Any Fascial Layer, Space, or Compartment</h2>
+              <p class="detail-zh">點選上方任一結構標籤或直接點擊 3D 模型，即可隔離高亮並顯示雙語解剖與國考重點</p>
+            </div>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-box">
+              <h4>Section Modes · 剖切模式</h4>
+              <ul>
+                <li><strong>Stepped 3D Cutaway</strong>: Staggered right-anterior cutaway + sliding C3–T2 concentric ring.</li>
+                <li><strong>Sagittal Half-Cut</strong>: Vertical stratification of Suprasternal, Pretracheal, Retropharyngeal &amp; Danger spaces.</li>
+                <li><strong>Axial Slab</strong>: Classic 1.6-unit transverse cross-section with V-A-N &amp; Alar fascia bridge.</li>
+              </ul>
+            </div>
+            <div class="detail-box">
+              <h4>Infection Spread · 感染擴散模擬</h4>
+              <ul>
+                <li>Toggle <strong>Infection Flow</strong> to watch glowing particles flow along all four vertical pathways.</li>
+                <li>Compare <strong>Retropharyngeal Space</strong> (checked at T1–T2) vs. <strong>Danger Space</strong> (plunges past T4 to posterior mediastinum).</li>
+              </ul>
+            </div>
+            <div class="detail-box pearl">
+              <h4>Top Board Exam Pearls · 國考必背</h4>
+              <ul>
+                <li><strong>Sympathetic Trunk</strong> lies inside the <strong>Prevertebral Fascia</strong>, NOT the Carotid Sheath.</li>
+                <li><strong>Investing Layer</strong> encloses SCM &amp; Trapezius (NOT Platysma or Sternohyoid).</li>
+                <li><strong>Carotid Sheath</strong> order: V (IJV lateral), A (CCA medial), N (CN X posterior).</li>
+              </ul>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const s = STRUCTURES[selectedId];
+      card.innerHTML = `
+        <div class="detail-head">
+          <div>
+            <h2 class="detail-title">
+              <span class="swatch" style="width:14px; height:14px; background:${s.color};"></span>
+              ${s.en}
+            </h2>
+            <p class="detail-zh">${s.zh}</p>
+          </div>
+          <button type="button" id="card-clear-btn" class="btn">Clear Selection (清除選取)</button>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-box">
+            <h4>Boundaries &amp; Layers · 邊界與分層</h4>
+            <ul>${s.boundaries.map(b => `<li>${b}</li>`).join('')}</ul>
+          </div>
+          <div class="detail-box">
+            <h4>Key Contents &amp; Attachments · 內容物與附著</h4>
+            <ul>${s.contents.map(c => `<li>${c}</li>`).join('')}</ul>
+          </div>
+          <div class="detail-box pearl">
+            <h4>Clinical &amp; Board Exam Pearls · 臨床與國考重點</h4>
+            <ul>${s.pearls.map(p => `<li>${p}</li>`).join('')}</ul>
+          </div>
+        </div>
+      `;
+      document.getElementById('card-clear-btn').addEventListener('click', () => selectStructure(null));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    renderStructureGroups();
+    renderDetailCard();
+
+    // Camera Presets
+    document.getElementById('camera-preset-row').addEventListener('click', e => {
+      const btn = e.target.closest('[data-preset]');
+      if (!btn) return;
+      const key = btn.dataset.preset;
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b === btn));
+
+      if (key === 'sagittal') {
+        setSectionMode('sagittal');
+        return;
+      }
+      if (key === 'axial') {
+        setSectionMode('axial');
+        return;
+      }
+      if (key === 'cutaway3d' || key === 'reset') {
+        if (currentMode !== 'cutaway') setSectionMode('cutaway');
+        if (key === 'reset') selectStructure(null);
+      }
+      const p = CAMERA_PRESETS[key];
+      if (p) flyTo(p.pos, p.target);
+    });
+
+    // Section Modes
+    document.getElementById('section-mode-row').addEventListener('click', e => {
+      const btn = e.target.closest('[data-mode]');
+      if (!btn) return;
+      setSectionMode(btn.dataset.mode);
+    });
+
+    // Vertebral Level Slider (C3–T2)
+    const levelSlider = document.getElementById('level-slider');
+    const levelBadge = document.getElementById('level-badge');
+    const levelText = document.getElementById('level-landmark-text');
+
+    levelSlider.addEventListener('input', () => {
+      const lvl = LEVELS[Number(levelSlider.value)];
+      levelBadge.textContent = lvl.code;
+      levelText.textContent = lvl.text;
+      axialRingGroup.position.y = lvl.y;
+      axialSlabGroup.position.y = lvl.y;
+      if (currentMode === 'axial') {
+        controls.target.y = lvl.y;
+      }
+    });
+
+    // Display Toggles
+    document.getElementById('chk-axes').addEventListener('change', e => {
+      axesHelper.visible = e.target.checked;
+      document.getElementById('lbl-axes').classList.toggle('on', e.target.checked);
+    });
+
+    document.getElementById('chk-grid').addEventListener('change', e => {
+      gridHelper.visible = e.target.checked;
+      document.getElementById('lbl-grid').classList.toggle('on', e.target.checked);
+    });
+
+    document.getElementById('chk-trans').addEventListener('change', e => {
+      isTransparentFascia = e.target.checked;
+      document.getElementById('lbl-trans').classList.toggle('on', e.target.checked);
+      refreshMaterials();
+    });
+
+    document.getElementById('chk-flow').addEventListener('change', e => {
+      infectionFlowGroup.visible = e.target.checked;
+      document.getElementById('lbl-flow').classList.toggle('flow-on', e.target.checked);
+      if (e.target.checked) showToast('Infection Flow ON: Retropharyngeal stops at T1–T2; Danger Space plunges past T4');
+    });
+
+    // Structure Chips
+    document.getElementById('structure-groups').addEventListener('click', e => {
+      const chip = e.target.closest('.struct-chip');
+      if (!chip) return;
+      const id = chip.dataset.id;
+      selectStructure(id === selectedId ? null : id);
+    });
+
+    document.getElementById('clear-selection-btn').addEventListener('click', () => selectStructure(null));
+
+    // Export Standalone HTML
+    document.getElementById('export-html-btn').addEventListener('click', () => {
+      try {
+        const htmlStr = CLEAN_HTML || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+        const blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '02_cervical_fascia_spaces_3d.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported 02_cervical_fascia_spaces_3d.html');
+      } catch (err) {
+        showToast('Export failed in this browser context');
+      }
+    });
+
+    /* ========================================================================
+       13. Resize & Animation Loop
+       ======================================================================== */
+    window.addEventListener('resize', () => {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Smooth camera transition
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + 0.065);
+        const ease = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      // Animate Infection Flow particles when enabled
+      if (infectionFlowGroup.visible) {
+        for (let i = 0; i < flowParticles.length; i++) {
+          const p = flowParticles[i];
+          p.t += p.speed * 0.25;
+          if (p.t > 1) p.t = 0;
+          p.mesh.position.y = THREE.MathUtils.lerp(p.yTop, p.yBot, p.t);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  
+    // =========================================================================
+    // UNIFIED V2: INDIVIDUAL EYE TOGGLES + INSTANT SEARCH + RESIZE OBSERVER
+    // =========================================================================
+    (function initUnifiedNeckControls() {
+      // A. ResizeObserver for 100dvh split viewport sharpness
+      try {
+        const cEl = document.getElementById('canvas-container');
+        if (cEl && typeof ResizeObserver !== 'undefined') {
+          const doResize = () => {
+            const w = cEl.clientWidth, h = cEl.clientHeight;
+            if (w > 0 && h > 0 && typeof camera !== 'undefined' && typeof renderer !== 'undefined') {
+              camera.aspect = w / h;
+              camera.updateProjectionMatrix();
+              renderer.setSize(w, h);
+            }
+          };
+          new ResizeObserver(doResize).observe(cEl);
+          setTimeout(doResize, 80);
+        }
+      } catch (e) {}
+
+      const sgEl = document.getElementById('structure-groups');
+      if (!sgEl) return;
+
+      // B. Wrap every .struct-chip with an individual Eye Toggle Button
+      const allChipMeta = [];
+      sgEl.querySelectorAll('.struct-chip[data-id]').forEach(chip => {
+        const id = chip.dataset.id;
+        const pair = document.createElement('div');
+        pair.className = 'neck-chip-pair';
+        pair.dataset.id = id;
+        chip.parentNode.insertBefore(pair, chip);
+        pair.appendChild(chip);
+
+        const eyeBtn = document.createElement('button');
+        eyeBtn.type = 'button';
+        eyeBtn.className = 'neck-eye-btn';
+        eyeBtn.title = '獨立顯示／隱藏此結構';
+        eyeBtn.textContent = '👁';
+        eyeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (neckHiddenIds.has(id)) {
+            neckHiddenIds.delete(id);
+            neckForcedOnIds.add(id);
+          } else {
+            neckHiddenIds.add(id);
+            neckForcedOnIds.delete(id);
+          }
+          syncNeckEyeUI();
+          refreshMaterials();
+        });
+        pair.appendChild(eyeBtn);
+
+        const cardEl = pair.closest('.group-card, .group-box');
+        const textHay = (chip.textContent + ' ' + id + ' ' + (cardEl ? (cardEl.querySelector('h3')?.textContent || '') : '')).toLowerCase();
+        allChipMeta.push({ id, pair, eyeBtn, cardEl, textHay });
+      });
+
+      function syncNeckEyeUI() {
+        allChipMeta.forEach(item => {
+          const isOff = neckHiddenIds.has(item.id);
+          item.pair.classList.toggle('is-hidden-struct', isOff);
+          item.eyeBtn.classList.toggle('is-off', isOff);
+          item.eyeBtn.textContent = isOff ? '✕' : '👁';
+        });
+      }
+
+      // C. Insert Search Bar & Batch Controls right above #structure-groups
+      const bar = document.createElement('div');
+      bar.className = 'neck-search-bar';
+      bar.innerHTML = `
+        <input type="text" class="neck-search-input" placeholder="🔍 搜尋本頁結構（中英文或關鍵字，空白可多條件）..." />
+        <span class="neck-search-cnt">${allChipMeta.length} / ${allChipMeta.length}</span>
+        <button type="button" class="neck-sbtn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="neck-sbtn accent" data-act="add" title="保留目前顯示並加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="neck-sbtn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="neck-sbtn" data-act="allon">👁 全顯</button>
+        <button type="button" class="neck-sbtn" data-act="alloff">🙈 全隱</button>
+        <button type="button" class="neck-sbtn" data-act="clear">✕ 清除</button>
+      `;
+      sgEl.parentNode.insertBefore(bar, sgEl);
+
+      const input = bar.querySelector('.neck-search-input');
+      const cntEl = bar.querySelector('.neck-search-cnt');
+
+      function getMatchedItems() {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        return allChipMeta.filter(it => !terms.length || terms.every(t => it.textHay.includes(t)));
+      }
+
+      function applySearchFilter() {
+        const matchedSet = new Set(getMatchedItems().map(it => it.pair));
+        const cardVisibleCount = new Map();
+        allChipMeta.forEach(it => {
+          const show = matchedSet.has(it.pair);
+          it.pair.style.display = show ? '' : 'none';
+          if (it.cardEl) {
+            cardVisibleCount.set(it.cardEl, (cardVisibleCount.get(it.cardEl) || 0) + (show ? 1 : 0));
+          }
+        });
+        cardVisibleCount.forEach((cnt, card) => {
+          card.classList.toggle('neck-grp-hidden', cnt === 0);
+        });
+        cntEl.textContent = `${matchedSet.size} / ${allChipMeta.length}`;
+      }
+
+      input.addEventListener('input', applySearchFilter);
+      bar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        const act = btn.dataset.act;
+        if (act === 'clear') {
+          input.value = '';
+          applySearchFilter();
+        } else if (act === 'only') {
+          const hits = new Set(getMatchedItems().map(it => it.id));
+          if (!hits.size) return;
+          allChipMeta.forEach(it => {
+            if (hits.has(it.id)) { neckHiddenIds.delete(it.id); neckForcedOnIds.add(it.id); }
+            else { neckHiddenIds.add(it.id); neckForcedOnIds.delete(it.id); }
+          });
+          syncNeckEyeUI(); refreshMaterials();
+        } else if (act === 'add') {
+          getMatchedItems().forEach(it => { neckHiddenIds.delete(it.id); neckForcedOnIds.add(it.id); });
+          syncNeckEyeUI(); refreshMaterials();
+        } else if (act === 'hide') {
+          getMatchedItems().forEach(it => { neckHiddenIds.add(it.id); neckForcedOnIds.delete(it.id); });
+          syncNeckEyeUI(); refreshMaterials();
+        } else if (act === 'allon') {
+          neckHiddenIds.clear();
+          neckForcedOnIds.clear();
+          syncNeckEyeUI(); refreshMaterials();
+        } else if (act === 'alloff') {
+          allChipMeta.forEach(it => { neckHiddenIds.add(it.id); neckForcedOnIds.delete(it.id); });
+          syncNeckEyeUI(); refreshMaterials();
+        }
+      });
+    })();
+
+  </script>
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+</body>
+</html>

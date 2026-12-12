@@ -1,0 +1,3351 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neck Anatomy 3D Atlas — Master Guide (00)</title>
+  <style>
+    /* ==========================================================================
+       Design System & Tokens — High-Contrast Obsidian Medical Atlas Theme
+       Fully self-contained (zero external CDN dependencies, 100% offline-ready)
+       ========================================================================== */
+    :root {
+      --bg-base: #0b1120;
+      --bg-surface: #111827;
+      --bg-elevated: #1e293b;
+      --bg-elevated-hover: #263348;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.30);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --cyan-border: rgba(56, 189, 248, 0.38);
+
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --emerald-border: rgba(52, 211, 153, 0.38);
+
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --amber-border: rgba(251, 191, 36, 0.38);
+
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --rose-border: rgba(251, 113, 133, 0.38);
+
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --violet-border: rgba(167, 139, 250, 0.38);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+
+      --shadow-card: 0 10px 28px -12px rgba(2, 6, 23, 0.72);
+      --shadow-glow-cyan: 0 0 0 1px rgba(56, 189, 248, 0.45), 0 8px 24px -8px rgba(56, 189, 248, 0.25);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 80% 45% at 15% -5%, rgba(56, 189, 248, 0.10), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 88% 8%, rgba(167, 139, 250, 0.08), transparent 60%),
+        var(--bg-base);
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    /* Layout Container */
+    .container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ==========================================================================
+       Top Header & Sticky Navigation
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(52, 211, 153, 0.18));
+      border: 1px solid var(--cyan-border);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand-text h1 .zh-sub {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--cyan);
+    }
+
+    .brand-meta {
+      margin: 2px 0 0;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+      min-height: 40px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #04131f;
+      border-color: rgba(125, 211, 252, 0.5);
+      box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.45);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-elevated-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    /* Section Tab Bar */
+    .nav-tabs-bar {
+      border-top: 1px solid rgba(148, 163, 184, 0.09);
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 0;
+      scrollbar-width: none;
+    }
+
+    .nav-tabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      font-size: 0.81rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-tab .zh {
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(30, 41, 59, 0.7);
+    }
+
+    .nav-tab.active {
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+    }
+
+    /* ==========================================================================
+       Hero / Progress Overview Banner
+       ========================================================================== */
+    .hero-overview {
+      padding: 26px 0 12px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--cyan-soft);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      margin: 0 0 6px;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .stat-chip strong {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+
+    /* Progress Tracker Card */
+    .progress-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .progress-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .progress-label .zh {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .progress-count {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--emerald);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 11px;
+      background: var(--bg-elevated);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      border-radius: var(--radius-pill);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .reset-inline {
+      background: none;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .reset-inline:hover {
+      border-color: var(--rose-border);
+      color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    /* ==========================================================================
+       Section Headers
+       ========================================================================== */
+    .atlas-section {
+      padding: 28px 0 18px;
+      scroll-margin-top: 124px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .section-title .zh {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Section 1: 3D Module Directory
+       ========================================================================== */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      min-height: 38px;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 260px;
+      max-width: 380px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 9px 36px 9px 36px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 0.86rem;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      min-height: 40px;
+    }
+
+    .search-box input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-box input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 0.9rem;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .search-clear.visible {
+      display: inline-block;
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr));
+      gap: 16px;
+    }
+
+    .module-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      position: relative;
+    }
+
+    .module-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .module-card.completed {
+      border-color: var(--emerald-border);
+      background: linear-gradient(180deg, rgba(52, 211, 153, 0.045), var(--bg-surface) 42%);
+    }
+
+    .module-card.flash-highlight {
+      box-shadow: var(--shadow-glow-cyan);
+      border-color: var(--cyan);
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .file-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      color: var(--cyan);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .lecture-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.02em;
+    }
+
+    .lecture-badge.neck1 {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid var(--cyan-border);
+    }
+
+    .lecture-badge.neck2 {
+      background: var(--violet-soft);
+      color: var(--violet);
+      border: 1px solid var(--violet-border);
+    }
+
+    .done-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      transition: all 0.16s ease;
+    }
+
+    .done-toggle input {
+      accent-color: var(--emerald);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .module-card.completed .done-toggle {
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 750;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .card-zh {
+      margin: 3px 0 0;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-ref {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.7);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .feature-tag {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .card-details {
+      display: none;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(11, 17, 32, 0.75);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.83rem;
+    }
+
+    .card-details.open {
+      display: block;
+    }
+
+    .details-subhead {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--amber);
+      margin: 0 0 6px;
+    }
+
+    .details-list {
+      margin: 0 0 12px;
+      padding-left: 18px;
+      color: var(--text-secondary);
+    }
+
+    .details-list li {
+      margin-bottom: 4px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-chip {
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      font-weight: 600;
+    }
+
+    .card-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.10);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-details {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 36px;
+      transition: all 0.16s ease;
+    }
+
+    .btn-details:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .btn-open {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--cyan-soft);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-size: 0.81rem;
+      font-weight: 700;
+      min-height: 36px;
+      transition: all 0.16s ease;
+    }
+
+    .btn-open:hover {
+      background: var(--cyan);
+      color: #061423;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Section 2: Shared Vertebral Level Anchor Explorer (C1–T5)
+       ========================================================================== */
+    .spine-explorer {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .spine-ladder-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .spine-ladder-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .spine-track {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-left: 24px;
+    }
+
+    .spine-track::before {
+      content: '';
+      position: absolute;
+      left: 9px;
+      top: 12px;
+      bottom: 12px;
+      width: 3px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, var(--cyan), var(--amber) 62%, var(--rose));
+      opacity: 0.45;
+    }
+
+    .level-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      min-height: 42px;
+    }
+
+    .level-btn::before {
+      content: '';
+      position: absolute;
+      left: -20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--bg-base);
+      border: 2px solid var(--text-muted);
+      transition: all 0.16s ease;
+    }
+
+    .level-btn:hover {
+      background: var(--bg-elevated-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .level-btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--text-primary);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .level-btn.active::before {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .level-btn.master-level {
+      border-color: var(--amber-border);
+    }
+
+    .level-btn.master-level.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+    }
+
+    .level-btn.master-level.active::before {
+      background: var(--amber);
+      border-color: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+    }
+
+    .lvl-code {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+    }
+
+    .lvl-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .level-btn.master-level .lvl-code {
+      color: var(--amber);
+    }
+
+    .spine-detail-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .spine-detail-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .spine-detail-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .spine-big-code {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 850;
+      padding: 4px 14px;
+      border-radius: var(--radius-md);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid var(--cyan-border);
+    }
+
+    .spine-big-code.master {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .spine-detail-title h3 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .spine-detail-title p {
+      margin: 2px 0 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .anchor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .anchor-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .anchor-box-title {
+      font-size: 0.77rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .anchor-box-title.skeletal { color: var(--amber); }
+    .anchor-box-title.visceral { color: var(--emerald); }
+    .anchor-box-title.neurovasc { color: var(--rose); }
+    .anchor-box-title.modules { color: var(--cyan); }
+
+    .anchor-box ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .anchor-box li {
+      margin-bottom: 5px;
+    }
+
+    .module-jump-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .module-jump-btn {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid var(--cyan-border);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .module-jump-btn:hover {
+      background: var(--cyan);
+      color: #051322;
+    }
+
+    /* Full Table Container */
+    .full-table-wrap {
+      display: none;
+      margin-top: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow-x: auto;
+      box-shadow: var(--shadow-card);
+    }
+
+    .full-table-wrap.open {
+      display: block;
+    }
+
+    .atlas-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      min-width: 780px;
+    }
+
+    .atlas-table th, .atlas-table td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    .atlas-table th {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.77rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      position: sticky;
+      top: 0;
+    }
+
+    .atlas-table tr:hover td {
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    .atlas-table tr.master-row td {
+      background: rgba(251, 191, 36, 0.06);
+    }
+
+    /* ==========================================================================
+       Section 3: Penetrating Neck Trauma Zones (Zone I / II / III)
+       ========================================================================== */
+    .trauma-layout {
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .trauma-svg-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .trauma-svg-wrap {
+      width: 100%;
+      background: radial-gradient(circle at 48% 45%, rgba(30, 41, 59, 0.65), rgba(11, 17, 32, 0.9));
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      padding: 10px;
+    }
+
+    .trauma-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .zone-band {
+      cursor: pointer;
+      transition: fill-opacity 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
+    }
+
+    .zone-band:hover {
+      fill-opacity: 0.34;
+    }
+
+    .zone-band.active {
+      fill-opacity: 0.42;
+      stroke-width: 2.5;
+      filter: drop-shadow(0 0 8px rgba(248, 250, 252, 0.22));
+    }
+
+    .zone-quick-btns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .zone-pill {
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .zone-pill.z3.active { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+    .zone-pill.z2.active { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+    .zone-pill.z1.active { background: var(--rose-soft); border-color: var(--rose); color: var(--rose); }
+
+    .trauma-detail-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .zone-meta-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .zone-metric {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .zone-metric .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .zone-metric .val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .risk-chips-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .risk-cat-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .risk-cat-label {
+      font-size: 0.74rem;
+      font-weight: 750;
+      min-width: 78px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .risk-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+    }
+
+    .risk-chip.artery { background: var(--rose-soft); color: #fda4af; border-color: var(--rose-border); }
+    .risk-chip.vein   { background: var(--cyan-soft); color: #7dd3fc; border-color: var(--cyan-border); }
+    .risk-chip.nerve  { background: var(--amber-soft); color: #fde68a; border-color: var(--amber-border); }
+    .risk-chip.viscera{ background: var(--emerald-soft); color: #6ee7b7; border-color: var(--emerald-border); }
+
+    /* ==========================================================================
+       Section 4: Five High-Yield Spatial Checkpoints
+       ========================================================================== */
+    .cp-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .cp-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      min-height: 40px;
+    }
+
+    .cp-tab-btn .num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      color: var(--cyan);
+    }
+
+    .cp-tab-btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: var(--text-primary);
+    }
+
+    .cp-tab-btn.active .num {
+      background: var(--cyan);
+      color: #061423;
+    }
+
+    .cp-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .cp-schematic {
+      background: rgba(11, 17, 32, 0.82);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .cp-schematic svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .cp-content h3 {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+    }
+
+    .cp-content .cp-zh {
+      margin: 0 0 12px;
+      font-size: 0.86rem;
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .cp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      margin-bottom: 12px;
+    }
+
+    .cp-table th, .cp-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .cp-table th {
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(30, 41, 59, 0.55);
+    }
+
+    .exam-pearl {
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: #fef3c7;
+      font-size: 0.83rem;
+    }
+
+    .exam-pearl strong {
+      color: var(--amber);
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: 36px;
+      padding: 22px 0 36px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Toast Notification (Non-blocking replacement for alert) */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 100;
+      background: #0f172a;
+      color: var(--text-primary);
+      border: 1px solid var(--emerald-border);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 14px 32px rgba(2, 6, 23, 0.75);
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       Responsive Breakpoints
+       ========================================================================== */
+    @media (max-width: 980px) {
+      .overview-grid,
+      .spine-explorer,
+      .trauma-layout,
+      .cp-card {
+        grid-template-columns: 1fr;
+      }
+
+      .spine-track {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding-left: 0;
+      }
+
+      .spine-track::before,
+      .level-btn::before {
+        display: none;
+      }
+
+      .level-btn {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+
+      .lvl-hint {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 14px;
+      }
+
+      .anchor-grid,
+      .zone-meta-row {
+        grid-template-columns: 1fr;
+      }
+
+      .spine-track {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .hero-title {
+        font-size: 1.3rem;
+      }
+    }
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       Sticky Master Header & Navigation
+       ====================================================================== -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">00</div>
+          <div class="brand-text">
+            <h1>
+              Neck Anatomy 3D Atlas
+              <span class="zh-sub">頸部解剖 3D 圖譜：總目錄與空間索引</span>
+            </h1>
+            <p class="brand-meta">Master Navigation Hub • Shared Vertebral Y-Axis Benchmarks (C1–T5) • Penetrating Trauma Zones</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="download-html-btn" class="btn btn-primary" title="Download standalone offline HTML file">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download HTML (00_neck_atlas_guide.html)
+          </button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs-bar" aria-label="Atlas sections">
+        <a href="#sec-modules" class="nav-tab active" data-sec="sec-modules">01–08 Directory <span class="zh">模組目錄</span></a>
+        <a href="#sec-vertebral" class="nav-tab" data-sec="sec-vertebral">C1–T5 Y-Axis <span class="zh">脊椎高度基準</span></a>
+        <a href="#sec-trauma" class="nav-tab" data-sec="sec-trauma">Trauma Zones <span class="zh">穿透傷分區</span></a>
+        <a href="#sec-checkpoints" class="nav-tab" data-sec="sec-checkpoints">Spatial Checkpoints <span class="zh">五大空間考點</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ====================================================================
+         Hero Overview & LocalStorage Completion Tracker
+         ==================================================================== -->
+    <section class="hero-overview" aria-label="Atlas Overview">
+      <div class="overview-grid">
+        <div class="panel">
+          <div class="hero-kicker">9-File Interactive 3D Suite • Neck I &amp; II</div>
+          <h2 class="hero-title">Master Directory &amp; Spatial Reference</h2>
+          <p class="hero-desc">
+            Unified spatial dashboard indexing modules <code>01</code> through <code>08</code> along a shared vertebral Y-axis
+            (<strong>C3</strong> Hyoid • <strong>C4</strong> CCA Bifurcation • <strong>C6</strong> Cricoid / Trachea / Esophagus • <strong>T1</strong> Thoracic Inlet).
+            Place all standalone HTML files in the same folder for direct one-click navigation.
+          </p>
+          <div class="hero-stats">
+            <span class="stat-chip"><strong>01–04</strong> Neck I (Bones, Fascia &amp; Triangles)</span>
+            <span class="stat-chip"><strong>05–08</strong> Neck II (Root, Endocrine, Larynx &amp; Pharynx)</span>
+            <span class="stat-chip"><strong>Offline</strong> 100% Standalone HTML</span>
+          </div>
+        </div>
+
+        <div class="panel progress-panel">
+          <div class="progress-top">
+            <div class="progress-label">
+              Study &amp; Build Progress
+              <span class="zh">模組學習／建置完成度（自動儲存於本機）</span>
+            </div>
+            <div class="progress-count" id="progress-count">0 / 8</div>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="progress-bar-aria">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-footer">
+            <span id="progress-pct-text">0% Modules Completed</span>
+            <button type="button" class="reset-inline" id="reset-progress-btn">Reset / 重設進度</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 1: 3D Module Directory (01–08)
+         ==================================================================== -->
+    <section id="sec-modules" class="atlas-section">
+      <div class="section-head">
+        <div>
+          <div class="section-num">Section 01 • Module Index</div>
+          <h2 class="section-title">
+            3D Module Directory (01–08)
+            <span class="zh">互動 3D 模組總覽與相對路徑入口</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-pills" role="group" aria-label="Filter modules by lecture">
+          <button type="button" class="pill-btn active" data-filter="all">All (8)</button>
+          <button type="button" class="pill-btn" data-filter="neck1">Neck I (01–04)</button>
+          <button type="button" class="pill-btn" data-filter="neck2">Neck II (05–08)</button>
+        </div>
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">&#x1F50D;</span>
+          <input type="text" id="module-search" placeholder="Search EN / 中文 (e.g. Scalene, 喉返, C6, Alar)..." autocomplete="off" />
+          <button type="button" class="search-clear" id="search-clear" aria-label="Clear search">&times;</button>
+        </div>
+      </div>
+
+      <div class="module-grid" id="module-grid"></div>
+    </section>
+
+    <!-- ====================================================================
+         Section 2: Interactive Shared Vertebral Level Anchor Explorer (C1–T5)
+         ==================================================================== -->
+    <section id="sec-vertebral" class="atlas-section">
+      <div class="section-head">
+        <div>
+          <div class="section-num">Section 02 • Shared Y-Axis Benchmark</div>
+          <h2 class="section-title">
+            Vertebral Level Anchor Explorer (C1–T5)
+            <span class="zh">跨模組共用脊椎高度基準軸</span>
+          </h2>
+        </div>
+        <button type="button" class="btn btn-ghost" id="toggle-full-table-btn">
+          Show Full C1–T5 Comparison Table / 顯示完整高度總表
+        </button>
+      </div>
+
+      <div class="spine-explorer" id="spine-explorer">
+        <div class="spine-ladder-card">
+          <div class="spine-ladder-title">
+            <span>Select Vertebral Level</span>
+            <span>Y-Axis</span>
+          </div>
+          <div class="spine-track" id="spine-ladder"></div>
+        </div>
+        <div class="spine-detail-card" id="spine-detail"></div>
+      </div>
+
+      <div class="full-table-wrap" id="full-table-wrap">
+        <table class="atlas-table">
+          <thead>
+            <tr>
+              <th>Level / 高度</th>
+              <th>Skeletal &amp; Surface / 骨骼體表</th>
+              <th>Viscera / 臟器與管腔</th>
+              <th>Vascular &amp; Neural / 血管神經事件</th>
+              <th>Modules / 模組</th>
+            </tr>
+          </thead>
+          <tbody id="full-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 3: Penetrating Neck Trauma Zones (Zone I / II / III)
+         ==================================================================== -->
+    <section id="sec-trauma" class="atlas-section">
+      <div class="section-head">
+        <div>
+          <div class="section-num">Section 03 • Clinical Regionalization</div>
+          <h2 class="section-title">
+            Penetrating Neck Trauma Zones (Zone I / II / III)
+            <span class="zh">頸部穿透傷三大分區互動圖</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="trauma-layout">
+        <div class="trauma-svg-panel">
+          <div class="trauma-svg-wrap">
+            <!-- Custom Interactive Lateral Neck Silhouette with Zone I/II/III Bands -->
+            <svg viewBox="0 0 460 390" role="img" aria-label="Interactive Penetrating Neck Trauma Zones Diagram">
+              <defs>
+                <linearGradient id="neckSil" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#334155" stop-opacity="0.58"/>
+                  <stop offset="100%" stop-color="#1e293b" stop-opacity="0.88"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Stylized Lateral Head, Jaw, Neck & Upper Thorax Silhouette -->
+              <path d="M 110 38
+                       C 145 20, 215 24, 240 62
+                       C 252 80, 255 104, 260 116
+                       L 272 130 L 258 138
+                       C 259 152, 255 162, 247 169
+                       L 253 176 C 248 186, 236 189, 224 189
+                       L 215 190
+                       C 210 212, 213 245, 222 284
+                       C 228 308, 250 326, 286 340
+                       L 286 368 L 76 368
+                       L 76 322
+                       C 92 296, 102 254, 102 204
+                       C 102 158, 86 125, 86 90
+                       C 86 64, 95 47, 110 38 Z"
+                    fill="url(#neckSil)" stroke="#475569" stroke-width="1.6"/>
+
+              <!-- Internal Faint Anatomical Hints: Mandible Angle, Trachea/Cricoid, Clavicle -->
+              <path d="M 176 126 L 176 172 L 245 178" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.7"/>
+              <circle cx="176" cy="172" r="3.5" fill="#fbbf24"/>
+              <!-- Cricoid Ring Hint -->
+              <ellipse cx="206" cy="256" rx="14" ry="6" fill="none" stroke="#34d399" stroke-width="1.8" opacity="0.85"/>
+              <!-- Spine column hint -->
+              <path d="M 136 112 L 132 346" fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round" stroke-dasharray="14 6" opacity="0.45"/>
+              <!-- Clavicle / Sternal Notch Hint -->
+              <path d="M 125 326 Q 186 312 246 328" fill="none" stroke="#fb7185" stroke-width="2.4" opacity="0.85"/>
+
+              <!-- Clickable Zone III Band (Skull Base y=112 to Angle of Mandible y=172) -->
+              <rect id="svg-zone-3" class="zone-band" data-zone="3" x="62" y="112" width="234" height="60" rx="6"
+                    fill="#fbbf24" fill-opacity="0.16" stroke="#fbbf24" stroke-width="1.4"/>
+              <text x="74" y="138" fill="#fde68a" font-size="13" font-weight="800" font-family="ui-monospace, monospace" pointer-events="none">ZONE III</text>
+              <text x="74" y="156" fill="#fef3c7" font-size="10.5" pointer-events="none">High Mortality • Craniotomy</text>
+
+              <!-- Clickable Zone II Band (Angle of Mandible y=172 to Cricoid Cartilage y=256) -->
+              <rect id="svg-zone-2" class="zone-band active" data-zone="2" x="62" y="172" width="234" height="84" rx="6"
+                    fill="#34d399" fill-opacity="0.34" stroke="#34d399" stroke-width="2.2"/>
+              <text x="74" y="207" fill="#6ee7b7" font-size="14" font-weight="800" font-family="ui-monospace, monospace" pointer-events="none">ZONE II (77%)</text>
+              <text x="74" y="227" fill="#d1fae5" font-size="10.5" pointer-events="none">Most Common • Easiest Access</text>
+
+              <!-- Clickable Zone I Band (Cricoid Cartilage y=256 to Clavicle/Sternal Notch y=328) -->
+              <rect id="svg-zone-1" class="zone-band" data-zone="1" x="62" y="256" width="234" height="72" rx="6"
+                    fill="#fb7185" fill-opacity="0.16" stroke="#fb7185" stroke-width="1.4"/>
+              <text x="74" y="287" fill="#fda4af" font-size="13" font-weight="800" font-family="ui-monospace, monospace" pointer-events="none">ZONE I</text>
+              <text x="74" y="306" fill="#ffe4e6" font-size="10.5" pointer-events="none">High Mortality • Sternotomy</text>
+
+              <!-- 4 Horizontal Boundary Lines & Right-Side Labels -->
+              <line x1="56" y1="112" x2="314" y2="112" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <text x="320" y="110" fill="#f8fafc" font-size="11.5" font-weight="700">Skull Base</text>
+              <text x="320" y="124" fill="#94a3b8" font-size="10">顱底</text>
+
+              <line x1="56" y1="172" x2="314" y2="172" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="4 3"/>
+              <text x="320" y="170" fill="#fde68a" font-size="11.5" font-weight="700">Angle of Mandible</text>
+              <text x="320" y="184" fill="#94a3b8" font-size="10">下頷角</text>
+
+              <line x1="56" y1="256" x2="314" y2="256" stroke="#34d399" stroke-width="1.3" stroke-dasharray="4 3"/>
+              <text x="320" y="254" fill="#6ee7b7" font-size="11.5" font-weight="700">Cricoid Cartilage</text>
+              <text x="320" y="268" fill="#94a3b8" font-size="10">環狀軟骨 (C6)</text>
+
+              <line x1="56" y1="328" x2="314" y2="328" stroke="#fb7185" stroke-width="1.3" stroke-dasharray="4 3"/>
+              <text x="320" y="326" fill="#fda4af" font-size="11.5" font-weight="700">Clavicle / Sternal Notch</text>
+              <text x="320" y="340" fill="#94a3b8" font-size="10">鎖骨／胸骨切跡</text>
+            </svg>
+          </div>
+
+          <div class="zone-quick-btns" role="group" aria-label="Select trauma zone">
+            <button type="button" class="zone-pill z3" data-zone="3">Zone III (Upper)</button>
+            <button type="button" class="zone-pill z2 active" data-zone="2">Zone II (Mid)</button>
+            <button type="button" class="zone-pill z1" data-zone="1">Zone I (Root)</button>
+          </div>
+        </div>
+
+        <div class="trauma-detail-panel" id="trauma-detail"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Section 4: Five High-Yield Spatial Checkpoints
+         ==================================================================== -->
+    <section id="sec-checkpoints" class="atlas-section">
+      <div class="section-head">
+        <div>
+          <div class="section-num">Section 04 • High-Yield Exam Matrix</div>
+          <h2 class="section-title">
+            High-Yield Spatial Checkpoints
+            <span class="zh">五大高頻空間考點速查</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="cp-tabs" id="cp-tabs" role="tablist" aria-label="Spatial Checkpoints"></div>
+      <div class="cp-card" id="cp-card"></div>
+    </section>
+
+    <footer class="site-footer">
+      <div>Neck Anatomy 3D Atlas • Master Index (`00_neck_atlas_guide.html`) • Compatible with Modules `01`–`08`</div>
+      <div>Source Alignment: Neck I (106 pp.) &amp; Neck II (147 pp.) • Offline Standalone Edition</div>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-dot"></span>
+    <span id="toast-msg">Ready</span>
+  </div>
+
+  <script>
+    /* ========================================================================
+       Pristine Source Snapshot for Clean Offline HTML Export
+       Captured on DOMContentLoaded BEFORE dynamic rendering runs.
+       ======================================================================== */
+    let CLEAN_SOURCE_HTML = '';
+
+    /* ========================================================================
+       1. Structured Atlas Dataset (Neck I & Neck II Grounded)
+       ======================================================================== */
+    const MODULES = [
+      {
+        id: '01',
+        file: '01_cervical_bones_joints_3d.html',
+        titleEn: 'Cervical Skeleton & Atlantoaxial Joints',
+        titleZh: '頸部骨骼錨點與寰樞關節',
+        lecture: 'neck1',
+        lectureLabel: 'Neck I',
+        pages: 'Neck I p.5–11 • Neck II p.135–136',
+        tags: ['C1–C7 Stack', 'Dens & Cruciate/Alar Lig.', 'Hyoid C3–C4', 'Vertebral a. C6–C1'],
+        checklist: [
+          'C1 Atlas (寰椎): no vertebral body or spinous process; anterior & posterior arches, lateral masses, Atlanto-occipital joint ("yes" flexion/extension).',
+          'C2 Axis (樞椎): Dens (齒突) pivot for head rotation ("no"); Median & Lateral atlanto-axial joints stabilized by Cruciate & Alar ligaments.',
+          'Typical C3–C6: triangular vertebral foramen, bifid spinous processes, foramen transversarium, C6 Carotid tubercle (頸動脈結節).',
+          'C7 Vertebra prominens (隆椎): long non-bifid spinous process; small foramen transversarium (typically spares vertebral artery).',
+          'Hyoid bone (舌骨, C3–C4): no bony articulation, suspended by stylohyoid ligament; plus Manubrium, Clavicle & 1st Rib ring.',
+          'Vertebral artery 4 segments ascending through C6 → C1 transverse foramina and grooving posterior arch of C1.'
+        ],
+        presets: ['C1–C2 Dens & Alar Ligament', 'C6 Carotid Tubercle & Vertebral a.', 'Hyoid Suspension Axis']
+      },
+      {
+        id: '02',
+        file: '02_cervical_fascia_spaces_3d.html',
+        titleEn: 'Cervical Fascia & Deep Neck Spaces',
+        titleZh: '頸部筋膜分層與感染空間',
+        lecture: 'neck1',
+        lectureLabel: 'Neck I',
+        pages: 'Neck I p.12–36',
+        tags: ['C6–C7 Axial Cutaway', 'Sagittal Spread', 'Carotid Sheath V-A-N', 'Retropharyngeal vs Danger Space'],
+        checklist: [
+          'Superficial cervical fascia: Platysma (CN VII), External jugular vein (EJV), Anterior jugular vein, cutaneous nerves.',
+          'Investing layer (封套層): splits to enclose SCM & Trapezius, Parotid & Submandibular glands; forms Suprasternal space (jugular venous arch) & Supraclavicular space.',
+          'Pretracheal layer (氣管前層): Muscular part (infrahyoid), Visceral part (thyroid/trachea/esophagus), Buccopharyngeal fascia posteriorly; blends with fibrous pericardium inferiorly.',
+          'Prevertebral layer (椎前層): tubular sheath around vertebral column, prevertebral muscles, and Cervical Sympathetic Trunk; extends laterally as Axillary sheath.',
+          'Carotid sheath (頸動脈鞘): V-A-N (IJV lateral, CCA/ICA medial, Vagus n. posterior) + deep cervical nodes.',
+          'Alar fascia & Infection Spread: Retropharyngeal space (buccopharyngeal ↔ alar) vs Danger space (alar ↔ prevertebral → posterior mediastinum) & Pneumomediastinum.'
+        ],
+        presets: ['C6–C7 Concentric Rings', 'Sagittal Danger Space Highway', 'Carotid Sheath vs Sympathetic Trunk']
+      },
+      {
+        id: '03',
+        file: '03_posterior_triangle_plexus_3d.html',
+        titleEn: 'Posterior Triangle, Cervical Plexus & Scalene Gap',
+        titleZh: '頸後三角、頸神經叢與斜角肌間隙',
+        lecture: 'neck1',
+        lectureLabel: 'Neck I',
+        pages: 'Neck I p.37–72',
+        tags: ['Occipital & Subclavian Δ', 'Erb’s Point 4 Branches', 'CN XI Superficial', 'Scalene Sandwich + Phrenic'],
+        checklist: [
+          'Landmarks: SCM (sternal & clavicular heads forming Lesser supraclavicular fossa for CVC) & Trapezius (CN XI motor, C2–C3 proprioception).',
+          'Floor muscles (top to bottom): Splenius capitis, Levator scapulae, Posterior scalene, Middle scalene, Anterior scalene.',
+          'Occipital triangle: Occipital artery at apex, superficial Spinal Accessory Nerve (CN XI) on levator scapulae, Erb’s point (mid-posterior SCM) radiating 4 cutaneous branches (LO, GA, TC, Supraclavicular).',
+          'Omoclavicular (Subclavian) triangle / Greater supraclavicular fossa: inferior EJV, 3rd part Subclavian artery, Thyrocervical trunk lateral branches, Subclavian vein, Brachial plexus trunks.',
+          'Scalene gap anterior-to-posterior order: Clavicle → Subclavian v. → Anterior scalene (+ Phrenic n. C3–C5 on anterior surface) → Subclavian a. & Brachial plexus → Middle scalene.'
+        ],
+        presets: ['Erb’s Point Cutaneous Fan', 'CN XI Risk Corridor', 'Scalene Gap Sandwich (Ant → Post)']
+      },
+      {
+        id: '04',
+        file: '04_anterior_triangle_carotid_3d.html',
+        titleEn: 'Anterior Triangle, Hyoid Muscles & Carotid Branches',
+        titleZh: '頸前三角、舌骨肌群與頸動脈分支',
+        lecture: 'neck1',
+        lectureLabel: 'Neck I',
+        pages: 'Neck I p.73–101',
+        tags: ['4 Subtriangles', 'Supra/Infrahyoid', 'ECA 1-2-3 Rule', 'Hyoglossus Plane (CN XII vs Lingual a.)'],
+        checklist: [
+          'Four subtriangles: Submental (ant. digastric + hyoid), Submandibular (ant./post. digastric + mandible), Carotid (SCM + post. digastric + sup. omohyoid), Muscular (SCM + sup. omohyoid + midline).',
+          'Suprahyoid muscles (4): Digastric (V3 / VII), Mylohyoid (V3), Stylohyoid (VII), Geniohyoid (C1 via CN XII).',
+          'Infrahyoid muscles (4): Sternohyoid, Omohyoid, Sternothyroid (Ansa cervicalis C1–C3) & Thyrohyoid (C1 via CN XII).',
+          'CCA bifurcation at upper border of thyroid cartilage (C4); Carotid sinus (baroreceptor) & Carotid body (chemoreceptor, CN IX/X).',
+          'ECA 1-2-3 rule: 1 medial (Ascending pharyngeal), 2 posterior (Occipital, Post. auricular), 3 anterior (Sup. thyroid, Lingual, Facial), 2 terminal (Maxillary, Superficial temporal).',
+          'Hyoglossus plane: Lingual artery runs medial (deep) vs Hypoglossal nerve (CN XII) runs lateral (superficial); IJV tributaries & Deep cervical lymph nodes (Jugulodigastric & Jugulo-omohyoid).'
+        ],
+        presets: ['4 Subtriangle Highlights', 'ECA 1-2-3 Branch Tree', 'Hyoglossus Plane & Ansa Cervicalis']
+      },
+      {
+        id: '05',
+        file: '05_root_of_neck_prevertebral_3d.html',
+        titleEn: 'Root of Neck, Prevertebral Muscles & Sympathetic Trunk',
+        titleZh: '頸根部、椎前肌群與交感神經幹',
+        lecture: 'neck2',
+        lectureLabel: 'Neck II',
+        pages: 'Neck II p.2–33',
+        tags: ['Thoracic Inlet Ring', 'Subclavian a. 3 Parts', 'Asymmetric RLN Loops', 'Sympathetic Ganglia & Horner'],
+        checklist: [
+          'Superior thoracic aperture (Manubrium – 1st rib – T1) & Cervicoaxillary canal.',
+          'Prevertebral muscles: Anterior vertebral (Longus colli 3 parts, Longus capitis, Anterior scalene, Rectus capitis anterior) & Lateral vertebral (Rectus capitis lateralis, Middle/Posterior scalene, Levator scapulae, Splenius capitis).',
+          'Subclavian artery 3 parts relative to Anterior scalene: 1st (Vertebral a., Internal thoracic a., Thyrocervical trunk), 2nd (Costocervical trunk), 3rd (Dorsal scapular a.).',
+          'Venous angle (IJV + Subclavian v. → Brachiocephalic v.): Left Thoracic duct vs Right Lymphatic trunk.',
+          'Vagus n. & asymmetric Recurrent Laryngeal Nerves: Right loops Right Subclavian a. (T1–T2); Left loops Arch of Aorta (T4–T5).',
+          'Cervical sympathetic trunk (inside prevertebral fascia): Superior (C1–C2), Middle (C6), Inferior/Stellate (C7–T1); gray rami only (no cervical white rami); Horner syndrome (ptosis, miosis, anhidrosis, enophthalmos).'
+        ],
+        presets: ['Subclavian 3-Part Map', 'Left vs Right RLN Asymmetry', 'Sympathetic Chain & Stellate Ganglion']
+      },
+      {
+        id: '06',
+        file: '06_thyroid_parathyroid_trachea_3d.html',
+        titleEn: 'Thyroid, Parathyroid, Trachea & Cervical Esophagus',
+        titleZh: '甲狀腺、副甲狀腺、氣管與食道',
+        lecture: 'neck2',
+        lectureLabel: 'Neck II',
+        pages: 'Neck II p.34–45, 80–82, 105–108',
+        tags: ['3 Visceral Layers', 'Thyroid & 4 Parathyroids', 'Inf. Thyroid a. × RLN', 'Tracheostomy & TEF'],
+        checklist: [
+          'Three visceral layers (anterior to posterior): Endocrine (Thyroid/Parathyroid), Respiratory (Larynx/Trachea), Alimentary (Pharynx/Esophagus).',
+          'Thyroid gland (C5–T1): lateral lobes, isthmus, 50% pyramidal lobe, fibrous capsule vs pretracheal thyroid sheath, thyroglossal duct cyst tract (foramen cecum → hyoid → thyroid).',
+          'Parathyroid glands: usually 4 on posterior surface outside fibrous capsule; ectopic distribution map from hyoid to superior mediastinum; supplied by Inferior thyroid artery.',
+          'Vessels: Sup. thyroid a. (ECA), Inf. thyroid a. (Thyrocervical trunk), 10% Thyroid ima a.; Sup./Mid. thyroid v. → IJV vs Inf. thyroid v. → Brachiocephalic v.',
+          'Surgical danger crossing: Inferior thyroid artery intersecting Recurrent Laryngeal Nerve in tracheoesophageal groove.',
+          'Cervical trachea & esophagus beginning at C6 (lower border of cricoid); tracheostomy anatomy & 3 TEF types.'
+        ],
+        presets: ['Posterior Parathyroid Map', 'Inf. Thyroid a. × RLN Crossing', 'Thyroglossal Duct & Tracheostomy']
+      },
+      {
+        id: '07',
+        file: '07_larynx_skeleton_mechanics_3d.html',
+        titleEn: 'Laryngeal Skeleton, Membranes & Vocal Fold Mechanics',
+        titleZh: '喉部軟骨、內在膜與聲帶力學',
+        lecture: 'neck2',
+        lectureLabel: 'Neck II',
+        pages: 'Neck II p.46–79, 109',
+        tags: ['9 Cartilages', 'Quadrangular & Conus Elasticus', 'Vocal Fold Biomechanics', 'Sup/Inf Divide'],
+        checklist: [
+          '9 laryngeal cartilages (C3–C6): 3 single (Epiglottis, Thyroid, Cricoid) + 3 paired (Arytenoid with vocal/muscular processes, Corniculate, Cuneiform).',
+          'Joints & Membranes: Cricoarytenoid & Cricothyroid joints; Extrinsic (Thyrohyoid, Cricotracheal, Hyoepiglottic) & Intrinsic (Quadrangular membrane → Vestibular lig.; Conus elasticus → Vocal lig. + Cricothyroid lig.).',
+          'Laryngeal cavities (coronal section): Vestibule, Ventricle (+ saccule), Infraglottic cavity; False vs True vocal folds & Rima glottidis.',
+          'Intrinsic muscle mechanics: Sole Abductor (Posterior cricoarytenoid), Adductors (Lateral cricoarytenoid + Transverse arytenoid), Sphincters (Oblique arytenoid + Aryepiglottic), Tensor (Cricothyroid), Relaxors (Thyroarytenoid / Vocalis).',
+          '4 Rima glottidis postures: Normal respiration, Forced respiration, Phonation, Whispering.',
+          'Vocal fold divide: Above (Internal laryngeal n. sensory, Sup. laryngeal a., Sup. deep cervical nodes) vs Below (RLN sensory, Inf. laryngeal a., Inf. deep cervical nodes); Motor (External laryngeal n. → Cricothyroid only; RLN → all others).'
+        ],
+        presets: ['Exploded 9 Cartilages', 'Conus Elasticus & Vocal Folds', 'Glottic Mechanics (4 States)']
+      },
+      {
+        id: '08',
+        file: '08_pharynx_constrictor_gaps_3d.html',
+        titleEn: 'Pharynx, Constrictors & Four Interconstrictor Gaps',
+        titleZh: '咽部分區、咽縮肌與四大間隙穿行',
+        lecture: 'neck2',
+        lectureLabel: 'Neck II',
+        pages: 'Neck II p.84–104',
+        tags: ['Naso/Oro/Laryngopharynx', 'Piriform Recess', '3 Constrictors + 3 Longitudinal', '4 Interconstrictor Gaps'],
+        checklist: [
+          'Nasopharynx (skull base → soft palate): Auditory tube orifice, Torus tubarius, Pharyngeal recess, Pharyngeal tonsil; Levator veli palatini vs Tensor veli palatini hooking pterygoid hamulus.',
+          'Oropharynx (soft palate → hyoid): Palatoglossal & Palatopharyngeal arches, Palatine tonsil bed (Sup. constrictor + pharyngobasilar fascia), Waldeyer’s tonsillar ring & Jugulodigastric node.',
+          'Laryngopharynx (hyoid → lower border cricoid C6): Piriform recess (梨狀窩) with Internal laryngeal & RLN immediately deep to mucosa.',
+          'Pharyngeal wall: External circular coat (Sup./Mid./Inf. constrictors) + Internal longitudinal coat (Stylopharyngeus, Palatopharyngeus, Salpingopharyngeus).',
+          'Four interconstrictor gaps: (1) Skull–Sup., (2) Sup.–Mid., (3) Mid.–Inf., (4) Inf.–Esophagus.',
+          'Innervation: Motor (Tensor veli palatini = CN V3; Stylopharyngeus = CN IX; all others = CN X); Sensory (Naso = CN V2; Oro = CN IX; Laryngo = CN X); 3 stages of swallowing.'
+        ],
+        presets: ['Four Constrictor Gaps Highlight', 'Piriform Recess Nerve Danger', 'Posterior Open Pharynx View']
+      }
+    ];
+
+    /* ========================================================================
+       2. Shared Vertebral Y-Axis Anchors (C1 through T5)
+       ======================================================================== */
+    const VERTEBRAL_LEVELS = [
+      {
+        code: 'C1',
+        nameEn: 'Atlas (First Cervical Vertebra)',
+        nameZh: '寰椎 — 顱底承托基準',
+        hint: 'Atlas / Skull Base',
+        isMaster: false,
+        skeletal: [
+          'Lacks vertebral body & spinous process; anterior & posterior arches with lateral masses.',
+          'Atlanto-occipital joint supports "yes" nodding flexion/extension.'
+        ],
+        visceral: [
+          'Nasopharynx upper wall & Pharyngobasilar fascia attaching to cranial base.',
+          'Superior opening of Retropharyngeal & Danger spaces.'
+        ],
+        neurovasc: [
+          'Vertebral artery grooves posterior arch of C1 before entering foramen magnum.',
+          'Superior cervical sympathetic ganglion (C1–C2 level).',
+          'C1 anterior ramus joins CN XII (hitchhikes to Geniohyoid & Thyrohyoid).'
+        ],
+        modules: ['01', '02', '05', '08']
+      },
+      {
+        code: 'C2',
+        nameEn: 'Axis (Second Cervical Vertebra)',
+        nameZh: '樞椎 — 齒突旋轉樞紐',
+        hint: 'Axis / Dens',
+        isMaster: false,
+        skeletal: [
+          'Dens (odontoid process) projects superiorly as rotation pivot ("no" movement).',
+          'Stabilized by Transverse ligament of atlas (Cruciate lig.) & Alar ligaments; bifid spinous process.'
+        ],
+        visceral: [
+          'Soft palate / Oropharynx transition anteriorly.',
+          'Superior pharyngeal constrictor & palatine tonsil level.'
+        ],
+        neurovasc: [
+          'Superior cervical sympathetic ganglion (largest, C1–C2/C3 level; sends gray rami to C1–C4).',
+          'C2–C3 roots contribute to Greater occipital (post. ramus) & Lesser occipital / Great auricular nerves.'
+        ],
+        modules: ['01', '03', '05', '08']
+      },
+      {
+        code: 'C3',
+        nameEn: 'Hyoid Bone Benchmark',
+        nameZh: '舌骨基準面 — 頸前三角樞紐',
+        hint: 'Hyoid Bone',
+        isMaster: false,
+        skeletal: [
+          'Hyoid bone lies anteriorly at C3 (or C3–C4) level; suspended by stylohyoid ligament.',
+          'Upper typical cervical vertebra (small body, triangular vertebral foramen).'
+        ],
+        visceral: [
+          'Upper limit of Larynx (Epiglottis tip) & transition from Oropharynx to Laryngopharynx.',
+          'Attachment anchor separating Suprahyoid & Infrahyoid muscles.'
+        ],
+        neurovasc: [
+          'Upper variant of Common Carotid Artery bifurcation (~30% at C3–C4).',
+          'Lingual artery branches from ECA near greater horn of hyoid.',
+          'Phrenic nerve upper contribution (C3–C5); Middle pharyngeal constrictor origin.'
+        ],
+        modules: ['01', '04', '07', '08']
+      },
+      {
+        code: 'C4',
+        nameEn: 'Thyroid Cartilage Upper Border & Carotid Bifurcation',
+        nameZh: '甲狀軟骨上緣 — 頸動脈分叉點',
+        hint: 'CCA Bifurcation',
+        isMaster: false,
+        skeletal: [
+          'Superior border of Thyroid cartilage & Laryngeal prominence (Adam’s apple).',
+          'Typical cervical vertebra; Anterior & Middle scalene attachments.'
+        ],
+        visceral: [
+          'Laryngeal vestibule & Quadrangular membrane; Laryngopharynx posteriorly.',
+          'Thyrohyoid membrane immediately superior (pierced by Internal laryngeal n. & Sup. laryngeal a.).'
+        ],
+        neurovasc: [
+          'Classic Common Carotid Artery (CCA) bifurcation into ICA & ECA (~35% peak at C4).',
+          'Carotid sinus (baroreceptor) & Carotid body (chemoreceptor), innervated by CN IX & X.',
+          'Primary root of Phrenic nerve (C4); Erb’s nerve point near mid-posterior SCM.'
+        ],
+        modules: ['03', '04', '07', '08']
+      },
+      {
+        code: 'C5',
+        nameEn: 'Thyroid Cartilage Lamina & Vocal Fold Level',
+        nameZh: '甲狀軟骨板與聲帶高度',
+        hint: 'Thyroid Gland Top',
+        isMaster: false,
+        skeletal: [
+          'Thyroid cartilage lamina & oblique line (attachment for Sternothyroid, Thyrohyoid, Inf. constrictor).',
+          'Origin of Posterior scalene begins at C5 posterior tubercle.'
+        ],
+        visceral: [
+          'True Vocal Folds (Rima glottidis) lie near lower half of thyroid angle (~C5).',
+          'Superior pole of Thyroid gland begins (spans C5–T1).'
+        ],
+        neurovasc: [
+          'Uppermost root of Brachial Plexus (C5 anterior ramus) emerging between Ant. & Mid. scalenes.',
+          'Dorsal scapular nerve (C5) & C5 contribution to Phrenic nerve.'
+        ],
+        modules: ['03', '06', '07', '08']
+      },
+      {
+        code: 'C6',
+        nameEn: 'Master Landmark — Cricoid Cartilage & Viscera Junction',
+        nameZh: '核心基準面（環狀軟骨／氣管食道起點／椎動脈入孔）',
+        hint: '★ Master Landmark',
+        isMaster: true,
+        skeletal: [
+          'Cricoid cartilage (lower border) — sole complete cartilaginous ring of airway.',
+          'Carotid tubercle (Chassaignac’s tubercle) on C6 anterior transverse process.',
+          'Clinical boundary between Penetrating Neck Trauma Zone I and Zone II.'
+        ],
+        visceral: [
+          'Laryngotracheal junction: Larynx ends → Trachea begins.',
+          'Pharyngoesophageal junction: Laryngopharynx ends → Cervical Esophagus begins (Cricopharyngeus constriction).',
+          'Classic axial cross-section level for Deep Cervical Fascia compartments.'
+        ],
+        neurovasc: [
+          'Vertebral artery enters C6 transverse foramen in ~90% of individuals.',
+          'Middle cervical sympathetic ganglion (anterior to Inferior thyroid artery).',
+          'Inferior thyroid artery enters thyroid pole & crosses Recurrent Laryngeal Nerve; Omohyoid crosses Carotid sheath.'
+        ],
+        modules: ['01', '02', '05', '06', '07', '08']
+      },
+      {
+        code: 'C7',
+        nameEn: 'Vertebra Prominens & Inferior Cervical Ganglion',
+        nameZh: '隆椎 — 下頸／星狀神經節高度',
+        hint: 'Vertebra Prominens',
+        isMaster: false,
+        skeletal: [
+          'Vertebra prominens: long non-bifid spinous process palpable as surface counting landmark.',
+          'Small foramen transversarium (typically transmits vertebral vein, NOT vertebral artery; only ~2% enter C7).'
+        ],
+        visceral: [
+          'Thyroid gland lateral lobes & isthmus straddling tracheal rings 2–4.',
+          'Trachea anteriorly & Esophagus posteriorly; Alar fascia lower fusion zone begins (C7–T2).'
+        ],
+        neurovasc: [
+          'Inferior cervical sympathetic ganglion anterior to C7 transverse process (~80% fuses with T1 → Stellate ganglion).',
+          'Thyrocervical trunk branches & Thoracic duct arching toward left venous angle.'
+        ],
+        modules: ['01', '02', '05', '06']
+      },
+      {
+        code: 'T1–T2',
+        nameEn: 'Superior Thoracic Aperture (Root of Neck)',
+        nameZh: '胸廓上口 — 頸根部交界',
+        hint: 'Thoracic Inlet',
+        isMaster: false,
+        skeletal: [
+          'Superior thoracic aperture bounded by T1 body, 1st rib pair, and Manubrium of sternum.',
+          'Cervicoaxillary canal transmits brachial plexus & subclavian vessels into axilla.'
+        ],
+        visceral: [
+          'Inferior pole of Thyroid gland reaches T1; Suprasternal space (jugular venous arch) above manubrium.',
+          'Retropharyngeal space terminates where buccopharyngeal & alar fascia fuse (~T1–T2); Danger space continues posteriorly.'
+        ],
+        neurovasc: [
+          'Right Recurrent Laryngeal Nerve loops underneath Right Subclavian artery (T1–T2).',
+          'Stellate ganglion (C7–T1); T1 is first level providing White Rami Communicantes to sympathetic chain.',
+          'Venous angle (IJV + Subclavian v.) receiving Left Thoracic Duct / Right Lymphatic Trunk.'
+        ],
+        modules: ['01', '02', '05', '06']
+      },
+      {
+        code: 'T4–T5',
+        nameEn: 'Sternal Angle, Aortic Arch & Carina',
+        nameZh: '胸骨角高度 — 主動脈弓與左喉返神經繞行',
+        hint: 'Aortic Arch / Carina',
+        isMaster: false,
+        skeletal: [
+          'Sternal angle (Angle of Louis) plane dividing Superior & Inferior Mediastinum.'
+        ],
+        visceral: [
+          'Trachea terminates at Carina, bifurcating into right & left main bronchi.',
+          'Pretracheal fascia blends with Fibrous Pericardium anteriorly; Danger space descends unobstructed behind esophagus to diaphragm.'
+        ],
+        neurovasc: [
+          'Left Recurrent Laryngeal Nerve loops underneath Arch of Aorta (T4–T5) — vulnerable to aortic aneurysm & lung apex/mediastinal tumors.'
+        ],
+        modules: ['02', '05', '06', '07']
+      }
+    ];
+
+    /* ========================================================================
+       3. Penetrating Neck Trauma Zones (Neck II p.110)
+       ======================================================================== */
+    const TRAUMA_ZONES = {
+      '3': {
+        badge: 'ZONE III',
+        colorVar: 'var(--amber)',
+        softVar: 'var(--amber-soft)',
+        borderVar: 'var(--amber-border)',
+        titleEn: 'Upper Neck — Cranial Base to Angle of Mandible',
+        titleZh: '上頸區（下頷角至顱底）',
+        boundariesEn: 'Inferior: Angle of Mandible • Superior: Skull Base',
+        boundariesZh: '下界：下頷角 • 上界：顱底',
+        profile: 'High Mortality • Difficult Surgical Access',
+        exposure: 'Craniotomy / Mandibular Subluxation or Endovascular',
+        clinicalNote: 'Tight bony confines around skull base make direct proximal/distal vascular control challenging. High risk of cranial nerve (CN IX–XII) and distal internal carotid artery injury.',
+        structures: {
+          arteries: ['Extracranial Internal & External Carotid a.', 'Vertebral a. (upper segments)'],
+          veins: ['Internal Jugular v. (superior bulb)'],
+          nerves: ['Cranial Nerves IX, X, XI, XII', 'Cervical Sympathetic Trunk', 'Upper Cervical Spinal Cord'],
+          viscera: ['Nasopharynx & Oropharynx', 'Parotid Gland']
+        }
+      },
+      '2': {
+        badge: 'ZONE II',
+        colorVar: 'var(--emerald)',
+        softVar: 'var(--emerald-soft)',
+        borderVar: 'var(--emerald-border)',
+        titleEn: 'Mid-Neck — Cricoid Cartilage to Angle of Mandible',
+        titleZh: '中頸區（環狀軟骨至下頷角）',
+        boundariesEn: 'Inferior: Cricoid Cartilage (C6) • Superior: Angle of Mandible',
+        boundariesZh: '下界：環狀軟骨 (C6) • 上界：下頷角',
+        profile: 'Most Common Injury Site (~77% in lecture data) • Easiest to Treat',
+        exposure: 'Direct Anterior Cervical Exploration (Anterior Border of SCM)',
+        clinicalNote: 'Largest and most exposed segment of the neck; accounts for the majority of penetrating injuries, but offers the most straightforward surgical access for vascular and aerodigestive repair.',
+        structures: {
+          arteries: ['Common Carotid a. & Bifurcation', 'Proximal ICA & ECA', 'Vertebral a.'],
+          veins: ['Internal & External Jugular v.', 'Vertebral v.'],
+          nerves: ['Vagus n. (CN X)', 'Recurrent Laryngeal n.', 'Spinal Cord'],
+          viscera: ['Pharynx & Larynx', 'Proximal Trachea & Esophagus']
+        }
+      },
+      '1': {
+        badge: 'ZONE I',
+        colorVar: 'var(--rose)',
+        softVar: 'var(--rose-soft)',
+        borderVar: 'var(--rose-border)',
+        titleEn: 'Root of Neck — Clavicle / Sternal Notch to Cricoid Cartilage',
+        titleZh: '頸根部區（鎖骨／胸骨切跡至環狀軟骨）',
+        boundariesEn: 'Inferior: Clavicle & Sternal Notch • Superior: Cricoid Cartilage (C6)',
+        boundariesZh: '下界：鎖骨與胸骨切跡 • 上界：環狀軟骨 (C6)',
+        profile: 'High Mortality • Major Intrathoracic Great Vessel Risk',
+        exposure: 'Median Sternotomy or Thoracotomy often required',
+        clinicalNote: 'Directly communicates with the superior mediastinum and pleural cupula. Penetrating trauma risks exsanguinating great-vessel hemorrhage, pneumothorax/hemothorax, and thoracic duct injury.',
+        structures: {
+          arteries: ['Proximal Common Carotid a.', 'Subclavian a. (all 3 parts)', 'Proximal Vertebral a.'],
+          veins: ['Subclavian v.', 'Internal Jugular v. & Venous Angle', 'Brachiocephalic v.'],
+          nerves: ['Vagus n. (CN X)', 'Recurrent Laryngeal n.', 'Phrenic n. & Brachial Plexus Roots'],
+          viscera: ['Cervical Trachea & Esophagus', 'Thyroid / Parathyroid', 'Thoracic Duct (Left)', 'Apical Pleura']
+        }
+      }
+    };
+
+    /* ========================================================================
+       4. Five High-Yield Spatial Checkpoints
+       ======================================================================== */
+    const CHECKPOINTS = [
+      {
+        id: 'carotid',
+        num: '01',
+        tabLabel: 'Carotid Sheath & Sympathetic',
+        titleEn: 'Carotid Sheath (V-A-N) vs. Cervical Sympathetic Trunk',
+        titleZh: '頸動脈鞘排列（V-A-N）與交感神經幹位置陷阱',
+        moduleRef: '02 & 05',
+        rows: [
+          ['Lateral (外側)', 'Internal Jugular Vein (IJV)', '內頸靜脈 — 位於鞘內最外側'],
+          ['Medial (內側)', 'Common / Internal Carotid Artery', '總頸／內頸動脈 — 位於鞘內內側'],
+          ['Posterior (後方夾角)', 'Vagus Nerve (CN X)', '迷走神經 — 夾在動靜脈之間偏後方'],
+          ['Anterior Wall (鞘前壁)', 'Ansa Cervicalis (C1–C3)', '頸袢 — 貼附或埋於頸動脈鞘前壁'],
+          ['OUTSIDE Sheath (鞘外後方)', 'Cervical Sympathetic Trunk', '交感神經幹 — 位於「椎前筋膜 (Prevertebral fascia)」內，不在頸動脈鞘裡！']
+        ],
+        pearl: 'Board Exam Trap (國考高頻考點): Glossopharyngeal nerve (CN IX) and Cervical Sympathetic Trunk are NOT contents of the Carotid Sheath. Sympathetic trunk belongs to the vertebral compartment (prevertebral fascia).',
+        svg: `
+          <svg viewBox="0 0 340 220" role="img" aria-label="Axial Carotid Sheath Schematic">
+            <text x="170" y="18" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">AXIAL VIEW (RIGHT SIDE) • ANTERIOR UP</text>
+            <!-- Carotid Sheath Outline -->
+            <ellipse cx="170" cy="95" rx="95" ry="52" fill="rgba(56,189,248,0.10)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3"/>
+            <text x="170" y="38" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700">CAROTID SHEATH</text>
+            <!-- Ansa on anterior wall -->
+            <circle cx="170" cy="48" r="5" fill="#a78bfa"/>
+            <text x="220" y="51" fill="#c4b5fd" font-size="9.5" font-weight="700">Ansa cervicalis</text>
+            <!-- Vein Lateral (left side of right-neck axial) -->
+            <circle cx="122" cy="94" r="24" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2"/>
+            <text x="122" y="92" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="800">V</text>
+            <text x="122" y="106" text-anchor="middle" fill="#bae6fd" font-size="9">IJV (Lat.)</text>
+            <!-- Artery Medial -->
+            <circle cx="212" cy="94" r="20" fill="rgba(251,113,133,0.32)" stroke="#fb7185" stroke-width="2"/>
+            <text x="212" y="92" text-anchor="middle" fill="#ffe4e6" font-size="12" font-weight="800">A</text>
+            <text x="212" y="106" text-anchor="middle" fill="#fecdd3" font-size="9">CCA/ICA</text>
+            <!-- Vagus Posterior -->
+            <circle cx="168" cy="122" r="12" fill="rgba(251,191,36,0.34)" stroke="#fbbf24" stroke-width="2"/>
+            <text x="168" y="126" text-anchor="middle" fill="#fef3c7" font-size="10.5" font-weight="800">N (X)</text>
+            <!-- Prevertebral Fascia Sheet -->
+            <line x1="35" y1="162" x2="305" y2="162" stroke="#f59e0b" stroke-width="3"/>
+            <text x="40" y="178" fill="#fbbf24" font-size="10" font-weight="700">PREVERTEBRAL FASCIA</text>
+            <!-- Sympathetic Trunk embedded inside Prevertebral Fascia -->
+            <circle cx="212" cy="178" r="11" fill="rgba(52,211,153,0.32)" stroke="#34d399" stroke-width="2"/>
+            <text x="212" y="182" text-anchor="middle" fill="#d1fae5" font-size="10" font-weight="800">S</text>
+            <text x="230" y="182" fill="#6ee7b7" font-size="10" font-weight="700">Sympathetic Trunk</text>
+            <text x="170" y="208" text-anchor="middle" fill="#94a3b8" font-size="10">Longus Colli &amp; Cervical Vertebra (POSTERIOR)</text>
+          </svg>
+        `
+      },
+      {
+        id: 'scalene',
+        num: '02',
+        tabLabel: 'Scalene Gap Sandwich',
+        titleEn: 'Scalene Gap — Anterior-to-Posterior Order',
+        titleZh: '斜角肌間隙三明治順序（由前到後）',
+        moduleRef: '03 & 05',
+        rows: [
+          ['Layer 1 (Most Anterior)', 'Clavicle → Subclavian Vein', '鎖骨後方緊貼鎖骨下靜脈（穿刺注意氣胸與動脈）'],
+          ['Layer 2 (Surface Landmark)', 'Phrenic Nerve (C3–C5)', '膈神經斜行貼在「前斜角肌前表面」往下進入胸腔'],
+          ['Layer 3 (Divider Muscle)', 'Anterior Scalene Muscle', '前斜角肌（C3–C6 橫突 → 第 1 肋斜角肌結節）；劃分鎖骨下動脈三段'],
+          ['Layer 4 (Interscalene Gap)', 'Subclavian Artery (2nd part) + Brachial Plexus', '鎖骨下動脈與臂神經叢根／幹夾在「前、中斜角肌之間」'],
+          ['Layer 5 (Posterior Wall)', 'Middle Scalene → Posterior Scalene', '中斜角肌（→ 第 1 肋）與後斜角肌（→ 第 2 肋）']
+        ],
+        pearl: 'Quick Mnemonic: Vein stays in FRONT of Anterior Scalene; Artery & Brachial Plexus pass BETWEEN Anterior and Middle Scalene; Phrenic nerve rides ON TOP (anterior surface) of Anterior Scalene.',
+        svg: `
+          <svg viewBox="0 0 340 230" role="img" aria-label="Scalene Gap Anterior to Posterior Layers">
+            <text x="170" y="18" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="700">ANTERIOR (TOP)  ↓  POSTERIOR (BOTTOM)</text>
+            <rect x="28" y="30" width="284" height="30" rx="7" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="170" y="49" text-anchor="middle" fill="#e0f2fe" font-size="11.5" font-weight="700">1. Subclavian Vein (behind Clavicle)</text>
+
+            <rect x="52" y="68" width="236" height="24" rx="12" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1.5"/>
+            <text x="170" y="84" text-anchor="middle" fill="#fef3c7" font-size="10.5" font-weight="700">2. Phrenic Nerve (C3–C5) on Ant. Surface</text>
+
+            <rect x="28" y="100" width="284" height="32" rx="7" fill="rgba(244,114,182,0.16)" stroke="#f472b6" stroke-width="1.6"/>
+            <text x="170" y="120" text-anchor="middle" fill="#fce7f3" font-size="11.5" font-weight="800">3. ANTERIOR SCALENE MUSCLE (→ 1st Rib)</text>
+
+            <rect x="28" y="140" width="284" height="38" rx="7" fill="rgba(251,113,133,0.22)" stroke="#fb7185" stroke-width="1.8"/>
+            <text x="170" y="157" text-anchor="middle" fill="#ffe4e6" font-size="11.5" font-weight="800">4. Subclavian Artery + Brachial Plexus</text>
+            <text x="170" y="171" text-anchor="middle" fill="#fde68a" font-size="9.5">(Interscalene Triangle / Thoracic Outlet)</text>
+
+            <rect x="28" y="186" width="284" height="32" rx="7" fill="rgba(52,211,153,0.16)" stroke="#34d399" stroke-width="1.6"/>
+            <text x="170" y="206" text-anchor="middle" fill="#d1fae5" font-size="11.5" font-weight="700">5. Middle Scalene (1st Rib) &amp; Posterior (2nd Rib)</text>
+          </svg>
+        `
+      },
+      {
+        id: 'thyroid',
+        num: '03',
+        tabLabel: 'Thyroid Vessels × Nerves',
+        titleEn: 'Thyroid Arteries × Laryngeal Nerves & Venous Drainage',
+        titleZh: '甲狀腺動靜脈與喉部神經外科高危交叉',
+        moduleRef: '05 & 06',
+        rows: [
+          ['Superior Pole Danger', 'Superior Thyroid a. (ECA) × External Laryngeal n.', '結紮上甲狀腺動脈時要貼近腺體，避免傷及外喉神經（造成環甲肌麻痺、無法拉高音）'],
+          ['Inferior Pole Danger', 'Inferior Thyroid a. (Thyrocervical) × Recurrent Laryngeal n.', '下甲狀腺動脈在氣管食道溝旁與喉返神經交叉，結紮應遠離腺體外側以保神經'],
+          ['Unpaired Variant (~10%)', 'Thyroid Ima Artery (from Brachiocephalic trunk)', '甲狀腺最下動脈沿氣管前上行，氣管切開術潛在出血源'],
+          ['Venous Drainage Split', 'Sup. & Mid. Thyroid v. → IJV | Inf. Thyroid v. → Brachiocephalic v.', '下甲狀腺靜脈回流至頭臂靜脈（常考國考題！）']
+        ],
+        pearl: 'Surgical Rule: Ligate Superior Thyroid a. CLOSE to the gland (spares External Laryngeal n.); Ligate Inferior Thyroid a. LATERALLY / FAR from the gland (spares Recurrent Laryngeal n. & Parathyroid blood supply).',
+        svg: `
+          <svg viewBox="0 0 340 225" role="img" aria-label="Thyroid Arteries and Laryngeal Nerves Crossing">
+            <!-- Trachea -->
+            <rect x="148" y="26" width="44" height="175" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+            <line x1="150" y1="60" x2="190" y2="60" stroke="#475569" stroke-width="1.5"/>
+            <line x1="150" y1="80" x2="190" y2="80" stroke="#475569" stroke-width="1.5"/>
+            <line x1="150" y1="150" x2="190" y2="150" stroke="#475569" stroke-width="1.5"/>
+            <line x1="150" y1="170" x2="190" y2="170" stroke="#475569" stroke-width="1.5"/>
+            <!-- Thyroid Butterfly -->
+            <path d="M 118 68 C 96 72, 92 142, 122 148 C 138 150, 146 132, 152 124 L 188 124 C 194 132, 202 150, 218 148 C 248 142, 244 72, 222 68 C 206 66, 198 92, 190 98 L 150 98 C 142 92, 134 66, 118 68 Z"
+                  fill="rgba(251,113,133,0.24)" stroke="#fb7185" stroke-width="1.8"/>
+            <text x="170" y="114" text-anchor="middle" fill="#ffe4e6" font-size="10" font-weight="700">Thyroid</text>
+            <!-- Superior Thyroid Artery + Ext Laryngeal Nerve -->
+            <path d="M 65 28 Q 98 44 114 70" fill="none" stroke="#f43f5e" stroke-width="3"/>
+            <path d="M 88 22 Q 112 48 144 68" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="4 2"/>
+            <circle cx="107" cy="56" r="8" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+            <text x="14" y="22" fill="#fda4af" font-size="9.5" font-weight="700">Sup. Thyroid a.</text>
+            <text x="14" y="36" fill="#fde68a" font-size="9.5" font-weight="700">× Ext. Laryngeal n.</text>
+            <!-- Inferior Thyroid Artery + RLN -->
+            <path d="M 278 165 Q 246 142 222 138" fill="none" stroke="#f43f5e" stroke-width="3"/>
+            <path d="M 226 205 Q 214 166 200 132" fill="none" stroke="#fbbf24" stroke-width="2.4"/>
+            <circle cx="222" cy="144" r="9" fill="none" stroke="#34d399" stroke-width="2"/>
+            <text x="234" y="126" fill="#6ee7b7" font-size="9.5" font-weight="700">DANGER CROSS</text>
+            <text x="236" y="182" fill="#fda4af" font-size="9.5" font-weight="700">Inf. Thyroid a.</text>
+            <text x="236" y="196" fill="#fde68a" font-size="9.5" font-weight="700">× RLN (TE groove)</text>
+            <!-- Inf Thyroid Vein -->
+            <path d="M 164 134 L 164 205" fill="none" stroke="#38bdf8" stroke-width="2.6"/>
+            <text x="14" y="198" fill="#7dd3fc" font-size="9.5" font-weight="700">Inf. Thyroid v. → Brachiocephalic v.</text>
+          </svg>
+        `
+      },
+      {
+        id: 'larynx',
+        num: '04',
+        tabLabel: 'Vocal Fold Divide',
+        titleEn: 'Larynx: Sensory, Motor, Vascular & Lymphatic Divide',
+        titleZh: '以真聲帶（Vocal Fold）為界之喉部神經／血管／淋巴分區',
+        moduleRef: '07',
+        rows: [
+          ['ABOVE Vocal Fold (聲帶以上)', 'Sensory: Internal Laryngeal n. (CN X)', '穿過甲狀舌骨膜，伴行上喉動脈；淋巴回流至「上深頸淋巴結」'],
+          ['BELOW Vocal Fold (聲帶以下)', 'Sensory: Recurrent Laryngeal n. (CN X)', '伴行下喉動脈；淋巴回流至氣管前／氣管旁 →「下深頸淋巴結」'],
+          ['Motor Exception (唯一例外)', 'Cricothyroid Muscle → External Laryngeal n.', '環甲肌（拉緊聲帶、升音高）由上喉神經「外支」支配'],
+          ['All Other Intrinsic Muscles', 'Recurrent (Inferior) Laryngeal Nerve', '含唯一打開聲門的「後環杓肌 (Posterior cricoarytenoid)」']
+        ],
+        pearl: 'Airway Emergency Logic: Bilateral RLN injury paralyzes both Posterior Cricoarytenoid muscles (sole abductors), causing vocal folds to remain paramedian and obstructing breathing.',
+        svg: `
+          <svg viewBox="0 0 340 225" role="img" aria-label="Larynx Vocal Fold Boundary Divide">
+            <!-- Supraglottic Box -->
+            <rect x="20" y="18" width="300" height="76" rx="10" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="34" y="39" fill="#38bdf8" font-size="11.5" font-weight="800">ABOVE VOCAL FOLD (Supraglottic)</text>
+            <text x="34" y="58" fill="#e2e8f0" font-size="10.2">• Sensory: Internal Laryngeal n. (pierces thyrohyoid mem.)</text>
+            <text x="34" y="74" fill="#cbd5e1" font-size="10.2">• Artery: Sup. Laryngeal a.  |  Lymph: Sup. Deep Cervical</text>
+
+            <!-- Vocal Fold Divider -->
+            <line x1="14" y1="112" x2="326" y2="112" stroke="#fbbf24" stroke-width="3" stroke-dasharray="7 4"/>
+            <rect x="102" y="100" width="136" height="24" rx="12" fill="#0b1120" stroke="#fbbf24" stroke-width="1.8"/>
+            <text x="170" y="116" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="800">VOCAL FOLD (聲帶界線)</text>
+
+            <!-- Infraglottic Box -->
+            <rect x="20" y="132" width="300" height="78" rx="10" fill="rgba(52,211,153,0.12)" stroke="#34d399" stroke-width="1.6"/>
+            <text x="34" y="153" fill="#34d399" font-size="11.5" font-weight="800">BELOW VOCAL FOLD (Infraglottic)</text>
+            <text x="34" y="172" fill="#e2e8f0" font-size="10.2">• Sensory: Recurrent Laryngeal n. (RLN)</text>
+            <text x="34" y="188" fill="#cbd5e1" font-size="10.2">• Artery: Inf. Laryngeal a.  |  Lymph: Inf. Deep Cervical</text>
+            <text x="34" y="203" fill="#fda4af" font-size="9.6" font-weight="700">★ Motor: RLN (all intrinsic) EXCEPT Cricothyroid (Ext. Laryngeal n.)</text>
+          </svg>
+        `
+      },
+      {
+        id: 'pharynx',
+        num: '05',
+        tabLabel: '4 Constrictor Gaps',
+        titleEn: 'Four Pharyngeal Interconstrictor Gaps',
+        titleZh: '咽縮肌四大間隙穿行結構（由上而下）',
+        moduleRef: '08',
+        rows: [
+          ['Gap 1: Skull Base ↔ Sup. Constrictor', 'Auditory tube, Levator veli palatini m., Ascending palatine a.', '注意：Tensor veli palatini（CN V3）位於外側，不跨進上咽縮肌上方間隙'],
+          ['Gap 2: Sup. ↔ Mid. Constrictor', 'Stylopharyngeus m., Glossopharyngeal n. (CN IX), Stylohyoid lig.', '莖突咽肌為唯一由 CN IX 支配的咽肌'],
+          ['Gap 3: Mid. ↔ Inf. Constrictor', 'Internal laryngeal n., Superior laryngeal a. & v.', '穿過甲狀舌骨膜（Thyrohyoid membrane）進入喉部'],
+          ['Gap 4: Inf. Constrictor ↔ Esophagus', 'Recurrent laryngeal n., Inferior laryngeal a.', '從下咽縮肌下緣深處鑽入喉部支配內在肌']
+        ],
+        pearl: 'Pharyngeal Nerve Cheat Code: Motor = all CN X EXCEPT Stylopharyngeus (CN IX) & Tensor veli palatini (CN V3). Sensory = Nasopharynx (CN V2), Oropharynx (CN IX), Laryngopharynx (CN X).',
+        svg: `
+          <svg viewBox="0 0 340 232" role="img" aria-label="Four Pharyngeal Constrictor Gaps Stack">
+            <!-- Skull Base -->
+            <rect x="26" y="8" width="288" height="16" rx="4" fill="#334155"/>
+            <text x="170" y="19" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-weight="700">SKULL BASE</text>
+            <!-- Gap 1 -->
+            <text x="170" y="39" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">Gap 1 → Auditory tube • Levator veli palatini • Asc. palatine a.</text>
+            <!-- Sup Constrictor -->
+            <rect x="44" y="47" width="252" height="22" rx="6" fill="rgba(251,113,133,0.22)" stroke="#fb7185"/>
+            <text x="170" y="62" text-anchor="middle" fill="#ffe4e6" font-size="10.5" font-weight="700">Superior Pharyngeal Constrictor</text>
+            <!-- Gap 2 -->
+            <text x="170" y="85" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">Gap 2 → Stylopharyngeus • CN IX • Stylohyoid lig.</text>
+            <!-- Mid Constrictor -->
+            <rect x="38" y="93" width="264" height="22" rx="6" fill="rgba(251,113,133,0.22)" stroke="#fb7185"/>
+            <text x="170" y="108" text-anchor="middle" fill="#ffe4e6" font-size="10.5" font-weight="700">Middle Pharyngeal Constrictor</text>
+            <!-- Gap 3 -->
+            <text x="170" y="131" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">Gap 3 → Internal Laryngeal n. • Sup. Laryngeal a. (Thyrohyoid m.)</text>
+            <!-- Inf Constrictor -->
+            <rect x="32" y="139" width="276" height="22" rx="6" fill="rgba(251,113,133,0.22)" stroke="#fb7185"/>
+            <text x="170" y="154" text-anchor="middle" fill="#ffe4e6" font-size="10.5" font-weight="700">Inferior Pharyngeal Constrictor</text>
+            <!-- Gap 4 -->
+            <text x="170" y="177" text-anchor="middle" fill="#a78bfa" font-size="10" font-weight="700">Gap 4 → Recurrent Laryngeal n. • Inf. Laryngeal a.</text>
+            <!-- Esophagus -->
+            <rect x="96" y="186" width="148" height="24" rx="6" fill="#1e293b" stroke="#64748b"/>
+            <text x="170" y="202" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700">ESOPHAGUS (begins at C6)</text>
+          </svg>
+        `
+      }
+    ];
+
+    /* ========================================================================
+       State & Safe LocalStorage Helpers
+       ======================================================================== */
+    const STORAGE_KEY = 'neck_atlas_completed_v1';
+    let completedSet = new Set();
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let activeVertebralCode = 'C6';
+    let activeZoneId = '2';
+    let activeCheckpointId = 'carotid';
+    let resetConfirmArmed = false;
+    let toastTimer = null;
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            completedSet = new Set(parsed);
+          }
+        }
+      } catch (err) {
+        // Fallback silently in sandboxed environments where localStorage is restricted
+        completedSet = new Set();
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedSet]));
+      } catch (err) {
+        // Ignore storage write errors in restricted iframes
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      toastMsg.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    /* ========================================================================
+       Render Functions
+       ======================================================================== */
+    function updateProgressUI() {
+      const done = completedSet.size;
+      const total = MODULES.length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('progress-count').textContent = `${done} / ${total}`;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+      document.getElementById('progress-pct-text').textContent = `${pct}% Modules Completed (${done} of ${total})`;
+      document.getElementById('progress-bar-aria').setAttribute('aria-valuenow', String(done));
+    }
+
+    function renderModules() {
+      const grid = document.getElementById('module-grid');
+      const q = currentSearch.trim().toLowerCase();
+
+      const filtered = MODULES.filter((m) => {
+        if (currentFilter !== 'all' && m.lecture !== currentFilter) return false;
+        if (!q) return true;
+        const haystack = [
+          m.id, m.file, m.titleEn, m.titleZh, m.pages,
+          ...m.tags, ...m.checklist, ...m.presets
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state">No modules match "<strong>${escapeHtml(currentSearch)}</strong>". Try clearing the filter or searching another anatomical term.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((m) => {
+        const isDone = completedSet.has(m.id);
+        return `
+          <article class="module-card ${isDone ? 'completed' : ''}" id="mod-card-${m.id}" data-mod-id="${m.id}">
+            <div class="card-top-row">
+              <div class="badge-group">
+                <span class="file-badge">${m.file}</span>
+                <span class="lecture-badge ${m.lecture}">${m.lectureLabel}</span>
+              </div>
+              <label class="done-toggle">
+                <input type="checkbox" class="mod-checkbox" data-mod-id="${m.id}" ${isDone ? 'checked' : ''} />
+                <span>${isDone ? 'Completed' : 'Mark Done'}</span>
+              </label>
+            </div>
+
+            <div>
+              <h3 class="card-title">${m.id}. ${m.titleEn}</h3>
+              <p class="card-zh">
+                <span>${m.titleZh}</span>
+                <span class="page-ref">${m.pages}</span>
+              </p>
+            </div>
+
+            <div class="tag-row">
+              ${m.tags.map((t) => `<span class="feature-tag">${t}</span>`).join('')}
+            </div>
+
+            <div class="card-details" id="details-${m.id}">
+              <p class="details-subhead">3D Structural Checklist / 模型收錄重點</p>
+              <ul class="details-list">
+                ${m.checklist.map((item) => `<li>${item}</li>`).join('')}
+              </ul>
+              <p class="details-subhead">Focus Presets / 預設聚焦視角</p>
+              <div class="preset-row">
+                ${m.presets.map((p) => `<span class="preset-chip">${p}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <button type="button" class="btn-details" data-toggle-details="${m.id}" aria-expanded="false">
+                Expand Details / 詳細內容 ▾
+              </button>
+              <a class="btn-open" href="./${m.file}" target="_blank" rel="noopener">
+                Open Module →
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderSpineLadder() {
+      const ladder = document.getElementById('spine-ladder');
+      ladder.innerHTML = VERTEBRAL_LEVELS.map((lvl) => `
+        <button type="button"
+          class="level-btn ${lvl.isMaster ? 'master-level' : ''} ${lvl.code === activeVertebralCode ? 'active' : ''}"
+          data-level="${lvl.code}">
+          <span class="lvl-code">${lvl.code}${lvl.isMaster ? ' ★' : ''}</span>
+          <span class="lvl-hint">${lvl.hint}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderSpineDetail() {
+      const lvl = VERTEBRAL_LEVELS.find((l) => l.code === activeVertebralCode) || VERTEBRAL_LEVELS[5];
+      const container = document.getElementById('spine-detail');
+      container.innerHTML = `
+        <div class="spine-detail-header">
+          <div class="spine-detail-badge">
+            <span class="spine-big-code ${lvl.isMaster ? 'master' : ''}">${lvl.code}</span>
+            <div class="spine-detail-title">
+              <h3>${lvl.nameEn}</h3>
+              <p>${lvl.nameZh}</p>
+            </div>
+          </div>
+          ${lvl.isMaster ? '<span class="preset-chip">★ Master Cross-Section Landmark</span>' : ''}
+        </div>
+
+        <div class="anchor-grid">
+          <div class="anchor-box">
+            <h4 class="anchor-box-title skeletal">Skeletal &amp; Surface Landmarks • 骨骼與體表</h4>
+            <ul>${lvl.skeletal.map((s) => `<li>${s}</li>`).join('')}</ul>
+          </div>
+          <div class="anchor-box">
+            <h4 class="anchor-box-title visceral">Visceral Structures • 臟器與管腔</h4>
+            <ul>${lvl.visceral.map((s) => `<li>${s}</li>`).join('')}</ul>
+          </div>
+          <div class="anchor-box">
+            <h4 class="anchor-box-title neurovasc">Vascular &amp; Neural Events • 血管與神經事件</h4>
+            <ul>${lvl.neurovasc.map((s) => `<li>${s}</li>`).join('')}</ul>
+          </div>
+          <div class="anchor-box">
+            <h4 class="anchor-box-title modules">Linked 3D Modules • 對應模組編號</h4>
+            <div class="module-jump-wrap">
+              ${lvl.modules.map((mid) => {
+                const mod = MODULES.find((m) => m.id === mid);
+                return `<button type="button" class="module-jump-btn" data-jump-mod="${mid}" title="${mod ? mod.titleEn : ''}">Module ${mid} ↗</button>`;
+              }).join('')}
+            </div>
+            <p style="margin: 10px 0 0; font-size: 0.77rem; color: var(--text-muted);">
+              Click any badge above to jump directly to its card in Section 01.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFullVertebralTable() {
+      const tbody = document.getElementById('full-table-body');
+      tbody.innerHTML = VERTEBRAL_LEVELS.map((lvl) => `
+        <tr class="${lvl.isMaster ? 'master-row' : ''}">
+          <td>
+            <strong style="font-family: var(--font-mono); color: ${lvl.isMaster ? 'var(--amber)' : 'var(--cyan)'};">${lvl.code}${lvl.isMaster ? ' ★' : ''}</strong><br/>
+            <span style="font-size:0.74rem; color:var(--text-muted);">${lvl.hint}</span>
+          </td>
+          <td>${lvl.skeletal.join('<br/>')}</td>
+          <td>${lvl.visceral.join('<br/>')}</td>
+          <td>${lvl.neurovasc.join('<br/>')}</td>
+          <td style="font-family:var(--font-mono); color:var(--cyan);">${lvl.modules.join(', ')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderTraumaZone() {
+      const z = TRAUMA_ZONES[activeZoneId];
+      // Sync SVG bands & quick buttons
+      ['1', '2', '3'].forEach((id) => {
+        const band = document.getElementById(`svg-zone-${id}`);
+        if (band) band.classList.toggle('active', id === activeZoneId);
+      });
+      document.querySelectorAll('.zone-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.zone === activeZoneId);
+      });
+
+      const panel = document.getElementById('trauma-detail');
+      panel.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div>
+            <span style="display:inline-block; font-family:var(--font-mono); font-size:0.78rem; font-weight:800; padding:4px 10px; border-radius:999px; background:${z.softVar}; color:${z.colorVar}; border:1px solid ${z.borderVar}; margin-bottom:6px;">
+              ${z.badge}
+            </span>
+            <h3 style="margin:0; font-size:1.12rem;">${z.titleEn}</h3>
+            <p style="margin:3px 0 0; font-size:0.86rem; color:var(--text-muted);">${z.titleZh}</p>
+          </div>
+        </div>
+
+        <div class="zone-meta-row">
+          <div class="zone-metric">
+            <div class="label">Anatomical Boundaries / 解剖邊界</div>
+            <div class="val">${z.boundariesEn}</div>
+            <div style="font-size:0.77rem; color:var(--text-muted); margin-top:2px;">${z.boundariesZh}</div>
+          </div>
+          <div class="zone-metric">
+            <div class="label">Incidence &amp; Mortality / 臨床特徵</div>
+            <div class="val" style="color:${z.colorVar};">${z.profile}</div>
+            <div style="font-size:0.77rem; color:var(--text-secondary); margin-top:2px;">Access: ${z.exposure}</div>
+          </div>
+        </div>
+
+        <p style="margin:0; font-size:0.86rem; color:var(--text-secondary); background:var(--bg-elevated); padding:12px 14px; border-radius:var(--radius-md); border:1px solid var(--border-subtle);">
+          ${z.clinicalNote}
+        </p>
+
+        <div class="risk-chips-group">
+          <div class="risk-cat-row">
+            <span class="risk-cat-label">Arteries</span>
+            ${z.structures.arteries.map((s) => `<span class="risk-chip artery">${s}</span>`).join('')}
+          </div>
+          <div class="risk-cat-row">
+            <span class="risk-cat-label">Veins</span>
+            ${z.structures.veins.map((s) => `<span class="risk-chip vein">${s}</span>`).join('')}
+          </div>
+          <div class="risk-cat-row">
+            <span class="risk-cat-label">Nerves</span>
+            ${z.structures.nerves.map((s) => `<span class="risk-chip nerve">${s}</span>`).join('')}
+          </div>
+          <div class="risk-cat-row">
+            <span class="risk-cat-label">Viscera</span>
+            ${z.structures.viscera.map((s) => `<span class="risk-chip viscera">${s}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCheckpointTabs() {
+      const wrap = document.getElementById('cp-tabs');
+      wrap.innerHTML = CHECKPOINTS.map((cp) => `
+        <button type="button" role="tab"
+          class="cp-tab-btn ${cp.id === activeCheckpointId ? 'active' : ''}"
+          aria-selected="${cp.id === activeCheckpointId}"
+          data-cp="${cp.id}">
+          <span class="num">${cp.num}</span>
+          <span>${cp.tabLabel}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderCheckpointCard() {
+      const cp = CHECKPOINTS.find((c) => c.id === activeCheckpointId) || CHECKPOINTS[0];
+      const card = document.getElementById('cp-card');
+      card.innerHTML = `
+        <div class="cp-schematic">
+          ${cp.svg}
+          <div style="margin-top:10px; font-size:0.75rem; color:var(--text-muted); text-align:center;">
+            Corresponds to 3D Module(s): <strong style="color:var(--cyan); font-family:var(--font-mono);">${cp.moduleRef}</strong>
+          </div>
+        </div>
+        <div class="cp-content">
+          <h3>${cp.num}. ${cp.titleEn}</h3>
+          <p class="cp-zh">${cp.titleZh}</p>
+          <table class="cp-table">
+            <thead>
+              <tr>
+                <th>Spatial Position / 位置</th>
+                <th>Key Structure / 關鍵構造</th>
+                <th>Clinical &amp; Exam Note / 重點</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${cp.rows.map((r) => `
+                <tr>
+                  <td><strong style="color:var(--text-primary);">${r[0]}</strong></td>
+                  <td style="color:var(--cyan); font-weight:600;">${r[1]}</td>
+                  <td style="color:var(--text-secondary);">${r[2]}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div class="exam-pearl">
+            <strong>Exam Pearl:</strong> ${cp.pearl}
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    /* ========================================================================
+       Event Binding & Interactions
+       ======================================================================== */
+    function bindEvents() {
+      // Filter pills
+      document.querySelectorAll('.pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter;
+          document.querySelectorAll('.pill-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderModules();
+        });
+      });
+
+      // Live search
+      const searchInput = document.getElementById('module-search');
+      const clearBtn = document.getElementById('search-clear');
+      searchInput.addEventListener('input', (e) => {
+        currentSearch = e.target.value;
+        clearBtn.classList.toggle('visible', currentSearch.length > 0);
+        renderModules();
+      });
+      clearBtn.addEventListener('click', () => {
+        currentSearch = '';
+        searchInput.value = '';
+        clearBtn.classList.remove('visible');
+        renderModules();
+        searchInput.focus();
+      });
+
+      // Module Grid delegation (Checkboxes & Expand Details)
+      document.getElementById('module-grid').addEventListener('change', (e) => {
+        if (e.target.classList.contains('mod-checkbox')) {
+          const id = e.target.dataset.modId;
+          if (e.target.checked) {
+            completedSet.add(id);
+            showToast(`Module ${id} marked completed`);
+          } else {
+            completedSet.delete(id);
+          }
+          saveProgress();
+          updateProgressUI();
+          const card = document.getElementById(`mod-card-${id}`);
+          if (card) {
+            card.classList.toggle('completed', e.target.checked);
+            const lblSpan = card.querySelector('.done-toggle span');
+            if (lblSpan) lblSpan.textContent = e.target.checked ? 'Completed' : 'Mark Done';
+          }
+        }
+      });
+
+      document.getElementById('module-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-toggle-details]');
+        if (!btn) return;
+        const id = btn.dataset.toggleDetails;
+        const box = document.getElementById(`details-${id}`);
+        if (!box) return;
+        const isOpen = box.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(isOpen));
+        btn.textContent = isOpen ? 'Hide Details / 收合內容 ▴' : 'Expand Details / 詳細內容 ▾';
+      });
+
+      // Inline two-click progress reset (no confirm() dialog)
+      const resetBtn = document.getElementById('reset-progress-btn');
+      resetBtn.addEventListener('click', () => {
+        if (!resetConfirmArmed) {
+          resetConfirmArmed = true;
+          resetBtn.textContent = 'Click again to confirm / 再次點擊確認';
+          resetBtn.style.borderColor = 'var(--rose)';
+          resetBtn.style.color = 'var(--rose)';
+          setTimeout(() => {
+            resetConfirmArmed = false;
+            resetBtn.textContent = 'Reset / 重設進度';
+            resetBtn.style.borderColor = '';
+            resetBtn.style.color = '';
+          }, 3200);
+          return;
+        }
+        resetConfirmArmed = false;
+        completedSet.clear();
+        saveProgress();
+        updateProgressUI();
+        renderModules();
+        resetBtn.textContent = 'Reset / 重設進度';
+        resetBtn.style.borderColor = '';
+        resetBtn.style.color = '';
+        showToast('Progress cleared / 進度已重設');
+      });
+
+      // Spine Ladder clicks
+      document.getElementById('spine-ladder').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-level]');
+        if (!btn) return;
+        activeVertebralCode = btn.dataset.level;
+        renderSpineLadder();
+        renderSpineDetail();
+      });
+
+      // Jump from Spine Detail to Module Card
+      document.getElementById('spine-detail').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-jump-mod]');
+        if (!btn) return;
+        const mid = btn.dataset.jumpMod;
+        // Reset filters so target card is guaranteed visible
+        currentFilter = 'all';
+        currentSearch = '';
+        searchInput.value = '';
+        clearBtn.classList.remove('visible');
+        document.querySelectorAll('.pill-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'all'));
+        renderModules();
+
+        const targetCard = document.getElementById(`mod-card-${mid}`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetCard.classList.add('flash-highlight');
+          setTimeout(() => targetCard.classList.remove('flash-highlight'), 1800);
+        }
+      });
+
+      // Toggle Full C1–T5 Comparison Table
+      const fullTblBtn = document.getElementById('toggle-full-table-btn');
+      const fullTblWrap = document.getElementById('full-table-wrap');
+      fullTblBtn.addEventListener('click', () => {
+        const isOpen = fullTblWrap.classList.toggle('open');
+        fullTblBtn.textContent = isOpen
+          ? 'Hide Full Comparison Table / 隱藏完整高度總表'
+          : 'Show Full C1–T5 Comparison Table / 顯示完整高度總表';
+      });
+
+      // Trauma Zone SVG + Quick Buttons
+      document.querySelectorAll('.zone-band, .zone-pill').forEach((el) => {
+        el.addEventListener('click', () => {
+          activeZoneId = el.dataset.zone;
+          renderTraumaZone();
+        });
+      });
+
+      // Checkpoint Tabs
+      document.getElementById('cp-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cp]');
+        if (!btn) return;
+        activeCheckpointId = btn.dataset.cp;
+        renderCheckpointTabs();
+        renderCheckpointCard();
+      });
+
+      // Active Nav Tab tracking on scroll
+      const navTabs = document.querySelectorAll('.nav-tab');
+      const sections = ['sec-modules', 'sec-vertebral', 'sec-trauma', 'sec-checkpoints']
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+
+      window.addEventListener('scroll', () => {
+        const scrollY = window.scrollY + 150;
+        let currentId = sections[0].id;
+        for (const sec of sections) {
+          if (sec.offsetTop <= scrollY) currentId = sec.id;
+        }
+        navTabs.forEach((t) => t.classList.toggle('active', t.dataset.sec === currentId));
+      }, { passive: true });
+
+      // Standalone Clean HTML Download
+      document.getElementById('download-html-btn').addEventListener('click', () => {
+        try {
+          const content = CLEAN_SOURCE_HTML || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+          const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '00_neck_atlas_guide.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Downloaded 00_neck_atlas_guide.html');
+        } catch (err) {
+          showToast('Download failed in this browser context');
+        }
+      });
+    }
+
+    /* ========================================================================
+       App Bootstrap
+       ======================================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Snapshot pristine standalone source before dynamic content is injected
+      CLEAN_SOURCE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+      loadProgress();
+      updateProgressUI();
+      renderModules();
+      renderSpineLadder();
+      renderSpineDetail();
+      renderFullVertebralTable();
+      renderTraumaZone();
+      renderCheckpointTabs();
+      renderCheckpointCard();
+      bindEvents();
+    });
+  </script>
+
+<script>
+(function(){
+  if (window.parent && window.parent !== window) {
+    document.addEventListener('click', function(e) {
+      var el = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!el) return;
+      var href = el.getAttribute('href') || '';
+      var m = href.match(/([^\/#?]+\.html)(?:[#?].*)?$/i);
+      if (m && m[1].toLowerCase() !== 'index.html') {
+        e.preventDefault();
+        window.parent.postMessage({ type: 'UNIFIED_ATLAS_OPEN', region: 'neck', file: m[1] }, '*');
+      }
+    }, true);
+  }
+})();
+</script>
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+</body>
+</html>

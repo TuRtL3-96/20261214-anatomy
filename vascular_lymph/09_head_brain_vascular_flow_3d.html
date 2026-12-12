@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>09_head_brain_vascular_flow_3d — Head &amp; Brain Vascular Flow 3D Atlas</title>
+  <!-- Standard Three.js r128 & OrbitControls (NO importmap) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #0b0f17;
+      --bg-card: #111827;
+      --bg-card-2: #0d1422;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --sky: #38bdf8;
+      --gold: #facc15;
+      --rose: #f43f5e;
+      --emerald: #10b981;
+      --violet: #c084fc;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* TOP 52%: 100% UNOBSTRUCTED 3D VIEWPORT (ZERO OVERLAYS) */
+    #viewport-wrap {
+      flex: 0 0 52%;
+      width: 100%;
+      position: relative;
+      background: #05070b;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      touch-action: none;
+    }
+    #viewport-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* BOTTOM 48%: INDEPENDENTLY SCROLLABLE CONTROL & STUDY PANEL */
+    #panel-wrap {
+      flex: 1 1 48%;
+      width: 100%;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      padding: 12px 14px 36px;
+      -webkit-overflow-scrolling: touch;
+    }
+    #panel-wrap::-webkit-scrollbar { width: 7px; }
+    #panel-wrap::-webkit-scrollbar-track { background: #070a10; }
+    #panel-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    .panel-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #error-banner {
+      display: none;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid #f43f5e;
+      color: #fecdd3;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    /* TOP HEADER BAR */
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .code-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sky);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .active-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #fef08a;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 3px 10px;
+      border-radius: 999px;
+      max-width: 460px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-download {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    .btn-download:hover { filter: brightness(1.12); transform: translateY(-1px); }
+
+    /* CONTROL ROWS */
+    .ctrl-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .row-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      min-width: 116px;
+    }
+
+    .pill-btn {
+      background: #161f31;
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      border-radius: 8px;
+      padding: 5.5px 9.5px;
+      font-size: 11.4px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pill-btn:hover { background: #1e2a42; color: #fff; border-color: #475569; }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--sky);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.18);
+    }
+    .pill-btn.solo-on {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: var(--rose);
+      color: #ffe4e6;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.28);
+    }
+    .pill-btn.toggle-on {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+    .pill-btn.xray-on {
+      background: rgba(192, 132, 252, 0.22);
+      border-color: var(--violet);
+      color: #f3e8ff;
+    }
+    .pill-btn.tree-active {
+      background: rgba(250, 204, 21, 0.18);
+      border-color: var(--gold);
+      color: #fef08a;
+    }
+    .pill-btn.sim-gold {
+      background: rgba(250, 204, 21, 0.18);
+      border-color: var(--gold);
+      color: #fef08a;
+    }
+    .pill-btn.sim-rose {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--rose);
+      color: #fecdd3;
+    }
+    .pill-btn.sim-cyan {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--sky);
+      color: #e0f2fe;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 20px;
+      background: var(--border-strong);
+      margin: 0 3px;
+    }
+
+    .slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0a101d;
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 11.2px;
+      color: var(--text-sub);
+    }
+    .slider-wrap input[type="range"] { width: 84px; accent-color: var(--sky); cursor: pointer; }
+
+    .axes-legend {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: var(--text-sub);
+      background: #080d17;
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 7px;
+      margin-left: auto;
+    }
+
+    /* WALKTHROUGH BAR */
+    #walkthrough-bar {
+      display: none;
+      background: linear-gradient(90deg, rgba(250, 204, 21, 0.12), rgba(56, 189, 248, 0.10));
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 10px;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wt-info {
+      font-size: 12.2px;
+      font-weight: 700;
+      color: #fef08a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .wt-step-badge {
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px solid var(--gold);
+      color: #fef9c3;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .wt-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* SIM BANNER */
+    #sim-banner {
+      display: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    #sim-banner.gold { background: rgba(250, 204, 21, 0.11); border: 1px solid rgba(250, 204, 21, 0.45); color: #fef9c3; }
+    #sim-banner.rose { background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.48); color: #ffe4e6; }
+    #sim-banner.cyan { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.45); color: #e0f2fe; }
+
+    /* DETAIL CARD */
+    .detail-card {
+      background: linear-gradient(180deg, #111827 0%, #0d1320 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .detail-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .detail-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .abbr-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+    .detail-en { font-size: 14.2px; font-weight: 700; color: #fff; }
+    .detail-zh { font-size: 12.2px; color: var(--text-sub); }
+    .side-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+    .detail-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 7px;
+    }
+    .detail-cell {
+      background: #080d17;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11.6px;
+      line-height: 1.48;
+    }
+    .detail-cell-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .detail-clinical {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11.8px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    /* SEARCHABLE GROUPED SEGMENT SELECTOR */
+    .browser-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .search-bar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .search-input {
+      flex: 1 1 260px;
+      background: #080d17;
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--sky); }
+
+    .groups-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .group-card {
+      background: #0b111e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .group-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 11px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .group-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .group-count {
+      font-size: 10.5px;
+      color: var(--text-sub);
+      background: #1e293b;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .group-btns { display: flex; align-items: center; gap: 5px; }
+    .mini-btn {
+      background: #172033;
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      border-radius: 6px;
+      padding: 2.5px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { color: #fff; border-color: var(--sky); }
+
+    .chips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 6px;
+      padding: 8px;
+    }
+    .group-card.collapsed .chips-grid { display: none; }
+
+    .struct-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #0d1422;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 6px 5px 8px;
+      transition: all 0.13s ease;
+    }
+    .struct-chip:hover { background: #152036; border-color: var(--border-strong); }
+    .struct-chip.selected { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); }
+    .struct-chip.traced { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.55); }
+    .struct-chip.hidden-item { opacity: 0.4; }
+
+    .chip-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .chip-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .chip-line1 {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .chip-abbr {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.4px;
+      font-weight: 800;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      padding: 0.5px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .chip-en {
+      font-size: 11.2px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chip-zh {
+      font-size: 10.2px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-right {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .side-mini {
+      background: #141d2f;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      width: 20px;
+      height: 22px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .side-mini:hover { border-color: var(--gold); color: #fef08a; }
+    .side-mini.active-side { background: rgba(250, 204, 21, 0.22); border-color: var(--gold); color: #fef08a; }
+    .eye-btn {
+      background: #141d2f;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+    }
+    .eye-btn:hover { border-color: var(--sky); color: #fff; }
+    .eye-btn.off { background: #080c14; color: #475569; }
+
+    /* COLLAPSIBLE REFERENCE ACCORDIONS */
+    details.ref-acc {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+    details.ref-acc summary {
+      padding: 10px 13px;
+      font-size: 12.2px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+    }
+    details.ref-acc summary::-webkit-details-marker { display: none; }
+
+    .glossary-scroll {
+      max-height: 300px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+    }
+    table.glossary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    table.glossary-table th {
+      position: sticky;
+      top: 0;
+      background: #0d1422;
+      color: var(--text-sub);
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      z-index: 1;
+    }
+    table.glossary-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-main);
+    }
+    table.glossary-table tbody tr { cursor: pointer; }
+    table.glossary-table tbody tr:hover { background: rgba(56, 189, 248, 0.12); }
+
+    .mnem-grid {
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .mnem-card {
+      background: #080d17;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.4px;
+      line-height: 1.5;
+    }
+    .mnem-card h4 { font-size: 11.8px; color: var(--sky); margin-bottom: 4px; }
+    .mnem-card .tip { color: var(--gold); font-weight: 600; display: block; margin-top: 3px; }
+
+    @media (max-width: 720px) {
+      .row-label { min-width: 100%; margin-bottom: 2px; }
+      .axes-legend { margin-left: 0; width: 100%; }
+      .chips-grid { grid-template-columns: 1fr; }
+    }
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+</head>
+<body>
+  <!-- TOP 52%: 100% UNOBSTRUCTED 3D VIEWPORT -->
+  <div id="viewport-wrap"></div>
+
+  <!-- BOTTOM 48%: INDEPENDENTLY SCROLLABLE MEDICAL UI PANEL -->
+  <div id="panel-wrap">
+    <div class="panel-inner">
+      <div id="error-banner"></div>
+
+      <!-- HEADER BAR -->
+      <div class="header-bar">
+        <div class="header-left">
+          <span class="code-badge">09_head_brain_vascular_flow_3d.html</span>
+          <span class="active-pill" id="active-summary-pill">All 85 Segments Active — Click any vessel to isolate</span>
+        </div>
+        <button class="btn-download" id="btn-download" type="button">⬇ Download 09_head_brain_vascular_flow_3d.html</button>
+      </div>
+
+      <!-- CONTROLS PANEL (ROWS 1–5) -->
+      <div class="ctrl-box">
+        <!-- Row 1: Camera Presets -->
+        <div class="ctrl-row" id="cam-row">
+          <span class="row-label">Camera 視角</span>
+          <button class="pill-btn active" data-cam="overview" type="button">3/4 Overview 全景</button>
+          <button class="pill-btn" data-cam="superior" type="button">Superior (Circle of Willis)</button>
+          <button class="pill-btn" data-cam="right_lat" type="button">Right Lateral 右側</button>
+          <button class="pill-btn" data-cam="anterior" type="button">Anterior (Face &amp; Nose)</button>
+          <button class="pill-btn" data-cam="sagittal" type="button">Sagittal Midline (Septum &amp; Deep)</button>
+          <button class="pill-btn" data-cam="posterior" type="button">Posterior (Sinuses &amp; VA/BA)</button>
+          <button class="pill-btn" data-cam="inferior" type="button">Inferior Skull Base 顱底</button>
+        </div>
+
+        <!-- Row 2: Quick Starter Presets (sets eyes only — never locks out custom mixing!) -->
+        <div class="ctrl-row" id="preset-layer-row">
+          <span class="row-label">Presets 快速起手</span>
+          <button class="pill-btn active" data-layer="full" type="button">👁 全部顯示 (85)</button>
+          <button class="pill-btn" data-layer="none" type="button">🧹 空白畫布（全隱自選）</button>
+          <button class="pill-btn" data-layer="cortical_av" type="button">🧠 皮質動靜脈回流</button>
+          <button class="pill-btn" data-layer="deep_av" type="button">🟣 深腦動靜脈回流</button>
+          <button class="pill-btn" data-layer="cav_av" type="button">👁 海綿竇＆眼眶動靜脈</button>
+          <button class="pill-btn" data-layer="facenose" type="button">👃 顏面＆鼻腔動靜脈</button>
+          <button class="pill-btn" data-layer="arterial" type="button">🔴 僅動脈</button>
+          <button class="pill-btn" data-layer="venous" type="button">🔵 僅靜脈</button>
+          <span class="divider-v"></span>
+          <button class="pill-btn active" data-side="both" type="button">雙側</button>
+          <button class="pill-btn" data-side="right" type="button">僅右側</button>
+          <button class="pill-btn" data-side="left" type="button">僅左側</button>
+        </div>
+
+        <!-- Row 2A: Free Multi-Select 7 Systems (Mix & Match Arteries + Veins!) -->
+        <div class="ctrl-row" id="custom-groups-row">
+          <span class="row-label">Mix 自由複選</span>
+          <button class="pill-btn toggle-on" data-grp-toggle="g1" type="button"><span class="chip-dot" style="background:#ef4444;"></span>G1 頸/內頸 ICA <span class="grp-cnt"></span></button>
+          <button class="pill-btn toggle-on" data-grp-toggle="g2" type="button"><span class="chip-dot" style="background:#f97316;"></span>G2 ACA/MCA <span class="grp-cnt"></span></button>
+          <button class="pill-btn toggle-on" data-grp-toggle="g3" type="button"><span class="chip-dot" style="background:#fb923c;"></span>G3 後循環 VA/BA/PCA <span class="grp-cnt"></span></button>
+          <button class="pill-btn toggle-on" data-grp-toggle="g4" type="button"><span class="chip-dot" style="background:#f59e0b;"></span>G4 外頸＆面鼻動脈 <span class="grp-cnt"></span></button>
+          <button class="pill-btn toggle-on" data-grp-toggle="g5" type="button"><span class="chip-dot" style="background:#38bdf8;"></span>G5 淺靜脈＆靜脈竇 <span class="grp-cnt"></span></button>
+          <button class="pill-btn toggle-on" data-grp-toggle="g6" type="button"><span class="chip-dot" style="background:#c084fc;"></span>G6 深層靜脈 <span class="grp-cnt"></span></button>
+          <button class="pill-btn toggle-on" data-grp-toggle="g7" type="button"><span class="chip-dot" style="background:#2dd4bf;"></span>G7 海綿竇＆頸靜脈 <span class="grp-cnt"></span></button>
+        </div>
+
+        <!-- Row 2B: Selection Mode Upgrades -->
+        <div class="ctrl-row">
+          <span class="row-label">Selection 選取模式</span>
+          <button class="pill-btn" id="btn-solo" type="button">🎯 Solo Selected (獨顯此段・其餘全隱藏): OFF</button>
+          <button class="pill-btn" id="btn-trace" type="button">🔗 Trace Up/Down (追蹤上下游): OFF</button>
+          <button class="pill-btn toggle-on" id="btn-scope" type="button">👁 Click Scope: Single Side (僅選單側)</button>
+          <button class="pill-btn" id="btn-clear-all" type="button">↺ Clear / Show All (清除選取・全部顯示)</button>
+        </div>
+
+        <!-- Row 3: Display & Flow Controls -->
+        <div class="ctrl-row">
+          <span class="row-label">Display &amp; Flow 顯示</span>
+          <button class="pill-btn" id="btn-xray" type="button">✨ Flow-First X-Ray 純血流透視</button>
+          <button class="pill-btn toggle-on" id="btn-shell" type="button">Anatomical Shell (腦廓/硬膜/鼻中隔)</button>
+          <button class="pill-btn toggle-on" id="btn-rings" type="button">Rings (分段環)</button>
+          <button class="pill-btn" id="btn-axes" type="button">Axes (軸向)</button>
+          <button class="pill-btn" id="btn-grid" type="button">Grid (網格)</button>
+          <button class="pill-btn toggle-on" id="btn-play" type="button">⏸ Pause Flow</button>
+          <div class="slider-wrap">
+            <span>Speed</span>
+            <input type="range" id="speed-slider" min="0.2" max="2.5" step="0.1" value="1.0" />
+            <span id="speed-val">1.0x</span>
+          </div>
+          <span class="axes-legend">+Z Ant / -Z Post / +Y Sup / -Y Inf / -X Right / +X Left</span>
+        </div>
+
+        <!-- Row 4: Single-Tree Walkthrough -->
+        <div class="ctrl-row" id="tree-row">
+          <span class="row-label">🔬 Tree Study 逐段</span>
+          <button class="pill-btn" data-tree="ica" type="button">ICA (Internal Carotid C1–C7)</button>
+          <button class="pill-btn" data-tree="aca" type="button">ACA (Anterior Cerebral A1–A5)</button>
+          <button class="pill-btn" data-tree="mca" type="button">MCA (Middle Cerebral M1–M4)</button>
+          <button class="pill-btn" data-tree="vbp" type="button">VA–BA–PCA (Vertebrobasilar)</button>
+          <button class="pill-btn" data-tree="eca" type="button">ECA &amp; Nasal (Maxillary / Kiesselbach)</button>
+          <button class="pill-btn" data-tree="sinus" type="button">Dural Sinuses (SSS → IJV)</button>
+          <button class="pill-btn" data-tree="deep" type="button">Deep Veins (ICV → Galen)</button>
+          <button class="pill-btn" data-tree="facev" type="button">Cavernous &amp; Facial Veins</button>
+        </div>
+
+        <!-- Row 5: 3 Hemodynamic Clinical Simulations -->
+        <div class="ctrl-row" id="sim-row">
+          <span class="row-label">Simulation 臨床模擬</span>
+          <button class="pill-btn active" data-sim="normal" type="button">Normal Flow 正常血流</button>
+          <button class="pill-btn" data-sim="ica_occ" type="button">⚡ Sim 1: Right ICA C1 Occlusion (右ICA阻塞代償)</button>
+          <button class="pill-btn" data-sim="danger" type="button">⚠️ Sim 2: Danger Triangle Retrograde (危險三角逆流)</button>
+          <button class="pill-btn" data-sim="epistaxis" type="button">🩸 Sim 3: Epistaxis Ant vs Post (前後鼻出血)</button>
+        </div>
+      </div>
+
+      <!-- WALKTHROUGH STEPPER BAR -->
+      <div id="walkthrough-bar">
+        <div class="wt-info">
+          <span class="wt-step-badge" id="wt-step-badge">Step 1 / 11</span>
+          <span id="wt-seg-title"></span>
+        </div>
+        <div class="wt-btns">
+          <button class="pill-btn" id="wt-prev" type="button">◀ Prev Segment</button>
+          <button class="pill-btn" id="wt-next" type="button">Next Segment ▶</button>
+          <button class="pill-btn" id="wt-exit" type="button">✕ Exit Tree</button>
+        </div>
+      </div>
+
+      <!-- SIMULATION BANNER -->
+      <div id="sim-banner"></div>
+
+      <!-- ROW 6: ACTIVE BILINGUAL DETAIL CARD -->
+      <div class="detail-card">
+        <div class="detail-head">
+          <div class="detail-title-wrap">
+            <span class="detail-dot" id="det-dot" style="background:#38bdf8;"></span>
+            <span class="abbr-badge" id="det-abbr">ATLAS</span>
+            <span class="detail-en" id="det-en">Head &amp; Brain Vascular Flow 3D Atlas (85 Segments)</span>
+            <span class="detail-zh" id="det-zh">全頭頸與腦部動靜脈血流 3D 圖譜</span>
+            <span class="side-badge" id="det-side">Bilateral 雙側</span>
+          </div>
+          <div class="detail-actions">
+            <button class="pill-btn" id="card-btn-solo" type="button">🎯 Solo This Segment</button>
+            <button class="pill-btn" id="card-btn-trace" type="button">🔗 Trace Its Path</button>
+            <button class="pill-btn" id="card-btn-eye" type="button">👁 隱藏／顯示此段</button>
+            <button class="pill-btn" id="card-btn-focus" type="button">🎥 Focus Camera</button>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-cell">
+            <div class="detail-cell-label">Boundaries 起訖界標</div>
+            <div id="det-bounds">Click any single 3D vessel or segment chip below to inspect its exact anatomical start/end landmarks.</div>
+          </div>
+          <div class="detail-cell">
+            <div class="detail-cell-label">Key Branches / Tributaries 分支與屬支</div>
+            <div id="det-branches">Strict single-segment selection is active by default so you only see the exact vessel you clicked.</div>
+          </div>
+          <div class="detail-cell">
+            <div class="detail-cell-label">Upstream → Downstream 上下游血流鏈</div>
+            <div id="det-flow">Toggle "Trace Up/Down" ON whenever you want to light up the connected upstream feeders and downstream drainage.</div>
+          </div>
+        </div>
+        <div class="detail-clinical" id="det-clinical">
+          <strong>Clinical / Exam Pearl (臨床與國考重點)：</strong> Use <strong>🎯 Solo Selected</strong> to completely hide all other 84 segments and study 1 single vessel cleanly inside the translucent head/brain shell.
+        </div>
+      </div>
+
+      <!-- ROW 7: SEARCHABLE GROUPED SEGMENT SELECTOR -->
+      <div class="browser-box">
+        <div class="search-bar-row">
+          <input type="text" class="search-input" id="search-input" placeholder="Search abbreviation, English, or Chinese... / 搜尋縮寫、英文或中文 (e.g. ICA C4, SPA, VoT, 海綿竇)" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="pill-btn" id="btn-search-only" type="button" title="隱藏其他，僅顯示符合搜尋的血管">🎯 只顯搜尋結果</button>
+            <button class="pill-btn toggle-on" id="btn-search-add" type="button" title="保留目前畫面，額外加入符合搜尋的血管">＋加入顯示</button>
+            <button class="pill-btn" id="btn-search-hide" type="button" title="隱藏符合搜尋的血管">－隱藏搜尋結果</button>
+            <span class="divider-v"></span>
+            <button class="pill-btn" id="btn-expand-all" type="button">展開全部</button>
+            <button class="pill-btn" id="btn-collapse-all" type="button">收合全部</button>
+            <button class="pill-btn" id="btn-eyes-all-on" type="button">👁 全顯</button>
+            <button class="pill-btn" id="btn-eyes-all-off" type="button">🙈 全隱</button>
+          </div>
+        </div>
+        <div class="groups-container" id="groups-container"></div>
+      </div>
+
+      <!-- ROW 8A: COLLAPSIBLE ABBREVIATION <-> FULL NAME GLOSSARY -->
+      <details class="ref-acc">
+        <summary>
+          <span>📖 Abbreviation ↔ Full Name Glossary (85 條血管縮寫與全名速查表 — 點擊任一列直接選取聚焦)</span>
+          <span style="color:var(--sky);font-size:11px;">Expand / Collapse ▾</span>
+        </summary>
+        <div class="glossary-scroll">
+          <table class="glossary-table">
+            <thead>
+              <tr>
+                <th>Abbr 縮寫</th>
+                <th>Full English Name 英文全名</th>
+                <th>Traditional Chinese 中文名稱</th>
+                <th>Category 分組</th>
+              </tr>
+            </thead>
+            <tbody id="glossary-tbody"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <!-- ROW 8B: COLLAPSIBLE SEGMENTATION RULES & MNEMONICS -->
+      <details class="ref-acc">
+        <summary>
+          <span>🧠 Segmentation Rules &amp; Exam Mnemonics (分段規則與國考記憶口訣表)</span>
+          <span style="color:var(--sky);font-size:11px;">Expand / Collapse ▾</span>
+        </summary>
+        <div class="mnem-grid">
+          <div class="mnem-card">
+            <h4>1. ICA Bouthillier (C1–C7)</h4>
+            C1 Cervical → C2 Petrous (90° turn) → C3 Lacerum (above cartilage) → C4 Cavernous (S-siphon) → C5 Clinoid (interdural) → C6 Ophthalmic (gives OphA) → C7 Communicating (gives PComA, AChA → ACA/MCA).
+            <span class="tip">口訣：C-P-L-C-C-O-C（頸→岩→破→海→床→眼→交）</span>
+          </div>
+          <div class="mnem-card">
+            <h4>2. ACA (A1–A5) &amp; MCA (M1–M4)</h4>
+            ACA: A1 Pre-comm (→AComA) → A2 Infracallosal → A3 Precallosal (genu, gives CMA) → A4 Supracallosal (body) → A5 Postcallosal (splenium).<br/>
+            MCA: M1 Sphenoidal (gives LSA) → M2 Insular → M3 Opercular → M4 Cortical.
+            <span class="tip">MCA 口訣：S-I-O-C（蝶 M1 → 島 M2 → 蓋 M3 → 皮 M4）</span>
+          </div>
+          <div class="mnem-card">
+            <h4>3. VA (V1–V4), BA &amp; PCA (P1–P4)</h4>
+            VA: V1 Pre-foraminal (→C6) → V2 Foraminal (C6–C1) → V3 Atlantoaxial → V4 Intradural (gives PICA &amp; ASA).<br/>
+            PCA: P1 Pre-comm (→PComA, above CN III) → P2 Ambient → P3 Quadrigeminal → P4 Calcarine.
+            <span class="tip">考點：CN III 夾在 PCA P1 (上) 與 SCA (下) 之間；PComA 切開 P1/P2。</span>
+          </div>
+          <div class="mnem-card">
+            <h4>4. Maxillary Artery (1st–3rd) &amp; Kiesselbach's Plexus</h4>
+            Divided by Lateral Pterygoid: 1st Mandibular (bony foramina: MMA, IAA) → 2nd Pterygoid (muscular) → 3rd Pterygopalatine (PPF: SPA, GPA).
+            <span class="tip">Kiesselbach 5 條動脈：「上 2 ICA（AEA 篩前、PEA 篩後）＋ 下 3 ECA（SPA 蝶腭、GPA 大腭、SLA 上唇）」</span>
+          </div>
+          <div class="mnem-card">
+            <h4>5. Dural Sinuses &amp; Deep Venous Angle</h4>
+            SSS (Ant/Mid/Post 1/3) + StS (ISS + VoG) → CoS (Torcular) → TS → SigS → IJV. Deep: TSV (Thalamostriate + Septal → Venous Angle) → ICV (+ BVR) → VoG → StS.
+            <span class="tip">口訣：Trolard (VoT) = Top (→SSS)；Labbé (VoL) = Lower (→TS)；SPS 進橫乙交界，IPS 直入 IJV。</span>
+          </div>
+          <div class="mnem-card">
+            <h4>6. Danger Triangle &amp; Retromandibular Split</h4>
+            Valveless AV/FV reverse into CS via (1) SOV/IOV and (2) DFV → PVP → Emissary veins.<br/>
+            RMV splits into Anterior Div. (+ FV → IJV) &amp; Posterior Div. (+ Post. Auricular → EJV).
+            <span class="tip">口訣：RMV 前支合顏面進 IJV，後支合耳後進 EJV！</span>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const errEl = document.getElementById('error-banner');
+      function showError(msg) {
+        errEl.style.display = 'block';
+        errEl.innerHTML = '<strong>3D Engine Error:</strong> ' + msg;
+      }
+      if (typeof THREE === 'undefined') {
+        showError('Three.js r128 failed to load from CDN.');
+        return;
+      }
+
+      // =======================================================================
+      // 1. COMPLETE 85-SEGMENT ANATOMICAL DATABASE (7 GROUPS)
+      // =======================================================================
+      const GROUP_DEFS = [
+        { id: 'g1', title: 'Group 1: Anterior Circulation — CCA & ICA (Bouthillier C1–C7) + Branches', zh: '前循環：總頸與內頸動脈 C1–C7', color: '#ef4444' },
+        { id: 'g2', title: 'Group 2: Anterior & Middle Cerebral Arteries (ACA A1–A5, MCA M1–M4)', zh: '前大腦與中大腦動脈分段', color: '#f97316' },
+        { id: 'g3', title: 'Group 3: Posterior Circulation — VA (V1–V4), BA, Cerebellar & PCA (P1–P4)', zh: '後循環：椎動脈、基底動脈與後大腦動脈', color: '#fb923c' },
+        { id: 'g4', title: 'Group 4: External Carotid, Facial & Nasal Arteries (ECA + Kiesselbach\'s Plexus)', zh: '外頸動脈、顏面與鼻腔動脈', color: '#f59e0b' },
+        { id: 'g5', title: 'Group 5: Superficial Cortical Veins & Dural Venous Sinuses', zh: '淺層大腦靜脈與硬腦膜靜脈竇', color: '#38bdf8' },
+        { id: 'g6', title: 'Group 6: Deep Cerebral Veins', zh: '深層大腦靜脈系統', color: '#c084fc' },
+        { id: 'g7', title: 'Group 7: Skull Base Sinuses, Valveless Facial & Cervical Veins', zh: '顱底海綿竇、顏面無瓣膜與頸靜脈', color: '#2dd4bf' }
+      ];
+
+      const SEGMENTS = [
+        // GROUP 1 (11)
+        { id:'cca', abbr:'CCA', en:'Common Carotid Artery', zh:'總頸動脈', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0x991b1b, boundaries:'Thoracic inlet → Carotid bifurcation (C3–C4)', branches:'Bifurcates into ICA & ECA', upstream:[], downstream:['ica_c1','eca_prox'], clinical:'Runs medial to IJV inside Carotid Sheath with CN X posteriorly; carotid sinus & body sit at bifurcation.' },
+        { id:'ica_c1', abbr:'ICA C1', en:'Internal Carotid Artery: Cervical Segment', zh:'內頸動脈：頸段', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0xb91c1c, boundaries:'Carotid bifurcation → Carotid canal entrance', branches:'No branches in the neck', upstream:['cca'], downstream:['ica_c2'], clinical:'Ascends straight to skull base without giving off any cervical branches.' },
+        { id:'ica_c2', abbr:'ICA C2', en:'Internal Carotid Artery: Petrous Segment', zh:'內頸動脈：岩段', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0xdc2626, boundaries:'Carotid canal entrance → Posterior foramen lacerum', branches:'Caroticotympanic & Vidian twigs', upstream:['ica_c1'], downstream:['ica_c3'], clinical:'Forms the anterior (carotid) wall of the middle ear before making a sharp 90° anteromedial genu.' },
+        { id:'ica_c3', abbr:'ICA C3', en:'Internal Carotid Artery: Lacerum Segment', zh:'內頸動脈：破裂孔段', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0xef4444, boundaries:'Posterior foramen lacerum → Petrolingual ligament', branches:'Usually none', upstream:['ica_c2'], downstream:['ica_c4'], clinical:'Passes ABOVE (not through) the fibrocartilage filling foramen lacerum.' },
+        { id:'ica_c4', abbr:'ICA C4', en:'Internal Carotid Artery: Cavernous Segment', zh:'內頸動脈：海綿竇段', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0xf97316, boundaries:'Petrolingual ligament → Proximal dural ring', branches:'Meningohypophyseal & Inferolateral trunks', upstream:['ica_c3'], downstream:['ica_c5'], clinical:'S-shaped siphon bathed inside Cavernous Sinus venous blood with CN VI directly lateral.' },
+        { id:'ica_c5', abbr:'ICA C5', en:'Internal Carotid Artery: Clinoid Segment', zh:'內頸動脈：床突段', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0xfb923c, boundaries:'Proximal dural ring → Distal dural ring', branches:'Usually none (interdural)', upstream:['ica_c4'], downstream:['ica_c6'], clinical:'Short interdural segment wedged beside the anterior clinoid process.' },
+        { id:'ica_c6', abbr:'ICA C6', en:'Internal Carotid Artery: Ophthalmic Segment', zh:'內頸動脈：眼段', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0xf43f5e, boundaries:'Distal dural ring → Just proximal to PComA', branches:'Ophthalmic Artery (OphA) & Superior Hypophyseal Artery', upstream:['ica_c5'], downstream:['ica_c7','opha'], clinical:'First intradural/subarachnoid segment; gives off OphA entering the optic canal with CN II.' },
+        { id:'ica_c7', abbr:'ICA C7', en:'Internal Carotid Artery: Communicating Segment', zh:'內頸動脈：交通段', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0xe11d48, boundaries:'PComA origin → Terminal ICA bifurcation', branches:'PComA, AChA, terminates as ACA A1 & MCA M1', upstream:['ica_c6'], downstream:['pcoma','acha','aca_a1','mca_m1'], clinical:'Terminal ICA bifurcation directly beneath the anterior perforated substance.' },
+        { id:'opha', abbr:'OphA', en:'Ophthalmic Artery', zh:'眼動脈', group:'g1', tree:'eca', bilateral:true, flowType:'arterial', col:0xf43f5e, boundaries:'ICA C6 → Optic canal → Orbit', branches:'Central retinal, Anterior/Posterior Ethmoidal (AEA/PEA), Dorsal Nasal (DNA)', upstream:['ica_c6','dna'], downstream:['aea','pea','dna'], clinical:'Key ICA–ECA bridge! Reverses flow from Angular/Dorsal Nasal arteries into ICA during proximal ICA occlusion.' },
+        { id:'acha', abbr:'AChA', en:'Anterior Choroidal Artery', zh:'前脈絡叢動脈', group:'g1', tree:'ica', bilateral:true, flowType:'arterial', col:0xfda4af, boundaries:'Posterior ICA C7 → Temporal horn choroid plexus', branches:'Optic tract, posterior limb of internal capsule, LGN', upstream:['ica_c7'], downstream:[], clinical:'Occlusion causes classic triad: contralateral hemiplegia, hemianesthesia, and homonymous hemianopia.' },
+        { id:'pcoma', abbr:'PComA', en:'Posterior Communicating Artery', zh:'後交通動脈', group:'g1', tree:'vbp', bilateral:true, flowType:'arterial', col:0xfacc15, boundaries:'ICA C7 ↔ PCA P1–P2 junction', branches:'Anterior thalamoperforating arteries', upstream:['ica_c7','pca_p1'], downstream:['pca_p2','ica_c7'], clinical:'Runs directly beside CN III; aneurysm causes painful pupil-involving CN III palsy.' },
+
+        // GROUP 2 (12)
+        { id:'acoma', abbr:'AComA', en:'Anterior Communicating Artery', zh:'前交通動脈 [中線]', group:'g2', tree:'aca', bilateral:false, flowType:'arterial', col:0xfacc15, boundaries:'Left ACA A1–A2 ↔ Right ACA A1–A2', branches:'Hypothalamic & subcallosal perforators', upstream:['aca_a1'], downstream:['aca_a1','aca_a2'], clinical:'#1 most common site of saccular (berry) aneurysm in Circle of Willis; compresses optic chiasm.' },
+        { id:'aca_a1', abbr:'ACA A1', en:'Anterior Cerebral Artery: Pre-communicating Segment', zh:'前大腦動脈：交通前段', group:'g2', tree:'aca', bilateral:true, flowType:'arterial', col:0xef4444, boundaries:'ICA C7 bifurcation → AComA', branches:'Medial lenticulostriates & Recurrent artery of Heubner', upstream:['ica_c7'], downstream:['acoma','aca_a2'], clinical:'Passes superior to optic nerve/chiasm; Heubner\'s artery supplies caudate head & anterior internal capsule.' },
+        { id:'aca_a2', abbr:'ACA A2', en:'Anterior Cerebral Artery: Infracallosal Segment', zh:'前大腦動脈：胼胝體下段', group:'g2', tree:'aca', bilateral:true, flowType:'arterial', col:0xf87171, boundaries:'AComA → Inferior genu of corpus callosum', branches:'Orbitofrontal & Frontopolar arteries', upstream:['aca_a1','acoma'], downstream:['aca_a3'], clinical:'Ascends vertically in interhemispheric fissure anterior to lamina terminalis.' },
+        { id:'aca_a3', abbr:'ACA A3', en:'Anterior Cerebral Artery: Precallosal Segment', zh:'前大腦動脈：胼胝體前段', group:'g2', tree:'aca', bilateral:true, flowType:'arterial', col:0xfb923c, boundaries:'Inferior genu → Superior genu of corpus callosum', branches:'Callosomarginal Artery (CMA)', upstream:['aca_a2'], downstream:['aca_a4','cma'], clinical:'Curves tightly around the anterior genu of the corpus callosum.' },
+        { id:'aca_a4', abbr:'ACA A4', en:'Anterior Cerebral Artery: Supracallosal Segment', zh:'前大腦動脈：胼胝體上段', group:'g2', tree:'aca', bilateral:true, flowType:'arterial', col:0xf43f5e, boundaries:'Superior genu → Mid-body of corpus callosum', branches:'Pericallosal cortical & callosal twigs', upstream:['aca_a3'], downstream:['aca_a5'], clinical:'Runs posteriorly directly atop the corpus callosum beneath the free edge of Falx Cerebri.' },
+        { id:'aca_a5', abbr:'ACA A5', en:'Anterior Cerebral Artery: Postcallosal Segment', zh:'前大腦動脈：胼胝體後段', group:'g2', tree:'aca', bilateral:true, flowType:'arterial', col:0xe11d48, boundaries:'Posterior body → Splenium of corpus callosum', branches:'Precuneal & splenial branches', upstream:['aca_a4'], downstream:[], clinical:'Terminal pericallosal segment anastomosing with posterior pericallosal branch of PCA.' },
+        { id:'cma', abbr:'CMA', en:'Callosomarginal Artery', zh:'胼胝體緣動脈', group:'g2', tree:'aca', bilateral:true, flowType:'arterial', col:0xfdba74, boundaries:'ACA A3 → Cingulate sulcus → Paracentral lobule', branches:'Internal frontal & paracentral cortical arteries', upstream:['aca_a3'], downstream:[], clinical:'Supplies medial frontal cortex & paracentral lobule (contralateral leg/foot motor & sensory).' },
+        { id:'mca_m1', abbr:'MCA M1', en:'Middle Cerebral Artery: Sphenoidal Segment', zh:'中大腦動脈：蝶骨段', group:'g2', tree:'mca', bilateral:true, flowType:'arterial', col:0xdc2626, boundaries:'ICA C7 bifurcation → Limen insulae', branches:'Lateral Lenticulostriate Arteries (LSA) & anterior temporal a.', upstream:['ica_c7'], downstream:['mca_m2','lsa'], clinical:'Horizontal segment parallel to sphenoid ridge; #1 site of cardioembolic ischemic stroke.' },
+        { id:'lsa', abbr:'LSA', en:'Lenticulostriate Arteries', zh:'豆紋動脈', group:'g2', tree:'mca', bilateral:true, flowType:'arterial', col:0xfca5a5, boundaries:'Superior MCA M1 → Putamen, Globus Pallidus, Internal Capsule', branches:'Vertical end-artery perforators', upstream:['mca_m1'], downstream:[], clinical:'"Charcot\'s artery of cerebral hemorrhage" — classic site of hypertensive basal ganglia bleed.' },
+        { id:'mca_m2', abbr:'MCA M2', en:'Middle Cerebral Artery: Insular Segment', zh:'中大腦動脈：島葉段', group:'g2', tree:'mca', bilateral:true, flowType:'arterial', col:0xf97316, boundaries:'Limen insulae → Circular sulcus of insula', branches:'Superior & Inferior insular divisions', upstream:['mca_m1'], downstream:['mca_m3'], clinical:'Superior division supplies Broca\'s/motor cortex; inferior division supplies Wernicke\'s/temporal cortex.' },
+        { id:'mca_m3', abbr:'MCA M3', en:'Middle Cerebral Artery: Opercular Segment', zh:'中大腦動脈：蓋部段', group:'g2', tree:'mca', bilateral:true, flowType:'arterial', col:0xfb923c, boundaries:'Circular sulcus → Exterior lip of Sylvian fissure', branches:'Opercular loops over frontal, parietal & temporal opercula', upstream:['mca_m2'], downstream:['mca_m4'], clinical:'Loops sharply laterally out of the Sylvian fissure.' },
+        { id:'mca_m4', abbr:'MCA M4', en:'Middle Cerebral Artery: Cortical Segment', zh:'中大腦動脈：皮質段', group:'g2', tree:'mca', bilateral:true, flowType:'arterial', col:0xf43f5e, boundaries:'Sylvian fissure exit → Lateral cerebral convexity', branches:'Precentral, central, angular & temporal cortical arteries', upstream:['mca_m3'], downstream:[], clinical:'Supplies face/arm motor-sensory homunculus and language cortex.' },
+
+        // GROUP 3 (14)
+        { id:'va_v1', abbr:'VA V1', en:'Vertebral Artery: Pre-foraminal Segment', zh:'椎動脈：入孔前段', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xc2410c, boundaries:'Subclavian artery → C6 transverse foramen', branches:'None', upstream:[], downstream:['va_v2'], clinical:'Passes ANTERIOR to C7 transverse process and enters the C6 transverse foramen.' },
+        { id:'va_v2', abbr:'VA V2', en:'Vertebral Artery: Foraminal Segment', zh:'椎動脈：橫突孔段 C6–C1', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xea580c, boundaries:'C6 transverse foramen → C2/C1 transverse foramina', branches:'Spinal radicular & muscular twigs', upstream:['va_v1'], downstream:['va_v3'], clinical:'Ascends vertically inside the bony cervical transverse foramina.' },
+        { id:'va_v3', abbr:'VA V3', en:'Vertebral Artery: Atlantoaxial / Extradural Segment', zh:'椎動脈：寰椎段', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xf97316, boundaries:'C2 foramen → C1 posterior arch groove → Pierces dura', branches:'Suboccipital muscular twigs', upstream:['va_v2'], downstream:['va_v4'], clinical:'Winds horizontally around C1 lateral mass in suboccipital triangle; prone to rotational dissection.' },
+        { id:'va_v4', abbr:'VA V4', en:'Vertebral Artery: Intradural Segment', zh:'椎動脈：硬腦膜內段', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xfb923c, boundaries:'Foramen magnum dural entry → Pontomedullary junction', branches:'PICA & Anterior Spinal Artery (ASA)', upstream:['va_v3'], downstream:['ba_inf','pica','asa'], clinical:'Intracranial segment uniting bilaterally to form the midline Basilar Artery.' },
+        { id:'pica', abbr:'PICA', en:'Posterior Inferior Cerebellar Artery', zh:'後下小腦動脈', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xfdba74, boundaries:'VA V4 → Lateral medulla & inferior cerebellum', branches:'Lateral medullary perforators & tonsillar loop', upstream:['va_v4'], downstream:[], clinical:'Occlusion → Lateral Medullary (Wallenberg) Syndrome (dysphagia, Horner, crossed pain/temp loss).' },
+        { id:'asa', abbr:'ASA', en:'Anterior Spinal Artery', zh:'前脊髓動脈 [中線]', group:'g3', tree:'vbp', bilateral:false, flowType:'arterial', col:0xfef08a, boundaries:'Bilateral VA V4 union → Anterior median fissure of medulla/cord', branches:'Paramedian medullary perforators', upstream:['va_v4'], downstream:[], clinical:'Occlusion → Medial Medullary Syndrome (ipsilateral CN XII palsy + contralateral hemiparesis).' },
+        { id:'ba_inf', abbr:'BA-Inf', en:'Basilar Artery: Inferior Half', zh:'基底動脈：下段 [中線]', group:'g3', tree:'vbp', bilateral:false, flowType:'arterial', col:0xea580c, boundaries:'Pontomedullary junction → Mid-pons', branches:'AICA & lower pontine perforators', upstream:['va_v4'], downstream:['ba_sup','aica'], clinical:'Ascends in the ventral midline basilar sulcus of the pons.' },
+        { id:'ba_sup', abbr:'BA-Sup', en:'Basilar Artery: Superior Half', zh:'基底動脈：上段 [中線]', group:'g3', tree:'vbp', bilateral:false, flowType:'arterial', col:0xf97316, boundaries:'Mid-pons → Interpeduncular fossa (Basilar tip)', branches:'Upper pontine perforators, SCA, bifurcates into PCA P1', upstream:['ba_inf'], downstream:['sca','pca_p1'], clinical:'Basilar thrombosis can cause devastating Locked-In Syndrome.' },
+        { id:'aica', abbr:'AICA', en:'Anterior Inferior Cerebellar Artery', zh:'前下小腦動脈', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xf59e0b, boundaries:'BA-Inf → Cerebellopontine angle (CPA) & IAM', branches:'Labyrinthine (internal auditory) artery', upstream:['ba_inf'], downstream:[], clinical:'Loops beside CN VII & VIII at internal acoustic meatus; occlusion causes deafness & facial palsy.' },
+        { id:'sca', abbr:'SCA', en:'Superior Cerebellar Artery', zh:'上小腦動脈', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xfbbf24, boundaries:'BA-Sup (just below PCA) → Superior cerebellum', branches:'Superior cerebellar & dorsolateral pontine twigs', upstream:['ba_sup'], downstream:[], clinical:'CN III passes directly BETWEEN PCA P1 (above) and SCA (below).' },
+        { id:'pca_p1', abbr:'PCA P1', en:'Posterior Cerebral Artery: Pre-communicating Segment', zh:'後大腦動脈：交通前段', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xdc2626, boundaries:'Basilar tip → PComA junction', branches:'Posterior thalamoperforating arteries', upstream:['ba_sup'], downstream:['pca_p2','pcoma'], clinical:'Courses laterally above CN III; PComA marks the exact P1/P2 boundary.' },
+        { id:'pca_p2', abbr:'PCA P2', en:'Posterior Cerebral Artery: Ambient Segment', zh:'後大腦動脈：環池段', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xef4444, boundaries:'PComA junction → Posterior midbrain edge', branches:'Posteromedial/lateral choroidal & inferior temporal branches', upstream:['pca_p1','pcoma'], downstream:['pca_p3'], clinical:'Wraps around the cerebral peduncle directly above the Tentorium Cerebelli.' },
+        { id:'pca_p3', abbr:'PCA P3', en:'Posterior Cerebral Artery: Quadrigeminal Segment', zh:'後大腦動脈：四疊體段', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xf97316, boundaries:'Posterior midbrain → Anterior calcarine fissure', branches:'Parieto-occipital & splenial twigs', upstream:['pca_p2'], downstream:['pca_p4'], clinical:'Runs behind the colliculi in the quadrigeminal cistern.' },
+        { id:'pca_p4', abbr:'PCA P4', en:'Posterior Cerebral Artery: Calcarine / Cortical Segment', zh:'後大腦動脈：距狀溝皮質段', group:'g3', tree:'vbp', bilateral:true, flowType:'arterial', col:0xfb923c, boundaries:'Anterior calcarine fissure → Occipital visual pole', branches:'Calcarine & parieto-occipital cortical arteries', upstream:['pca_p3'], downstream:[], clinical:'Occlusion produces contralateral homonymous hemianopia with macular sparing.' },
+
+        // GROUP 4 (18)
+        { id:'eca_prox', abbr:'ECA-Prox', en:'External Carotid Artery: Proximal Trunk', zh:'外頸動脈：近端幹', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xb91c1c, boundaries:'Carotid bifurcation → Facial artery origin', branches:'Superior Thyroid, Ascending Pharyngeal, Lingual, Facial aa.', upstream:['cca'], downstream:['eca_dist','fa_cerv'], clinical:'Ascends anteromedial to ICA in the carotid triangle.' },
+        { id:'eca_dist', abbr:'ECA-Dist', en:'External Carotid Artery: Distal Trunk', zh:'外頸動脈：遠端幹', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xdc2626, boundaries:'Facial artery origin → Mandibular neck (inside parotid)', branches:'Occipital, Posterior Auricular; splits into STA & Maxillary a.', upstream:['eca_prox'], downstream:['sta','ma_1'], clinical:'Terminates inside parotid gland by bifurcating into STA and Maxillary Artery.' },
+        { id:'sta', abbr:'STA', en:'Superficial Temporal Artery', zh:'淺顳動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfb923c, boundaries:'Mandibular neck → Zygomatic arch → Temporal scalp', branches:'Frontal & Parietal branches', upstream:['eca_dist'], downstream:[], clinical:'Palpable anterior to tragus; classic biopsy site for Giant Cell (Temporal) Arteritis.' },
+        { id:'ma_1', abbr:'MA-1st', en:'Maxillary Artery: 1st (Mandibular) Part', zh:'上頷動脈：第 1 段／下頷段', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xea580c, boundaries:'Mandibular neck → Posterior border of Lateral Pterygoid', branches:'Middle Meningeal (MMA), Inferior Alveolar (IAA), Deep Auricular', upstream:['eca_dist'], downstream:['ma_2','mma','iaa'], clinical:'1st part gives off bony-foramen branches (MMA via foramen spinosum; IAA via mandibular foramen).' },
+        { id:'mma', abbr:'MMA', en:'Middle Meningeal Artery', zh:'中腦膜動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfdba74, boundaries:'MA-1st → Foramen spinosum → Pterion (epidural space)', branches:'Anterior & Posterior dural branches', upstream:['ma_1'], downstream:[], clinical:'Passes between two roots of Auriculotemporal n. (V3); rupture at pterion causes Epidural Hematoma.' },
+        { id:'iaa', abbr:'IAA', en:'Inferior Alveolar Artery', zh:'下齒槽動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfed7aa, boundaries:'MA-1st → Mandibular foramen → Mental foramen', branches:'Mylohyoid, dental & mental branches', upstream:['ma_1'], downstream:[], clinical:'Accompanies Inferior Alveolar nerve (V3) through the mandibular canal.' },
+        { id:'ma_2', abbr:'MA-2nd', en:'Maxillary Artery: 2nd (Pterygoid) Part', zh:'上頷動脈：第 2 段／翼肌段', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xf97316, boundaries:'Posterior → Anterior border of Lateral Pterygoid', branches:'Deep Temporal, Pterygoid, Masseteric, Buccal (muscular)', upstream:['ma_1'], downstream:['ma_3'], clinical:'2nd part supplies purely muscles of mastication.' },
+        { id:'ma_3', abbr:'MA-3rd', en:'Maxillary Artery: 3rd (Pterygopalatine) Part', zh:'上頷動脈：第 3 段／翼腭段', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xf59e0b, boundaries:'Pterygomaxillary fissure → Pterygopalatine Fossa (PPF)', branches:'Sphenopalatine (SPA), Greater Palatine (GPA), Infraorbital, PSA', upstream:['ma_2'], downstream:['spa','gpa'], clinical:'Enters PPF alongside CN V2 and Pterygopalatine Ganglion.' },
+        { id:'spa', abbr:'SPA', en:'Sphenopalatine Artery', zh:'蝶腭動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfbbf24, boundaries:'MA-3rd → Sphenopalatine foramen → Nasal cavity', branches:'Posterior lateral nasal & posterior septal branches → KP', upstream:['ma_3'], downstream:['kp'], clinical:'#1 source of severe POSTERIOR epistaxis and major posterior feeder of Kiesselbach\'s plexus.' },
+        { id:'gpa', abbr:'GPA', en:'Greater Palatine Artery', zh:'大腭動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfcd34d, boundaries:'MA-3rd → Greater palatine canal → Hard palate → Incisive canal', branches:'Ascending septal branch through incisive canal → KP', upstream:['ma_3'], downstream:['kp'], clinical:'Supplies hard palate then ascends through the incisive canal to feed Kiesselbach\'s plexus.' },
+        { id:'fa_cerv', abbr:'FA-Cerv', en:'Facial Artery: Cervical & Mandibular Segment', zh:'顏面動脈：頸部與下頷段', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xdc2626, boundaries:'ECA-Prox → Submandibular groove → Mandibular notch', branches:'Ascending palatine, tonsillar & submental arteries', upstream:['eca_prox'], downstream:['fa_fac'], clinical:'Courses DEEP to submandibular gland (unlike Facial Vein which runs superficial).' },
+        { id:'fa_fac', abbr:'FA-Fac', en:'Facial Artery: Facial Segment', zh:'顏面動脈：顏面段', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xef4444, boundaries:'Mandibular notch (anterior to masseter) → Lateral nasal ala', branches:'Inferior Labial, Superior Labial (SLA), Lateral Nasal', upstream:['fa_cerv'], downstream:['sla','aa'], clinical:'Tortuous course across cheek accommodating jaw and facial movements.' },
+        { id:'sla', abbr:'SLA', en:'Superior Labial Artery', zh:'上唇動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xf87171, boundaries:'FA-Fac → Upper lip → Anterior nasal septum', branches:'Septal branch feeding Kiesselbach\'s plexus', upstream:['fa_fac'], downstream:['kp'], clinical:'One of the 3 ECA arteries feeding Kiesselbach\'s plexus from below.' },
+        { id:'aa', abbr:'AA', en:'Angular Artery', zh:'內眥動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfacc15, boundaries:'Lateral nasal ala → Medial canthus of orbit', branches:'Anastomoses directly with Dorsal Nasal Artery (DNA)', upstream:['fa_fac'], downstream:['dna'], clinical:'Terminal branch of Facial Artery forming a vital ECA→ICA collateral bridge at the medial canthus.' },
+        { id:'dna', abbr:'DNA', en:'Dorsal Nasal Artery', zh:'鼻背動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfde047, boundaries:'Ophthalmic Artery (orbit) → Medial canthus ↔ Angular Artery', branches:'Nasal bridge twigs; anastomoses with AA', upstream:['opha','aa'], downstream:['aa','opha'], clinical:'Reverses flow posteriorly into Ophthalmic Artery to rescue ICA during proximal ICA occlusion.' },
+        { id:'aea', abbr:'AEA', en:'Anterior Ethmoidal Artery', zh:'篩前動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xf43f5e, boundaries:'Ophthalmic Artery → Anterior ethmoidal foramen → Anterior nasal roof', branches:'Anterior septal & lateral nasal branches → KP', upstream:['opha'], downstream:['kp'], clinical:'ICA-derived artery supplying the superior-anterior nasal septum (Kiesselbach\'s plexus).' },
+        { id:'pea', abbr:'PEA', en:'Posterior Ethmoidal Artery', zh:'篩後動脈', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfb7185, boundaries:'Ophthalmic Artery → Posterior ethmoidal foramen → Superior nasal septum', branches:'Posterior superior septal branches → KP', upstream:['opha'], downstream:['kp'], clinical:'Second ICA-derived ethmoidal branch contributing to nasal septal vascularity.' },
+        { id:'kp', abbr:'KP', en:'Kiesselbach\'s Plexus / Little\'s Area', zh:'基氏血管叢／前鼻中隔吻合區', group:'g4', tree:'eca', bilateral:true, flowType:'arterial', col:0xfacc15, boundaries:'Anteroinferior nasal septum vascular confluence', branches:'5 arteries: AEA, PEA (ICA) + SPA, GPA, SLA (ECA)', upstream:['aea','pea','spa','gpa','sla'], downstream:[], clinical:'Source of ~90% of nosebleeds (anterior epistaxis). Mnemonic: "上2 ICA + 下3 ECA".' },
+
+        // GROUP 5 (12)
+        { id:'scv', abbr:'SCV', en:'Superior Cerebral Veins', zh:'上大腦靜脈', group:'g5', tree:'sinus', bilateral:true, flowType:'venous_sup', col:0x60a5fa, boundaries:'Superolateral cortex → Subdural bridging entry into SSS', branches:'8–12 cortical bridging veins', upstream:[], downstream:['sss_ant','sss_mid'], clinical:'Shearing of bridging veins in head trauma causes crescent-shaped Subdural Hematoma (SDH).' },
+        { id:'smcv', abbr:'SMCV', en:'Superficial Middle Cerebral Vein', zh:'淺大腦中靜脈', group:'g5', tree:'sinus', bilateral:true, flowType:'venous_sup', col:0x0ea5e9, boundaries:'Lateral Sylvian fissure → Cavernous / Sphenoparietal Sinus', branches:'Connected upward via VoT & downward via VoL', upstream:[], downstream:['cs','vot','vol'], clinical:'Central superficial cortical venous collector along the lateral sulcus.' },
+        { id:'vot', abbr:'VoT', en:'Superior Anastomotic Vein of Trolard', zh:'特羅拉德上吻合靜脈', group:'g5', tree:'sinus', bilateral:true, flowType:'venous_sup', col:0x38bdf8, boundaries:'SMCV (Sylvian fissure) → SSS Middle Third', branches:'Major superior cortical anastomotic channel', upstream:['smcv'], downstream:['sss_mid'], clinical:'Trolard = Top! Connects SMCV upward to SSS.' },
+        { id:'vol', abbr:'VoL', en:'Inferior Anastomotic Vein of Labbé', zh:'拉貝下吻合靜脈', group:'g5', tree:'sinus', bilateral:true, flowType:'venous_sup', col:0x3b82f6, boundaries:'SMCV (Sylvian fissure) → Transverse Sinus', branches:'Major inferior temporal anastomotic channel', upstream:['smcv'], downstream:['ts'], clinical:'Labbé = Lower! Injury causes severe hemorrhagic temporal venous infarction.' },
+        { id:'sss_ant', abbr:'SSS-Ant', en:'Superior Sagittal Sinus: Anterior Third', zh:'上矢狀竇：前 1/3 [中線]', group:'g5', tree:'sinus', bilateral:false, flowType:'venous_sup', col:0x7dd3fc, boundaries:'Foramen cecum / Crista galli → Coronal suture', branches:'Anterior frontal bridging veins', upstream:['scv'], downstream:['sss_mid'], clinical:'Narrowest third of SSS; lies in dorsal attached margin of Falx Cerebri.' },
+        { id:'sss_mid', abbr:'SSS-Mid', en:'Superior Sagittal Sinus: Middle Third', zh:'上矢狀竇：中 1/3 [中線]', group:'g5', tree:'sinus', bilateral:false, flowType:'venous_sup', col:0x38bdf8, boundaries:'Coronal suture → Lambdoid region', branches:'Vein of Trolard (VoT) & arachnoid granulations', upstream:['sss_ant','scv','vot'], downstream:['sss_post'], clinical:'Dense arachnoid granulations reabsorbing CSF; thrombosis causes parasagittal leg weakness.' },
+        { id:'sss_post', abbr:'SSS-Post', en:'Superior Sagittal Sinus: Posterior Third', zh:'上矢狀竇：後 1/3 [中線]', group:'g5', tree:'sinus', bilateral:false, flowType:'venous_sup', col:0x0284c7, boundaries:'Lambdoid region → Confluence of Sinuses (CoS)', branches:'Parieto-occipital cortical veins', upstream:['sss_mid'], downstream:['cos'], clinical:'Widest third; preferentially drains into the Right Transverse Sinus.' },
+        { id:'iss', abbr:'ISS', en:'Inferior Sagittal Sinus', zh:'下矢狀竇 [中線]', group:'g5', tree:'sinus', bilateral:false, flowType:'venous_deep', col:0xa78bfa, boundaries:'Anterior 2/3 free inferior edge of Falx → Falx-Tentorium apex', branches:'Medial hemisphere & corpus callosum veins', upstream:[], downstream:['sts'], clinical:'Unites with Great Cerebral Vein of Galen (VoG) to form the Straight Sinus.' },
+        { id:'sts', abbr:'StS', en:'Straight Sinus', zh:'直竇 [中線]', group:'g5', tree:'sinus', bilateral:false, flowType:'venous_deep', col:0x7c3aed, boundaries:'Falx-Tentorium junction apex → Confluence of Sinuses', branches:'Receives ISS + Vein of Galen (VoG)', upstream:['iss','vog'], downstream:['cos'], clinical:'Main dural outflow channel for the entire deep cerebral venous system.' },
+        { id:'cos', abbr:'CoS', en:'Confluence of Sinuses / Torcular Herophili', zh:'竇匯 [中線]', group:'g5', tree:'sinus', bilateral:false, flowType:'venous_sup', col:0x1d4ed8, boundaries:'Internal occipital protuberance hub', branches:'Unites SSS-Post + StS → Bilateral Transverse Sinuses', upstream:['sss_post','sts'], downstream:['ts'], clinical:'Posterior midline hub where superficial (SSS) and deep (StS) venous drainage reunite.' },
+        { id:'ts', abbr:'TS', en:'Transverse Sinus', zh:'橫竇', group:'g5', tree:'sinus', bilateral:true, flowType:'venous_sup', col:0x2563eb, boundaries:'Confluence of Sinuses → Petrous ridge (SPS junction)', branches:'Receives Vein of Labbé (VoL)', upstream:['cos','vol'], downstream:['sigs'], clinical:'Courses inside the attached posterior-lateral border of Tentorium Cerebelli.' },
+        { id:'sigs', abbr:'SigS', en:'Sigmoid Sinus', zh:'乙狀竇', group:'g5', tree:'sinus', bilateral:true, flowType:'venous_sup', col:0x1e40af, boundaries:'Petrous ridge (SPS junction) → Jugular Foramen', branches:'Receives Superior Petrosal Sinus (SPS)', upstream:['ts','sps'], downstream:['ijv'], clinical:'Grooves mastoid bone behind middle ear; mastoiditis can cause Sigmoid Sinus thrombosis.' },
+
+        // GROUP 6 (4)
+        { id:'tsv', abbr:'TSV', en:'Thalamostriate & Septal Veins → Venous Angle', zh:'丘腦紋狀體與中隔靜脈→靜脈角', group:'g6', tree:'deep', bilateral:true, flowType:'venous_deep', col:0xd8b4fe, boundaries:'Caudate-thalamus groove & septum → Foramen of Monro', branches:'Unite at the Venous Angle right behind Foramen of Monro', upstream:[], downstream:['icv'], clinical:'Classic angiographic landmark marking the posterior margin of Foramen of Monro.' },
+        { id:'icv', abbr:'ICV', en:'Internal Cerebral Vein', zh:'內大腦靜脈', group:'g6', tree:'deep', bilateral:true, flowType:'venous_deep', col:0xc084fc, boundaries:'Venous Angle → Pineal region / Vein of Galen', branches:'Paired horizontal midline deep collectors', upstream:['tsv'], downstream:['vog'], clinical:'Runs horizontally Ant→Post in roof of 3rd ventricle (velum interpositum).' },
+        { id:'bvr', abbr:'BVR', en:'Basal Vein of Rosenthal', zh:'羅森塔爾基底靜脈', group:'g6', tree:'deep', bilateral:true, flowType:'venous_deep', col:0xa855f7, boundaries:'Anterior perforated substance → Ambient cistern → Vein of Galen', branches:'Deep middle & anterior cerebral veins', upstream:[], downstream:['vog'], clinical:'Wraps around midbrain cerebral peduncle alongside PCA P2 to join Vein of Galen.' },
+        { id:'vog', abbr:'VoG', en:'Great Cerebral Vein of Galen', zh:'蓋倫大大腦靜脈 [中線]', group:'g6', tree:'deep', bilateral:false, flowType:'venous_deep', col:0x9333ea, boundaries:'Bilateral ICV + BVR union → Straight Sinus (below splenium)', branches:'Unpaired short wide deep venous collector', upstream:['icv','bvr'], downstream:['sts'], clinical:'Vein of Galen aneurysmal malformation is a classic neonatal cause of high-output heart failure.' },
+
+        // GROUP 7 (14)
+        { id:'cs', abbr:'CS', en:'Cavernous Sinus', zh:'海綿竇', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x14b8a6, boundaries:'Superior orbital fissure → Petrous apex (flanking sella)', branches:'Receives SOV, IOV, SMCV; drains via SPS & IPS', upstream:['sov','iov','smcv','pvp','ics'], downstream:['sps','ips','ics'], clinical:'Encloses ICA C4 & CN VI inside; lateral wall contains CN III, IV, V1, V2.' },
+        { id:'ics', abbr:'ICS', en:'Intercavernous Sinus', zh:'海綿間竇 [中線]', group:'g7', tree:'facev', bilateral:false, flowType:'venous_base', col:0x2dd4bf, boundaries:'Left Cavernous Sinus ↔ Right Cavernous Sinus', branches:'Anterior & Posterior intercavernous bridges', upstream:['cs'], downstream:['cs'], clinical:'Allows unilateral septic cavernous sinus thrombosis to spread rapidly to the contralateral eye.' },
+        { id:'sps', abbr:'SPS', en:'Superior Petrosal Sinus', zh:'上岩竇', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x0d9488, boundaries:'Posterior Cavernous Sinus → Transverse–Sigmoid Junction', branches:'Superior cerebellar & tympanic twigs', upstream:['cs'], downstream:['sigs'], clinical:'Runs along superior petrous crest in attached margin of Tentorium Cerebelli.' },
+        { id:'ips', abbr:'IPS', en:'Inferior Petrosal Sinus', zh:'下岩竇', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x0f766e, boundaries:'Posterior-inferior Cavernous Sinus → Jugular Bulb (IJV)', branches:'Direct drainage into IJV bulb', upstream:['cs'], downstream:['ijv'], clinical:'Sampled via BIPSS to localize pituitary ACTH-secreting microadenomas.' },
+        { id:'sov', abbr:'SOV', en:'Superior Ophthalmic Vein', zh:'上眼靜脈 [無瓣膜]', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x2dd4bf, boundaries:'Medial canthus (AV) → Superior Orbital Fissure → Cavernous Sinus', branches:'Valveless orbital collector', upstream:['av'], downstream:['cs'], clinical:'Primary valveless retrograde highway from the Danger Triangle of the Face into Cavernous Sinus.' },
+        { id:'iov', abbr:'IOV', en:'Inferior Ophthalmic Vein', zh:'下眼靜脈 [無瓣膜]', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x5eead4, boundaries:'Orbital floor → SOF (→CS) & IOF (→PVP)', branches:'Links orbit to both Cavernous Sinus & Pterygoid Plexus', upstream:['av'], downstream:['cs','pvp'], clinical:'Valveless venous bridge connecting orbital floor to both CS and PVP.' },
+        { id:'av', abbr:'AV', en:'Angular Vein', zh:'內眥靜脈 [無瓣膜]', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x5eead4, boundaries:'Supraorbital/Supratrochlear union → Medial canthus', branches:'Continues down as Facial Vein (FV) & deep as SOV', upstream:[], downstream:['fv','sov','iov'], clinical:'Top apex of the Danger Triangle of the Face — valveless bidirectional crossroads!' },
+        { id:'fv', abbr:'FV', en:'Facial Vein', zh:'顏面靜脈', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x14b8a6, boundaries:'Angular vein → Oblique facial descent → Common Facial v. → IJV', branches:'Gives Deep Facial Vein (DFV); joins RMV-Ant → IJV', upstream:['av'], downstream:['ijv','dfv'], clinical:'Runs straighter, posterior to Facial Artery, and SUPERFICIAL to submandibular gland.' },
+        { id:'dfv', abbr:'DFV', en:'Deep Facial Vein', zh:'深顏面靜脈 [無瓣膜]', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x06b6d4, boundaries:'Facial Vein (cheek) → Pierces buccinator → Pterygoid Plexus', branches:'Valveless deep anastomotic bridge', upstream:['fv'], downstream:['pvp'], clinical:'Second valveless retrograde route from upper lip/cheek infections into PVP and Cavernous Sinus.' },
+        { id:'pvp', abbr:'PVP', en:'Pterygoid Venous Plexus', zh:'翼靜脈叢 [無瓣膜]', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x0891b2, boundaries:'Infratemporal fossa (around Lateral Pterygoid)', branches:'Emissary veins (→CS) & Maxillary vein (→RMV)', upstream:['dfv','iov'], downstream:['cs','rmv_ant','rmv_post'], clinical:'Dental or sinus infections can spread here and ascend via foramen ovale emissaries to Cavernous Sinus.' },
+        { id:'rmv_ant', abbr:'RMV-Ant', en:'Retromandibular Vein: Anterior Division', zh:'下頷後靜脈：前支', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x0284c7, boundaries:'Retromandibular split (parotid) → Joins Facial Vein → IJV', branches:'Forms Common Facial Vein draining into IJV', upstream:['pvp'], downstream:['ijv'], clinical:'Exam classic: Anterior division joins Facial Vein → drains into Internal Jugular Vein (IJV).' },
+        { id:'rmv_post', abbr:'RMV-Post', en:'Retromandibular Vein: Posterior Division', zh:'下頷後靜脈：後支', group:'g7', tree:'facev', bilateral:true, flowType:'venous_base', col:0x38bdf8, boundaries:'Retromandibular split → Joins Post. Auricular Vein → EJV', branches:'Forms External Jugular Vein (EJV)', upstream:['pvp'], downstream:['ejv'], clinical:'Exam classic: Posterior division joins Posterior Auricular Vein → forms External Jugular Vein (EJV).' },
+        { id:'ijv', abbr:'IJV', en:'Internal Jugular Vein', zh:'內頸靜脈', group:'g7', tree:'sinus', bilateral:true, flowType:'venous_sup', col:0x1d4ed8, boundaries:'Jugular Foramen (Jugular Bulb) → Brachiocephalic Vein', branches:'Receives Sigmoid Sinus, IPS & Common Facial Vein', upstream:['sigs','ips','fv','rmv_ant'], downstream:[], clinical:'Main cranial venous exit; descends lateral to ICA/CCA inside Carotid Sheath.' },
+        { id:'ejv', abbr:'EJV', en:'External Jugular Vein', zh:'外頸靜脈', group:'g7', tree:'facev', bilateral:true, flowType:'venous_sup', col:0x38bdf8, boundaries:'RMV-Post + Post. Auricular Vein → Subclavian Vein', branches:'Superficial neck & posterior scalp drainage', upstream:['rmv_post'], downstream:[], clinical:'Descends obliquely superficial to SCM; distends in right heart failure.' }
+      ];
+
+      const SEG_MAP = {};
+      SEGMENTS.forEach(s => { SEG_MAP[s.id] = s; });
+
+      const TREES = {
+        ica:   { cam:'inferior',  ids:['cca','ica_c1','ica_c2','ica_c3','ica_c4','ica_c5','ica_c6','ica_c7','opha','acha','pcoma'] },
+        aca:   { cam:'sagittal',  ids:['aca_a1','acoma','aca_a2','aca_a3','aca_a4','aca_a5','cma'] },
+        mca:   { cam:'right_lat', ids:['mca_m1','lsa','mca_m2','mca_m3','mca_m4'] },
+        vbp:   { cam:'posterior', ids:['va_v1','va_v2','va_v3','va_v4','pica','asa','ba_inf','ba_sup','aica','sca','pcoma','pca_p1','pca_p2','pca_p3','pca_p4'] },
+        eca:   { cam:'anterior',  ids:['eca_prox','eca_dist','sta','ma_1','mma','iaa','ma_2','ma_3','spa','gpa','fa_cerv','fa_fac','sla','aa','dna','aea','pea','kp'] },
+        sinus: { cam:'posterior', ids:['scv','smcv','vot','vol','sss_ant','sss_mid','sss_post','iss','sts','cos','ts','sigs','ijv'] },
+        deep:  { cam:'sagittal',  ids:['tsv','icv','bvr','vog','iss','sts','cos'] },
+        facev: { cam:'anterior',  ids:['av','sov','iov','fv','dfv','pvp','cs','ics','sps','ips','rmv_ant','rmv_post','ijv','ejv'] }
+      };
+
+      // =======================================================================
+      // 2. THREE.JS SCENE SETUP
+      // =======================================================================
+      const vp = document.getElementById('viewport-wrap');
+      let renderer, scene, camera, controls;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+        renderer.setClearColor(0x05070b, 1);
+        window.__atlasSetBg = function(isLight) {
+          if (typeof renderer !== 'undefined' && renderer) {
+            renderer.setClearColor(isLight ? 0xe6ecf2 : 0x05070b, 1);
+          }
+        };
+        if (window.__atlasPendingTheme === 'light' || document.documentElement.classList.contains('atlas-light')) {
+          window.__atlasSetBg(true);
+        }
+        renderer.setSize(vp.clientWidth || window.innerWidth, vp.clientHeight || 420);
+        vp.appendChild(renderer.domElement);
+      } catch (e) {
+        showError('WebGL failed to initialize: ' + e.message);
+        return;
+      }
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, (vp.clientWidth || 800) / (vp.clientHeight || 420), 0.1, 160);
+      camera.position.set(-9.6, 4.2, 10.6);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 3.0;
+      controls.maxDistance = 34;
+      controls.target.set(0, 1.2, 0.4);
+
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.55));
+      scene.add(new THREE.HemisphereLight(0xf8fafc, 0x0f172a, 0.6));
+      const dl1 = new THREE.DirectionalLight(0xffffff, 0.85);
+      dl1.position.set(10, 14, 12);
+      scene.add(dl1);
+      const dl2 = new THREE.DirectionalLight(0x93c5fd, 0.45);
+      dl2.position.set(-12, -6, -10);
+      scene.add(dl2);
+
+      const axesHelper = new THREE.AxesHelper(6.5);
+      axesHelper.visible = false;
+      scene.add(axesHelper);
+
+      const gridHelper = new THREE.GridHelper(16, 16, 0x334155, 0x1e293b);
+      gridHelper.position.y = -4.9;
+      gridHelper.visible = false;
+      scene.add(gridHelper);
+
+      // =======================================================================
+      // 3. UV-SCROLLING DIRECTIONAL CHEVRON TEXTURES
+      // =======================================================================
+      function makeChevronTex() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#888888';
+        ctx.fillRect(0, 0, 256, 64);
+        for (let x = 0; x < 256; x += 128) {
+          ctx.save();
+          ctx.translate(x, 0);
+          const g = ctx.createLinearGradient(10, 0, 106, 0);
+          g.addColorStop(0, 'rgba(255,255,255,0)');
+          g.addColorStop(0.7, 'rgba(255,255,255,0.65)');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(10, 0, 96, 64);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 9;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(42, 6);
+          ctx.lineTo(94, 32);
+          ctx.lineTo(42, 58);
+          ctx.stroke();
+          ctx.restore();
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        return t;
+      }
+
+      const TEX = {
+        art: makeChevronTex(),
+        artRev: makeChevronTex(),
+        vein: makeChevronTex(),
+        veinRev: makeChevronTex()
+      };
+
+      // =======================================================================
+      // 4. REGISTRIES & GEOMETRY BUILDERS
+      // =======================================================================
+      const meshReg = {};
+      SEGMENTS.forEach(s => { meshReg[s.id] = []; });
+      const shellMeshes = [];
+      const boundaryRings = [];
+      const comets = [];
+      const pickables = [];
+
+      const coneGeo = new THREE.ConeGeometry(0.085, 0.25, 8);
+      const tailGeo = new THREE.SphereGeometry(0.052, 7, 6);
+      const upVec = new THREE.Vector3(0, 1, 0);
+
+      function getPalette(flowType) {
+        if (flowType === 'arterial') return { head: 0xfff7cc, tail: 0xfacc15, isArt: true };
+        if (flowType === 'venous_sup') return { head: 0xe0f2fe, tail: 0x38bdf8, isArt: false };
+        if (flowType === 'venous_deep') return { head: 0xf3e8ff, tail: 0xc084fc, isArt: false };
+        return { head: 0xccfbf1, tail: 0x2dd4bf, isArt: false };
+      }
+
+      function regMesh(id, side, mesh, baseOp = 0.30, tag = '') {
+        mesh.userData = { id, side, tag };
+        scene.add(mesh);
+        meshReg[id].push({
+          mesh, side, tag, baseOp,
+          defCol: mesh.material.color.clone(),
+          defMap: mesh.material.map || null
+        });
+        pickables.push(mesh);
+      }
+
+      function addSeg(id, side, pts, r, segs = 20, cometN = 2, spd = 0.27, tag = '') {
+        const meta = SEG_MAP[id];
+        const pal = getPalette(meta.flowType);
+        const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+        const len = curve.getLength();
+        const geo = new THREE.TubeGeometry(curve, segs, r, 10, false);
+
+        const uv = geo.attributes.uv;
+        const rep = Math.max(1.0, len * 0.95);
+        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * rep);
+        uv.needsUpdate = true;
+
+        const mat = new THREE.MeshBasicMaterial({
+          map: pal.isArt ? TEX.art : TEX.vein,
+          color: meta.col,
+          transparent: true,
+          opacity: 0.30,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        regMesh(id, side, mesh, 0.30, tag);
+
+        // High-contrast comet: cone head + 3 trailing fading glowing beads
+        const sc = Math.max(0.56, Math.min(1.2, r * 6.5));
+        for (let c = 0; c < cometN; c++) {
+          const head = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: pal.head, transparent: true, opacity: 0.98 }));
+          head.scale.setScalar(sc);
+          scene.add(head);
+
+          const tails = [];
+          const tSc = [0.82, 0.56, 0.34];
+          const tOp = [0.78, 0.46, 0.22];
+          for (let k = 0; k < 3; k++) {
+            const tm = new THREE.Mesh(tailGeo, new THREE.MeshBasicMaterial({ color: pal.tail, transparent: true, opacity: tOp[k] }));
+            tm.scale.setScalar(sc * tSc[k]);
+            scene.add(tm);
+            tails.push({ mesh: tm, ratio: tSc[k] });
+          }
+
+          comets.push({
+            id, side, tag, isArt: pal.isArt, curve, head, tails,
+            t: (c + 0.15) / cometN, spd, baseSc: sc, defHead: pal.head, defTail: pal.tail
+          });
+        }
+        return curve;
+      }
+
+      function addRing(id, side, pos, tan, r, col = 0xfef08a) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(r * 1.48, 0.024, 8, 20),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 })
+        );
+        ring.position.set(pos[0], pos[1], pos[2]);
+        ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(tan[0], tan[1], tan[2]).normalize());
+        scene.add(ring);
+        boundaryRings.push({ mesh: ring, id, side });
+      }
+
+      function addNode(id, side, pos, rx, ry, rz, col, op = 0.78) {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(1, 16, 12),
+          new THREE.MeshPhongMaterial({ color: col, emissive: new THREE.Color(col).multiplyScalar(0.35), transparent: true, opacity: op, depthWrite: false })
+        );
+        m.position.set(pos[0], pos[1], pos[2]);
+        m.scale.set(rx, ry, rz);
+        regMesh(id, side, m, op);
+      }
+
+      function mir(pts, s) { return pts.map(p => [p[0] * s, p[1], p[2]]); }
+      function mirP(p, s) { return [p[0] * s, p[1], p[2]]; }
+
+      // =======================================================================
+      // 5. ANATOMICAL SHELL ANCHORS (BRAIN, DURA, BRAINSTEM, FACE, NASAL SEPTUM)
+      // =======================================================================
+      function addShell(mesh, side = 'midline') {
+        mesh.userData.side = side;
+        scene.add(mesh);
+        shellMeshes.push(mesh);
+      }
+
+      [-1, 1].forEach(s => {
+        const side = s < 0 ? 'right' : 'left';
+        const hemi = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 16), new THREE.MeshPhongMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.055, depthWrite: false }));
+        hemi.scale.set(2.15, 2.35, 3.65);
+        hemi.position.set(s * 1.95, 3.2, -0.2);
+        addShell(hemi, side);
+
+        const cbl = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshPhongMaterial({ color: 0x64748b, transparent: true, opacity: 0.065, depthWrite: false }));
+        cbl.scale.set(1.3, 0.95, 1.15);
+        cbl.position.set(s * 1.15, 0.05, -2.35);
+        addShell(cbl, side);
+
+        const tGeo = new THREE.BufferGeometry();
+        tGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+          0, 2.25, -1.35,  0, 1.0, -3.75,  s * 2.85, 0.75, -1.65,
+          0, 2.25, -1.35,  s * 2.85, 0.75, -1.65,  s * 0.85, 0.9, 0.3
+        ]), 3));
+        tGeo.computeVertexNormals();
+        addShell(new THREE.Mesh(tGeo, new THREE.MeshPhongMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false })), side);
+
+        const fc = new THREE.CatmullRomCurve3(mir([
+          [0, 3.3, 3.55], [1.1, 2.4, 3.45], [2.0, 0.9, 2.85], [2.15, -0.6, 2.0], [1.5, -1.9, 2.4], [0, -2.1, 3.1]
+        ], s).map(p => new THREE.Vector3(...p)));
+        addShell(new THREE.Mesh(new THREE.TubeGeometry(fc, 22, 0.022, 6, false), new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.25 })), side);
+      });
+
+      const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 3.2, 14), new THREE.MeshPhongMaterial({ color: 0x64748b, transparent: true, opacity: 0.075, depthWrite: false }));
+      bs.position.set(0, -0.3, -0.95);
+      bs.rotation.x = 0.22;
+      addShell(bs, 'midline');
+
+      const fShape = new THREE.Shape();
+      fShape.moveTo(3.45, 2.65);
+      fShape.bezierCurveTo(2.7, 5.2, 0.8, 5.75, -0.3, 5.65);
+      fShape.bezierCurveTo(-2.1, 5.4, -3.55, 3.6, -3.75, 1.0);
+      fShape.lineTo(-1.35, 2.25);
+      fShape.bezierCurveTo(-0.4, 2.8, 1.1, 3.1, 2.2, 2.7);
+      fShape.lineTo(3.45, 2.65);
+      const fGeo = new THREE.ShapeGeometry(fShape, 24);
+      fGeo.rotateY(-Math.PI / 2);
+      addShell(new THREE.Mesh(fGeo, new THREE.MeshPhongMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false })));
+
+      const nShape = new THREE.Shape();
+      nShape.moveTo(1.85, -0.55); nShape.lineTo(4.25, -0.5); nShape.lineTo(4.5, 0.1); nShape.lineTo(3.65, 1.35); nShape.lineTo(1.85, 1.1); nShape.closePath();
+      const nGeo = new THREE.ShapeGeometry(nShape, 8);
+      nGeo.rotateY(-Math.PI / 2);
+      addShell(new THREE.Mesh(nGeo, new THREE.MeshPhongMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false })));
+
+      // =======================================================================
+      // 6. BUILD ALL 85 END-TO-END CONNECTED 3D SEGMENTS
+      // =======================================================================
+      [-1, 1].forEach(s => {
+        const side = s < 0 ? 'right' : 'left';
+
+        // GROUP 1: CCA & ICA C1-C7 + OphA, AChA, PComA
+        addSeg('cca', side, mir([[1.35,-4.8,0.1],[1.35,-3.6,0.15],[1.35,-2.5,0.2]], s), 0.15, 16, 2, 0.30);
+        addRing('cca', side, mirP([1.35,-2.5,0.2], s), [0,1,0], 0.15);
+
+        addSeg('ica_c1', side, mir([[1.35,-2.5,0.2],[1.4,-1.5,-0.05],[1.32,-0.55,0.05]], s), 0.12, 18, 2, 0.28);
+        addRing('ica_c1', side, mirP([1.32,-0.55,0.05], s), [0,1,0], 0.12);
+
+        addSeg('ica_c2', side, mir([[1.32,-0.55,0.05],[1.28,0.05,0.1],[0.95,0.15,0.45]], s), 0.118, 18, 2, 0.28);
+        addRing('ica_c2', side, mirP([0.95,0.15,0.45], s), [-s,0.2,0.8], 0.118);
+
+        addSeg('ica_c3', side, mir([[0.95,0.15,0.45],[0.86,0.26,0.56],[0.80,0.38,0.68]], s), 0.116, 12, 1, 0.28);
+        addRing('ica_c3', side, mirP([0.80,0.38,0.68], s), [-s*0.4,0.6,0.7], 0.116);
+
+        addSeg('ica_c4', side, mir([[0.80,0.38,0.68],[0.78,0.68,1.25],[0.76,0.98,0.92]], s), 0.115, 22, 2, 0.28);
+        addRing('ica_c4', side, mirP([0.76,0.98,0.92], s), [0,0.7,-0.7], 0.115);
+
+        addSeg('ica_c5', side, mir([[0.76,0.98,0.92],[0.75,1.07,0.86],[0.74,1.16,0.82]], s), 0.112, 10, 1, 0.28);
+        addRing('ica_c5', side, mirP([0.74,1.16,0.82], s), [0,0.9,-0.4], 0.112);
+
+        addSeg('ica_c6', side, mir([[0.74,1.16,0.82],[0.73,1.27,0.86],[0.73,1.38,0.92]], s), 0.11, 10, 1, 0.28);
+        addRing('ica_c6', side, mirP([0.73,1.38,0.92], s), [0,0.9,0.4], 0.11);
+
+        addSeg('ica_c7', side, mir([[0.73,1.38,0.92],[0.72,1.50,0.97],[0.72,1.62,1.02]], s), 0.108, 10, 1, 0.28);
+        addRing('ica_c7', side, mirP([0.72,1.62,1.02], s), [0,1,0.3], 0.108);
+
+        addSeg('opha', side, mir([[0.73,1.27,0.86],[0.82,1.22,2.05],[0.78,1.18,3.15]], s), 0.068, 18, 2, 0.24, 'opha_rev');
+        addSeg('acha', side, mir([[0.72,1.52,0.98],[0.95,1.52,0.35],[1.25,1.48,-0.35]], s), 0.048, 14, 2, 0.24);
+        addSeg('pcoma', side, mir([[0.58,1.22,-0.38],[0.66,1.34,0.28],[0.72,1.46,0.95]], s), 0.058, 14, 2, 0.18);
+
+        // GROUP 2: ACA A1-A5, CMA & MCA M1-M4, LSA
+        addSeg('aca_a1', side, mir([[0.72,1.62,1.02],[0.45,1.68,1.38],[0.18,1.72,1.65]], s), 0.082, 14, 2, 0.26);
+        addRing('aca_a1', side, mirP([0.18,1.72,1.65], s), [0,0.5,0.85], 0.082);
+
+        addSeg('aca_a2', side, mir([[0.18,1.72,1.65],[0.17,2.25,2.15],[0.16,2.75,2.45]], s), 0.08, 16, 2, 0.25);
+        addRing('aca_a2', side, mirP([0.16,2.75,2.45], s), [0,0.9,0.4], 0.08);
+
+        addSeg('aca_a3', side, mir([[0.16,2.75,2.45],[0.16,3.35,2.55],[0.16,3.75,2.05]], s), 0.078, 16, 2, 0.25);
+        addRing('aca_a3', side, mirP([0.16,3.75,2.05], s), [0,0.4,-0.9], 0.078);
+
+        addSeg('aca_a4', side, mir([[0.16,3.75,2.05],[0.16,3.95,0.85],[0.17,3.88,-0.25]], s), 0.072, 16, 2, 0.24);
+        addRing('aca_a4', side, mirP([0.17,3.88,-0.25], s), [0,-0.2,-0.98], 0.072);
+
+        addSeg('aca_a5', side, mir([[0.17,3.88,-0.25],[0.18,3.62,-1.05],[0.18,3.15,-1.65]], s), 0.066, 14, 2, 0.24);
+        addSeg('cma', side, mir([[0.16,3.55,2.35],[0.19,4.35,1.85],[0.20,4.75,0.35],[0.20,4.55,-0.95]], s), 0.062, 22, 2, 0.24);
+
+        addSeg('mca_m1', side, mir([[0.72,1.62,1.02],[1.55,1.75,0.92],[2.45,1.88,0.82]], s), 0.10, 16, 2, 0.27);
+        addRing('mca_m1', side, mirP([2.45,1.88,0.82], s), [s,0.15,-0.1], 0.10);
+
+        addSeg('lsa', side, mir([[1.35,1.72,0.95],[1.38,2.25,0.88],[1.42,2.72,0.82]], s), 0.04, 10, 1, 0.22);
+        addSeg('lsa', side, mir([[1.75,1.78,0.90],[1.78,2.32,0.82],[1.80,2.78,0.72]], s), 0.04, 10, 1, 0.22);
+
+        addSeg('mca_m2', side, mir([[2.45,1.88,0.82],[2.85,2.45,0.65],[3.05,2.95,0.15]], s), 0.075, 16, 2, 0.25);
+        addSeg('mca_m2', side, mir([[2.45,1.88,0.82],[2.95,2.15,0.05],[3.15,2.45,-0.85]], s), 0.075, 16, 2, 0.25);
+        addRing('mca_m2', side, mirP([3.05,2.95,0.15], s), [s*0.4,0.8,-0.5], 0.075);
+
+        addSeg('mca_m3', side, mir([[3.05,2.95,0.15],[3.55,3.15,0.35],[3.82,3.35,0.15]], s), 0.068, 14, 2, 0.25);
+        addSeg('mca_m3', side, mir([[3.15,2.45,-0.85],[3.65,2.55,-0.95],[3.88,2.75,-1.25]], s), 0.068, 14, 2, 0.25);
+        addRing('mca_m3', side, mirP([3.82,3.35,0.15], s), [s,0.4,0], 0.068);
+
+        addSeg('mca_m4', side, mir([[3.82,3.35,0.15],[3.75,4.15,0.45],[3.25,4.75,-0.15]], s), 0.06, 16, 2, 0.24);
+        addSeg('mca_m4', side, mir([[3.88,2.75,-1.25],[3.72,3.55,-1.85],[3.15,4.15,-2.35]], s), 0.06, 16, 2, 0.24);
+
+        // GROUP 3: VA V1-V4, PICA, AICA, SCA, PCA P1-P4
+        addSeg('va_v1', side, mir([[1.05,-4.8,-1.2],[1.0,-4.2,-1.35],[0.95,-3.6,-1.45]], s), 0.095, 12, 2, 0.26);
+        addRing('va_v1', side, mirP([0.95,-3.6,-1.45], s), [0,1,-0.2], 0.095);
+
+        addSeg('va_v2', side, mir([[0.95,-3.6,-1.45],[0.95,-2.55,-1.48],[0.95,-1.55,-1.48]], s), 0.095, 16, 2, 0.26);
+        addRing('va_v2', side, mirP([0.95,-1.55,-1.48], s), [0,1,0], 0.095);
+
+        addSeg('va_v3', side, mir([[0.95,-1.55,-1.48],[1.15,-1.1,-1.65],[0.72,-0.85,-1.25]], s), 0.092, 14, 2, 0.26);
+        addRing('va_v3', side, mirP([0.72,-0.85,-1.25], s), [-s,0.5,0.7], 0.092);
+
+        addSeg('va_v4', side, mir([[0.72,-0.85,-1.25],[0.35,-0.52,-0.92],[0.0,-0.25,-0.72]], s), 0.092, 14, 2, 0.26);
+        addSeg('pica', side, mir([[0.45,-0.62,-1.0],[1.05,-0.65,-1.55],[0.95,-0.35,-2.35]], s), 0.052, 14, 2, 0.23);
+        addSeg('aica', side, mir([[0.0,0.12,-0.62],[0.85,0.15,-0.85],[1.45,0.05,-1.35]], s), 0.052, 14, 2, 0.23);
+        addSeg('sca', side, mir([[0.0,1.02,-0.42],[0.85,0.98,-0.68],[1.45,0.82,-1.65]], s), 0.058, 14, 2, 0.24);
+
+        addSeg('pca_p1', side, mir([[0.0,1.18,-0.38],[0.30,1.20,-0.38],[0.58,1.22,-0.38]], s), 0.082, 10, 1, 0.25);
+        addRing('pca_p1', side, mirP([0.58,1.22,-0.38], s), [s,0.1,-0.3], 0.082);
+
+        addSeg('pca_p2', side, mir([[0.58,1.22,-0.38],[1.05,1.32,-0.78],[1.35,1.42,-1.35]], s), 0.08, 14, 2, 0.25);
+        addRing('pca_p2', side, mirP([1.35,1.42,-1.35], s), [s*0.4,0.2,-0.9], 0.08);
+
+        addSeg('pca_p3', side, mir([[1.35,1.42,-1.35],[1.52,1.56,-1.88],[1.55,1.72,-2.35]], s), 0.075, 12, 2, 0.24);
+        addRing('pca_p3', side, mirP([1.55,1.72,-2.35], s), [0,0.3,-0.95], 0.075);
+
+        addSeg('pca_p4', side, mir([[1.55,1.72,-2.35],[1.42,2.02,-2.95],[1.05,2.25,-3.35]], s), 0.068, 14, 2, 0.24);
+
+        // GROUP 4: ECA, STA, Maxillary 1-3, MMA, IAA, SPA, GPA, Facial, SLA, AA, DNA, AEA, PEA, KP
+        addSeg('eca_prox', side, mir([[1.35,-2.5,0.2],[1.52,-1.95,0.48],[1.68,-1.35,0.75]], s), 0.115, 14, 2, 0.28);
+        addRing('eca_prox', side, mirP([1.68,-1.35,0.75], s), [s*0.4,0.8,0.4], 0.115);
+
+        addSeg('eca_dist', side, mir([[1.68,-1.35,0.75],[1.92,-0.85,0.77],[2.15,-0.35,0.78]], s), 0.105, 14, 2, 0.28);
+        addSeg('sta', side, mir([[2.15,-0.35,0.78],[2.65,0.85,0.88],[2.85,2.35,1.15],[2.45,3.75,1.35]], s), 0.072, 20, 2, 0.25);
+
+        addSeg('ma_1', side, mir([[2.15,-0.35,0.78],[1.82,-0.22,1.18]], s), 0.092, 10, 1, 0.26);
+        addRing('ma_1', side, mirP([1.82,-0.22,1.18], s), [-s*0.7,0.2,0.7], 0.092);
+        addSeg('mma', side, mir([[1.98,-0.28,0.98],[1.95,0.55,0.92],[2.65,1.85,0.72],[2.95,3.15,0.35]], s), 0.058, 20, 2, 0.24);
+        addSeg('iaa', side, mir([[1.95,-0.29,1.02],[1.85,-1.15,1.45],[1.35,-1.75,2.25]], s), 0.052, 14, 2, 0.23);
+
+        addSeg('ma_2', side, mir([[1.82,-0.22,1.18],[1.42,-0.08,1.62]], s), 0.088, 10, 1, 0.26);
+        addRing('ma_2', side, mirP([1.42,-0.08,1.62], s), [-s*0.7,0.2,0.7], 0.088);
+
+        addSeg('ma_3', side, mir([[1.42,-0.08,1.62],[0.98,0.02,1.95]], s), 0.082, 10, 1, 0.26);
+        addRing('ma_3', side, mirP([0.98,0.02,1.95], s), [-s*0.8,0.1,0.5], 0.082);
+
+        addSeg('spa', side, mir([[0.98,0.02,1.95],[0.20,0.05,2.15],[0.12,-0.06,3.62]], s), 0.068, 20, 2, 0.24);
+        addSeg('gpa', side, mir([[0.98,0.02,1.95],[0.78,-0.75,2.25],[0.45,-0.82,3.15],[0.12,-0.12,3.65]], s), 0.052, 18, 2, 0.22);
+
+        addSeg('fa_cerv', side, mir([[1.68,-1.35,0.75],[1.95,-1.25,1.95],[1.78,-0.92,2.65]], s), 0.084, 14, 2, 0.26);
+        addRing('fa_cerv', side, mirP([1.78,-0.92,2.65], s), [-s*0.3,0.6,0.7], 0.084);
+
+        addSeg('fa_fac', side, mir([[1.78,-0.92,2.65],[1.55,-0.35,3.35],[1.18,0.15,3.65]], s), 0.08, 14, 2, 0.26);
+        addRing('fa_fac', side, mirP([1.18,0.15,3.65], s), [-s*0.5,0.7,0.5], 0.08);
+
+        addSeg('sla', side, mir([[1.42,-0.25,3.45],[0.72,-0.45,3.95],[0.12,-0.08,3.68]], s), 0.055, 14, 2, 0.22);
+        addSeg('aa', side, mir([[1.18,0.15,3.65],[0.82,0.68,3.88],[0.55,1.12,3.85]], s), 0.068, 14, 2, 0.25);
+        addSeg('dna', side, mir([[0.78,1.18,3.15],[0.68,1.15,3.55],[0.55,1.12,3.85]], s), 0.058, 12, 1, 0.24, 'dna_rev');
+        addSeg('aea', side, mir([[0.78,1.20,2.75],[0.22,0.88,3.15],[0.11,-0.04,3.64]], s), 0.052, 16, 2, 0.22);
+        addSeg('pea', side, mir([[0.80,1.21,2.25],[0.22,0.78,2.55],[0.12,0.12,3.25]], s), 0.048, 14, 1, 0.22);
+        addNode('kp', side, mirP([0.10,-0.06,3.66], s), 0.12, 0.24, 0.28, 0xfacc15, 0.88);
+
+        // GROUP 5: Superficial Veins & Bilateral Sinuses
+        addSeg('scv', side, mir([[2.95,3.95,1.45],[2.15,4.95,1.25],[0.95,5.48,0.95],[0.14,5.58,0.85]], s), 0.062, 16, 2, 0.20);
+        addSeg('smcv', side, mir([[3.35,2.45,0.45],[2.65,1.65,1.35],[0.88,0.82,1.25]], s), 0.068, 18, 2, 0.21);
+        addSeg('vot', side, mir([[3.35,2.45,0.45],[3.25,3.75,-0.15],[2.15,5.05,-0.55],[0.14,5.58,-0.65]], s), 0.072, 20, 2, 0.22);
+        addSeg('vol', side, mir([[3.35,2.45,0.45],[3.55,1.72,-0.85],[3.15,1.05,-1.85],[2.35,0.82,-2.65]], s), 0.072, 20, 2, 0.22);
+
+        addSeg('ts', side, mir([[0.0,1.0,-3.75],[1.25,0.92,-3.45],[2.35,0.82,-2.65],[2.85,0.75,-1.65]], s), 0.14, 22, 3, 0.22);
+        addRing('ts', side, mirP([2.85,0.75,-1.65], s), [s*0.3,-0.6,0.7], 0.14, 0x7dd3fc);
+
+        addSeg('sigs', side, mir([[2.85,0.75,-1.65],[2.88,0.18,-1.55],[2.35,-0.45,-1.25],[1.85,-0.78,-0.88]], s), 0.145, 22, 3, 0.23);
+        addRing('sigs', side, mirP([1.85,-0.78,-0.88], s), [-s*0.3,-0.9,0.2], 0.145, 0x7dd3fc);
+
+        // GROUP 6: Deep Cerebral Veins
+        addSeg('tsv', side, mir([[0.15,2.75,1.65],[0.22,2.62,1.25],[0.26,2.52,0.95]], s), 0.048, 10, 1, 0.21);
+        addSeg('tsv', side, mir([[0.85,2.85,0.85],[0.52,2.68,0.92],[0.26,2.52,0.95]], s), 0.052, 10, 1, 0.21);
+        addRing('tsv', side, mirP([0.26,2.52,0.95], s), [0,0,-1], 0.06, 0xe9d5ff);
+
+        addSeg('icv', side, mir([[0.26,2.52,0.95],[0.24,2.45,0.05],[0.18,2.32,-0.65],[0.06,2.22,-0.92]], s), 0.065, 16, 2, 0.22);
+        addSeg('bvr', side, mir([[0.85,1.65,0.88],[0.98,1.58,0.05],[0.72,1.82,-0.58],[0.08,2.20,-0.92]], s), 0.062, 16, 2, 0.22);
+
+        // GROUP 7: Skull Base Sinuses, Facial & Cervical Veins
+        addNode('cs', side, mirP([0.78,0.72,0.95], s), 0.30, 0.30, 0.55, 0x14b8a6, 0.36);
+        addSeg('sps', side, mir([[0.85,0.72,0.52],[1.85,0.72,-0.55],[2.85,0.75,-1.65]], s), 0.068, 16, 2, 0.21);
+        addSeg('ips', side, mir([[0.78,0.52,0.48],[1.32,-0.15,-0.25],[1.85,-0.78,-0.88]], s), 0.075, 16, 2, 0.22);
+
+        addSeg('av', side, mir([[0.65,1.95,3.75],[0.62,1.45,3.88],[0.62,1.08,3.82]], s), 0.065, 12, 2, 0.22, 'danger_v');
+        addSeg('sov', side, mir([[0.62,1.08,3.82],[0.92,1.18,2.55],[0.82,0.95,1.65],[0.78,0.78,1.28]], s), 0.068, 18, 2, 0.22, 'danger_v');
+        addSeg('iov', side, mir([[0.75,0.72,3.45],[1.05,0.55,2.35],[0.85,0.62,1.35]], s), 0.052, 14, 1, 0.21, 'danger_v');
+        addSeg('fv', side, mir([[0.62,1.08,3.82],[1.15,0.18,3.55],[1.65,-0.82,2.75],[2.05,-1.85,1.55],[1.85,-2.75,-0.55]], s), 0.082, 24, 3, 0.23, 'fv_rev');
+        addSeg('dfv', side, mir([[1.48,-0.45,3.02],[1.62,-0.25,2.22],[1.65,-0.08,1.45]], s), 0.065, 12, 2, 0.21, 'danger_v');
+
+        addNode('pvp', side, mirP([1.65,-0.08,1.45], s), 0.30, 0.34, 0.45, 0x0891b2, 0.42);
+        addSeg('pvp', side, mir([[1.65,-0.08,1.45],[1.22,0.35,1.18],[0.85,0.68,1.02]], s), 0.056, 12, 2, 0.20, 'danger_v');
+
+        addSeg('rmv_ant', side, mir([[1.65,-0.08,1.45],[2.25,-0.32,0.68],[2.25,-1.65,0.25],[1.85,-2.75,-0.55]], s), 0.072, 18, 2, 0.22);
+        addRing('rmv_ant', side, mirP([2.25,-1.65,0.25], s), [0,-1,0], 0.075, 0x7dd3fc);
+        addSeg('rmv_post', side, mir([[2.25,-1.65,0.25],[2.42,-2.25,0.05],[2.52,-2.85,-0.08]], s), 0.068, 12, 1, 0.22);
+
+        addSeg('ijv', side, mir([[1.85,-0.78,-0.88],[1.85,-2.75,-0.55],[1.82,-4.8,-0.45]], s), 0.175, 20, 3, 0.26);
+        addSeg('ejv', side, mir([[2.52,-2.85,-0.08],[2.62,-3.85,-0.22],[2.68,-4.8,-0.35]], s), 0.088, 14, 2, 0.24);
+      });
+
+      // MIDLINE STRUCTURES
+      addSeg('acoma', 'midline', [[0.18,1.72,1.65],[0.0,1.73,1.67],[-0.18,1.72,1.65]], 0.062, 10, 2, 0.18);
+      addSeg('asa', 'midline', [[0.0,-0.40,-0.82],[0.0,-1.15,-0.98],[0.0,-2.15,-1.15]], 0.048, 12, 1, 0.22);
+      addSeg('ba_inf', 'midline', [[0.0,-0.25,-0.72],[0.0,0.12,-0.62],[0.0,0.48,-0.55]], 0.125, 12, 2, 0.28);
+      addRing('ba_inf', 'midline', [0.0,0.48,-0.55], [0,0.95,0.2], 0.125);
+      addSeg('ba_sup', 'midline', [[0.0,0.48,-0.55],[0.0,0.85,-0.46],[0.0,1.18,-0.38]], 0.125, 12, 2, 0.28);
+
+      addSeg('sss_ant', 'midline', [[0,2.65,3.45],[0,4.55,2.75],[0,5.58,0.85]], 0.12, 20, 3, 0.20);
+      addRing('sss_ant', 'midline', [0,5.58,0.85], [0,0.2,-0.98], 0.12, 0x7dd3fc);
+      addSeg('sss_mid', 'midline', [[0,5.58,0.85],[0,5.68,-0.65],[0,4.85,-2.15]], 0.145, 20, 3, 0.20);
+      addRing('sss_mid', 'midline', [0,4.85,-2.15], [0,-0.55,-0.83], 0.145, 0x7dd3fc);
+      addSeg('sss_post', 'midline', [[0,4.85,-2.15],[0,3.25,-3.45],[0,1.0,-3.75]], 0.17, 20, 3, 0.21);
+
+      addSeg('iss', 'midline', [[0,2.95,1.85],[0,3.15,0.45],[0,2.75,-0.75],[0,2.25,-1.35]], 0.075, 20, 2, 0.20);
+      addSeg('vog', 'midline', [[0,2.20,-0.92],[0,2.24,-1.15],[0,2.25,-1.35]], 0.11, 10, 2, 0.24);
+      addRing('vog', 'midline', [0,2.25,-1.35], [0,-0.4,-0.9], 0.11, 0xe9d5ff);
+      addSeg('sts', 'midline', [[0,2.25,-1.35],[0,1.62,-2.55],[0,1.0,-3.75]], 0.13, 18, 3, 0.22);
+      addNode('cos', 'midline', [0,1.0,-3.75], 0.28, 0.24, 0.24, 0x1d4ed8, 0.85);
+
+      addSeg('ics', 'midline', [[-0.72,0.72,1.18],[0,0.72,1.22],[0.72,0.72,1.18]], 0.055, 10, 1, 0.18, 'danger_v');
+      addSeg('ics', 'midline', [[0.72,0.68,0.68],[0,0.68,0.64],[-0.72,0.68,0.68]], 0.055, 10, 1, 0.18, 'danger_v');
+
+      // =======================================================================
+      // 7. STATE (STRICT SINGLE-SEGMENT & SINGLE-SIDE DEFAULTS!)
+      // =======================================================================
+      const state = {
+        layer: 'full',
+        sideFilter: 'both',
+        solo: false,
+        trace: false,           // OFF by default!
+        singleSideClick: true,  // ON by default!
+        xray: false,
+        shell: true,
+        rings: true,
+        playing: true,
+        speed: 1.0,
+        sim: 'normal',
+        tree: null,
+        treeStepIdx: 0,
+        selectedId: null,
+        selectedSide: null,     // 'right' | 'left' | 'both' | 'midline'
+        search: '',
+        eye: {}
+      };
+      SEGMENTS.forEach(s => { state.eye[s.id] = true; });
+
+      const CAMS = {
+        overview:  { pos: [-9.6, 4.2, 10.6], tgt: [0, 1.2, 0.4] },
+        superior:  { pos: [0.0, 14.2, 0.8],  tgt: [0, 1.8, 0.2] },
+        right_lat: { pos: [-13.5, 1.8, 0.2], tgt: [0, 1.5, 0.2] },
+        anterior:  { pos: [0.0, 1.0, 13.5],  tgt: [0, 0.6, 1.5] },
+        sagittal:  { pos: [-7.8, 1.8, 2.2],  tgt: [0, 1.5, 1.2] },
+        posterior: { pos: [0.0, 1.8, -12.5], tgt: [0, 0.8, -1.5] },
+        inferior:  { pos: [0.0, -5.8, 7.2],  tgt: [0, 0.8, 0.4] }
+      };
+
+      let camAnim = null;
+      function moveCam(key) {
+        const p = CAMS[key];
+        if (!p) return;
+        camAnim = { sP: camera.position.clone(), eP: new THREE.Vector3(...p.pos), sT: controls.target.clone(), eT: new THREE.Vector3(...p.tgt), t: 0 };
+        document.querySelectorAll('#cam-row [data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
+      }
+      controls.addEventListener('start', () => { camAnim = null; });
+
+      function focusCameraOnSelected() {
+        if (!state.selectedId) return;
+        const entries = meshReg[state.selectedId].filter(e => e.mesh.visible);
+        if (!entries.length) return;
+        const box = new THREE.Box3();
+        entries.forEach(e => box.expandByObject(e.mesh));
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        const dir = camera.position.clone().sub(controls.target).normalize();
+        const dist = Math.max(4.2, box.getSize(new THREE.Vector3()).length() * 2.4);
+        camAnim = {
+          sP: camera.position.clone(),
+          eP: center.clone().add(dir.multiplyScalar(dist)),
+          sT: controls.target.clone(),
+          eT: center,
+          t: 0
+        };
+      }
+
+      // =======================================================================
+      // 8. CORE VISIBILITY, SOLO, TRACE & SIMULATION ENGINE
+      // =======================================================================
+      function layerAllows(s) {
+        if (state.tree) return TREES[state.tree].ids.includes(s.id);
+        return true;
+      }
+
+      function applyPresetMask(presetKey) {
+        state.layer = presetKey;
+        state.tree = null;
+        state.solo = false;
+        const CORTICAL_AV = new Set(['cca','ica_c1','ica_c2','ica_c3','ica_c4','ica_c5','ica_c6','ica_c7','acoma','aca_a1','aca_a2','aca_a3','aca_a4','aca_a5','cma','mca_m1','lsa','mca_m2','mca_m3','mca_m4','scv','smcv','vot','vol','sss_ant','sss_mid','sss_post','cos','ts','sigs','ijv']);
+        const DEEP_AV = new Set(['ica_c6','ica_c7','acha','pcoma','ba_inf','ba_sup','pca_p1','pca_p2','pca_p3','pca_p4','tsv','icv','bvr','vog','iss','sts','cos','ts','sigs','ijv']);
+        const CAV_AV = new Set(['ica_c2','ica_c3','ica_c4','ica_c5','ica_c6','opha','aa','dna','cs','ics','sps','ips','sov','iov','av','fv','dfv','pvp','smcv','sigs','ijv']);
+        const FACENOSE_AV = new Set(['opha','cs','ics','sov','iov','av','fv','dfv','pvp','rmv_ant','rmv_post','ijv','ejv']);
+
+        SEGMENTS.forEach(s => {
+          if (presetKey === 'full') state.eye[s.id] = true;
+          else if (presetKey === 'none') state.eye[s.id] = false;
+          else if (presetKey === 'arterial') state.eye[s.id] = (s.flowType === 'arterial');
+          else if (presetKey === 'venous') state.eye[s.id] = (s.flowType !== 'arterial');
+          else if (presetKey === 'cortical_av') state.eye[s.id] = CORTICAL_AV.has(s.id);
+          else if (presetKey === 'deep_av') state.eye[s.id] = DEEP_AV.has(s.id);
+          else if (presetKey === 'cav_av') state.eye[s.id] = CAV_AV.has(s.id);
+          else if (presetKey === 'facenose') state.eye[s.id] = (s.group === 'g4' || FACENOSE_AV.has(s.id));
+          else state.eye[s.id] = true;
+        });
+      }
+
+      function sideFilterAllows(side) {
+        return state.sideFilter === 'both' || side === 'midline' || side === state.sideFilter;
+      }
+
+      function isSelectedMatch(id, side) {
+        if (!state.selectedId || id !== state.selectedId) return false;
+        if (!state.selectedSide || state.selectedSide === 'both' || side === 'midline') return true;
+        return side === state.selectedSide;
+      }
+
+      function getTracedSet() {
+        if (!state.selectedId || !state.trace) return null;
+        const m = SEG_MAP[state.selectedId];
+        const set = new Set([state.selectedId]);
+        (m.upstream || []).forEach(u => set.add(u));
+        (m.downstream || []).forEach(d => set.add(d));
+        return set;
+      }
+
+      const EPI_IDS = new Set(['kp','aea','pea','spa','gpa','sla','opha','ma_3','ma_2','ma_1','fa_fac','fa_cerv']);
+
+      function updateVisuals() {
+        const traced = getTracedSet();
+        const soloActive = state.solo && Boolean(state.selectedId);
+
+        shellMeshes.forEach(sm => {
+          sm.visible = state.shell && sideFilterAllows(sm.userData.side || 'midline');
+        });
+
+        SEGMENTS.forEach(s => {
+          const id = s.id;
+          const baseAllow = state.eye[id] && layerAllows(s);
+
+          meshReg[id].forEach(e => {
+            let vis = baseAllow && sideFilterAllows(e.side);
+            const isSel = isSelectedMatch(id, e.side);
+            const isTraced = Boolean(traced && traced.has(id) && (!state.selectedSide || state.selectedSide === 'both' || e.side === 'midline' || e.side === state.selectedSide));
+
+            // SOLO MODE: completely hide all other vessels!
+            if (soloActive) {
+              vis = vis && (isSel || (state.trace && isTraced));
+            }
+
+            e.mesh.visible = vis;
+            if (!vis) return;
+
+            let op = state.xray ? 0.08 : e.baseOp;
+            let col = e.defCol.clone();
+            let map = e.defMap;
+
+            // Clinical Sim Overrides
+            if (state.sim === 'ica_occ') {
+              if (['ica_c1','ica_c2','ica_c3','ica_c4','ica_c5'].includes(id) && e.side === 'right') {
+                op = 0.06;
+              } else if (id === 'acoma' || (id === 'pcoma' && e.side === 'right') || (['fa_cerv','fa_fac','aa'].includes(id) && e.side === 'right')) {
+                col.setHex(0xfacc15); op = state.xray ? 0.24 : 0.72;
+              } else if ((id === 'dna' || id === 'opha') && e.side === 'right') {
+                col.setHex(0xfacc15); op = state.xray ? 0.24 : 0.72; if (map) map = TEX.artRev;
+              }
+            } else if (state.sim === 'danger') {
+              if (e.tag === 'danger_v' || id === 'cs' || id === 'pvp') {
+                col.setHex(0xf43f5e); op = state.xray ? 0.24 : 0.72;
+              } else if (e.tag === 'fv_rev') {
+                col.setHex(0xf43f5e); op = state.xray ? 0.22 : 0.66; if (map) map = TEX.veinRev;
+              }
+            } else if (state.sim === 'epistaxis') {
+              op = EPI_IDS.has(id) ? (state.xray ? 0.22 : 0.72) : 0.05;
+            }
+
+            // Selection / Ghosting (strict single-segment by default!)
+            if (state.selectedId && !soloActive) {
+              if (isSel) {
+                op = state.xray ? 0.28 : 0.84;
+              } else if (state.trace && isTraced) {
+                op = state.xray ? 0.18 : 0.54;
+              } else {
+                op = 0.06; // Ultra-clean ghost for unselected vessels
+              }
+            }
+
+            e.mesh.material.opacity = op;
+            e.mesh.material.color.copy(col);
+            if (e.mesh.material.map !== undefined && map) e.mesh.material.map = map;
+          });
+        });
+
+        // Boundary Rings
+        boundaryRings.forEach(br => {
+          const s = SEG_MAP[br.id];
+          let vis = state.rings && state.eye[br.id] && layerAllows(s) && sideFilterAllows(br.side);
+          const isSel = isSelectedMatch(br.id, br.side);
+          if (soloActive) vis = vis && isSel;
+          br.mesh.visible = vis;
+          if (vis) {
+            br.mesh.material.opacity = isSel ? 1.0 : (state.selectedId ? 0.15 : 0.68);
+            br.mesh.scale.setScalar(isSel ? 1.3 : 1.0);
+          }
+        });
+
+        // High-Contrast Flow Comets (HIDE comets on unselected vessels when a segment is selected!)
+        comets.forEach(c => {
+          const s = SEG_MAP[c.id];
+          let vis = state.eye[c.id] && layerAllows(s) && sideFilterAllows(c.side);
+          const isSel = isSelectedMatch(c.id, c.side);
+          const isTraced = Boolean(traced && traced.has(c.id) && (!state.selectedSide || state.selectedSide === 'both' || c.side === 'midline' || c.side === state.selectedSide));
+
+          if (state.selectedId) {
+            vis = vis && (isSel || (state.trace && isTraced));
+          }
+
+          let hCol = c.defHead, tCol = c.defTail, sm = state.xray ? 1.35 : 1.0;
+          if (state.sim === 'ica_occ') {
+            if (['ica_c1','ica_c2','ica_c3','ica_c4','ica_c5'].includes(c.id) && c.side === 'right') vis = false;
+            else if (c.id === 'acoma' || (['pcoma','fa_cerv','fa_fac','aa','dna','opha'].includes(c.id) && c.side === 'right')) {
+              hCol = 0xfef08a; tCol = 0xfacc15; sm *= 1.35;
+            }
+          } else if (state.sim === 'danger') {
+            if (c.tag === 'danger_v' || c.tag === 'fv_rev' || c.id === 'cs' || c.id === 'pvp') {
+              hCol = 0xfdf2f8; tCol = 0xf43f5e; sm *= 1.35;
+            }
+          } else if (state.sim === 'epistaxis' && !EPI_IDS.has(c.id)) {
+            vis = false;
+          }
+
+          c.head.visible = vis;
+          c.head.material.color.setHex(hCol);
+          c.head.scale.setScalar(c.baseSc * sm);
+          c.tails.forEach(tl => {
+            tl.mesh.visible = vis;
+            tl.mesh.material.color.setHex(tCol);
+            tl.mesh.scale.setScalar(c.baseSc * sm * tl.ratio);
+          });
+        });
+
+        updateUIState();
+      }
+
+      // =======================================================================
+      // 9. UI SYNC (HEADER PILL, DETAIL CARD, WALKTHROUGH, CHIPS)
+      // =======================================================================
+      function formatIdList(ids) {
+        if (!ids || !ids.length) return 'Terminal / Capillary Bed (末梢微血管網)';
+        return ids.map(id => SEG_MAP[id] ? `${SEG_MAP[id].abbr} (${SEG_MAP[id].en})` : id).join(' · ');
+      }
+
+      function updateUIState() {
+        const pill = document.getElementById('active-summary-pill');
+        const btnSolo = document.getElementById('btn-solo');
+        const btnTrace = document.getElementById('btn-trace');
+        const btnScope = document.getElementById('btn-scope');
+        const cardSolo = document.getElementById('card-btn-solo');
+        const cardTrace = document.getElementById('card-btn-trace');
+
+        btnSolo.classList.toggle('solo-on', state.solo);
+        btnSolo.textContent = `🎯 Solo Selected (獨顯此段・其餘全隱藏): ${state.solo ? 'ON' : 'OFF'}`;
+        cardSolo.classList.toggle('solo-on', state.solo);
+
+        btnTrace.classList.toggle('toggle-on', state.trace);
+        btnTrace.textContent = `🔗 Trace Up/Down (追蹤上下游): ${state.trace ? 'ON' : 'OFF'}`;
+        cardTrace.classList.toggle('toggle-on', state.trace);
+
+        btnScope.classList.toggle('toggle-on', state.singleSideClick);
+        btnScope.textContent = state.singleSideClick ? '👁 Click Scope: Single Side (僅選單側)' : '👁 Click Scope: Pair Both Sides (雙側同步)';
+
+        // Detail Card
+        const dot = document.getElementById('det-dot');
+        const abbr = document.getElementById('det-abbr');
+        const en = document.getElementById('det-en');
+        const zh = document.getElementById('det-zh');
+        const sBadge = document.getElementById('det-side');
+        const bounds = document.getElementById('det-bounds');
+        const br = document.getElementById('det-branches');
+        const flow = document.getElementById('det-flow');
+        const clin = document.getElementById('det-clinical');
+
+        if (!state.selectedId) {
+          const onList = SEGMENTS.filter(s => state.eye[s.id]);
+          const onArt = onList.filter(s => s.flowType === 'arterial').length;
+          const onVein = onList.length - onArt;
+          pill.textContent = `自訂顯示中：${onList.length} / ${SEGMENTS.length} 段（動脈 ${onArt}・靜脈 ${onVein}）`;
+          dot.style.background = '#38bdf8';
+          abbr.textContent = 'ATLAS';
+          en.textContent = 'Head & Brain Vascular Flow 3D Atlas (85 Segments)';
+          zh.textContent = '全頭頸與腦部動靜脈血流 3D 圖譜';
+          sBadge.textContent = state.sideFilter === 'both' ? 'Bilateral 雙側' : (state.sideFilter === 'right' ? 'Right Only 右側' : 'Left Only 左側');
+          bounds.textContent = 'Click any single 3D vessel or segment chip below to inspect its exact anatomical start/end landmarks.';
+          br.textContent = 'Strict single-segment selection is active by default so you only see the exact vessel you clicked.';
+          flow.textContent = 'Toggle "Trace Up/Down" ON whenever you want to light up the connected upstream feeders and downstream drainage.';
+          clin.innerHTML = '<strong>Clinical / Exam Pearl (臨床與國考重點)：</strong> Use <strong>🎯 Solo Selected</strong> to completely hide all other 84 segments and study 1 single vessel cleanly inside the translucent head/brain shell.';
+        } else {
+          const m = SEG_MAP[state.selectedId];
+          const hex = '#' + m.col.toString(16).padStart(6, '0');
+          const sideLabel = !m.bilateral ? 'Midline 中線'
+            : (state.selectedSide === 'right' ? 'Right Side 右側'
+            : (state.selectedSide === 'left' ? 'Left Side 左側' : 'Bilateral 雙側'));
+
+          pill.textContent = `${m.abbr} — ${m.en} [${sideLabel}]${state.solo ? ' · SOLO' : ''}`;
+          dot.style.background = hex;
+          abbr.textContent = m.abbr;
+          en.textContent = m.en;
+          zh.textContent = m.zh;
+          sBadge.textContent = sideLabel;
+          bounds.textContent = m.boundaries;
+          br.textContent = m.branches;
+          flow.innerHTML = `<strong>Upstream:</strong> ${formatIdList(m.upstream)}<br/><strong>Downstream:</strong> ${formatIdList(m.downstream)}`;
+          clin.innerHTML = `<strong>Clinical / Exam Pearl (臨床與國考重點)：</strong> ${m.clinical}`;
+        }
+
+        // Walkthrough Bar
+        const wtBar = document.getElementById('walkthrough-bar');
+        if (!state.tree) {
+          wtBar.style.display = 'none';
+        } else {
+          wtBar.style.display = 'flex';
+          const list = TREES[state.tree].ids;
+          const cur = SEG_MAP[list[state.treeStepIdx]];
+          document.getElementById('wt-step-badge').textContent = `Step ${state.treeStepIdx + 1} / ${list.length}`;
+          document.getElementById('wt-seg-title').textContent = `${cur.abbr} — ${cur.en} (${cur.zh})`;
+        }
+
+        // Sync 7-Group Mix & Match Pills
+        document.querySelectorAll('[data-grp-toggle]').forEach(btn => {
+          const gid = btn.dataset.grpToggle;
+          const gItems = SEGMENTS.filter(s => s.group === gid);
+          const onCnt = gItems.filter(s => state.eye[s.id]).length;
+          const cntEl = btn.querySelector('.grp-cnt');
+          if (cntEl) cntEl.textContent = `(${onCnt}/${gItems.length})`;
+          btn.classList.toggle('toggle-on', onCnt > 0);
+          btn.style.opacity = onCnt === 0 ? '0.52' : (onCnt < gItems.length ? '0.88' : '1');
+        });
+
+        const cardEyeBtn = document.getElementById('card-btn-eye');
+        if (cardEyeBtn) {
+          if (!state.selectedId) {
+            cardEyeBtn.style.opacity = '0.45';
+            cardEyeBtn.textContent = '👁 隱藏／顯示此段';
+          } else {
+            cardEyeBtn.style.opacity = '1';
+            cardEyeBtn.textContent = state.eye[state.selectedId] ? '🙈 隱藏此段' : '👁 顯示此段';
+          }
+        }
+
+        // Chips highlight state
+        const traced = getTracedSet();
+        document.querySelectorAll('.struct-chip').forEach(el => {
+          const id = el.dataset.id;
+          el.classList.toggle('selected', id === state.selectedId);
+          el.classList.toggle('traced', Boolean(state.trace && traced && id !== state.selectedId && traced.has(id)));
+          el.classList.toggle('hidden-item', !state.eye[id]);
+          const eye = el.querySelector('.eye-btn');
+          if (eye) {
+            eye.classList.toggle('off', !state.eye[id]);
+            eye.textContent = state.eye[id] ? '👁' : '✕';
+          }
+          const rBtn = el.querySelector('[data-pick-side="right"]');
+          const lBtn = el.querySelector('[data-pick-side="left"]');
+          if (rBtn) rBtn.classList.toggle('active-side', id === state.selectedId && state.selectedSide === 'right');
+          if (lBtn) lBtn.classList.toggle('active-side', id === state.selectedId && state.selectedSide === 'left');
+        });
+      }
+
+      // =======================================================================
+      // 10. BUILD GROUPED SEGMENT CHIPS & GLOSSARY TABLE
+      // =======================================================================
+      const groupsWrap = document.getElementById('groups-container');
+      const glossaryTbody = document.getElementById('glossary-tbody');
+
+      function buildGroupedList() {
+        const q = state.search.trim().toLowerCase();
+        groupsWrap.innerHTML = '';
+
+        GROUP_DEFS.forEach(g => {
+          const items = SEGMENTS.filter(s => {
+            if (s.group !== g.id) return false;
+            if (q) {
+              const hay = `${s.abbr} ${s.en} ${s.zh} ${s.boundaries} ${s.branches}`.toLowerCase();
+              const terms = q.split(/\s+/).filter(Boolean);
+              if (!terms.every(t => hay.includes(t))) return false;
+            }
+            return true;
+          });
+          if (q && items.length === 0) return;
+
+          const card = document.createElement('div');
+          card.className = 'group-card';
+          card.dataset.group = g.id;
+          card.innerHTML = `
+            <div class="group-header">
+              <div class="group-title">
+                <span class="chip-dot" style="background:${g.color};"></span>
+                <span>${g.title}</span>
+                <span class="group-count">${items.length}</span>
+              </div>
+              <div class="group-btns">
+                <button class="mini-btn" data-grp-eye="${g.id}" data-val="1" type="button">Show All</button>
+                <button class="mini-btn" data-grp-eye="${g.id}" data-val="0" type="button">Hide All</button>
+              </div>
+            </div>
+            <div class="chips-grid">
+              ${items.map(s => {
+                const hex = '#' + s.col.toString(16).padStart(6, '0');
+                const rlBtns = s.bilateral
+                  ? `<button class="side-mini" data-pick-id="${s.id}" data-pick-side="right" type="button" title="Select Right Only">R</button>
+                     <button class="side-mini" data-pick-id="${s.id}" data-pick-side="left" type="button" title="Select Left Only">L</button>`
+                  : '';
+                return `
+                  <div class="struct-chip" data-id="${s.id}">
+                    <div class="chip-main" data-sel="${s.id}">
+                      <span class="chip-dot" style="background:${hex};"></span>
+                      <div class="chip-text">
+                        <div class="chip-line1">
+                          <span class="chip-abbr">${s.abbr}</span>
+                          <span class="chip-en">${s.en}</span>
+                        </div>
+                        <span class="chip-zh">${s.zh}</span>
+                      </div>
+                    </div>
+                    <div class="chip-right">
+                      ${rlBtns}
+                      <button class="eye-btn" data-eye="${s.id}" type="button" title="Toggle Visibility 顯示/隱藏">👁</button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>`;
+          groupsWrap.appendChild(card);
+        });
+        updateUIState();
+      }
+
+      // Build Glossary Table (85 rows)
+      glossaryTbody.innerHTML = SEGMENTS.map(s => {
+        const g = GROUP_DEFS.find(x => x.id === s.group);
+        return `<tr data-gloss-id="${s.id}">
+          <td><span class="chip-abbr">${s.abbr}</span></td>
+          <td><strong>${s.en}</strong></td>
+          <td style="color:#94a3b8;">${s.zh}</td>
+          <td style="color:#64748b;font-size:10.5px;">${g ? g.zh : ''}</td>
+        </tr>`;
+      }).join('');
+
+      glossaryTbody.addEventListener('click', e => {
+        const tr = e.target.closest('[data-gloss-id]');
+        if (!tr) return;
+        const id = tr.dataset.glossId;
+        state.selectedId = id;
+        state.selectedSide = SEG_MAP[id].bilateral ? (state.sideFilter === 'both' ? 'both' : state.sideFilter) : 'midline';
+        updateVisuals();
+        focusCameraOnSelected();
+      });
+
+      // Delegated Group List Listeners
+      groupsWrap.addEventListener('click', e => {
+        const grpEye = e.target.closest('[data-grp-eye]');
+        if (grpEye) {
+          e.stopPropagation();
+          const gid = grpEye.dataset.grpEye;
+          const val = grpEye.dataset.val === '1';
+          SEGMENTS.filter(s => s.group === gid).forEach(s => { state.eye[s.id] = val; });
+          updateVisuals();
+          return;
+        }
+        const hdr = e.target.closest('.group-header');
+        if (hdr) {
+          hdr.parentElement.classList.toggle('collapsed');
+          return;
+        }
+        const eye = e.target.closest('[data-eye]');
+        if (eye) {
+          const id = eye.dataset.eye;
+          state.eye[id] = !state.eye[id];
+          document.querySelectorAll('[data-layer]').forEach(x => x.classList.remove('active'));
+          updateVisuals();
+          return;
+        }
+        const sidePick = e.target.closest('[data-pick-side]');
+        if (sidePick) {
+          const id = sidePick.dataset.pickId;
+          const sd = sidePick.dataset.pickSide;
+          state.selectedId = id;
+          state.selectedSide = sd;
+          state.eye[id] = true;
+          updateVisuals();
+          return;
+        }
+        const sel = e.target.closest('[data-sel]');
+        if (sel) {
+          const id = sel.dataset.sel;
+          const m = SEG_MAP[id];
+          if (state.selectedId === id && state.selectedSide === (m.bilateral ? state.sideFilter : 'midline')) {
+            state.selectedId = null;
+            state.selectedSide = null;
+          } else {
+            state.selectedId = id;
+            state.selectedSide = m.bilateral ? (state.sideFilter === 'both' ? 'both' : state.sideFilter) : 'midline';
+            state.eye[id] = true;
+          }
+          updateVisuals();
+        }
+      });
+
+      // =======================================================================
+      // 11. ALL CONTROL LISTENERS
+      // =======================================================================
+      document.querySelectorAll('#cam-row [data-cam]').forEach(b => b.addEventListener('click', () => moveCam(b.dataset.cam)));
+
+      document.querySelectorAll('[data-layer]').forEach(b => {
+        b.addEventListener('click', () => {
+          applyPresetMask(b.dataset.layer);
+          document.querySelectorAll('[data-layer]').forEach(x => x.classList.toggle('active', x === b));
+          document.querySelectorAll('#tree-row [data-tree]').forEach(x => x.classList.remove('tree-active'));
+          updateVisuals();
+        });
+      });
+
+      document.querySelectorAll('[data-grp-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.dataset.grpToggle;
+          state.tree = null;
+          document.querySelectorAll('#tree-row [data-tree]').forEach(x => x.classList.remove('tree-active'));
+          document.querySelectorAll('[data-layer]').forEach(x => x.classList.remove('active'));
+          const gItems = SEGMENTS.filter(s => s.group === gid);
+          const allOn = gItems.every(s => state.eye[s.id]);
+          gItems.forEach(s => { state.eye[s.id] = !allOn; });
+          updateVisuals();
+        });
+      });
+
+      document.querySelectorAll('[data-side]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.sideFilter = b.dataset.side;
+          document.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('active', x === b));
+          if (state.selectedId && SEG_MAP[state.selectedId].bilateral && state.sideFilter !== 'both') {
+            state.selectedSide = state.sideFilter;
+          }
+          updateVisuals();
+        });
+      });
+
+      function toggleSolo() { state.solo = !state.solo; updateVisuals(); }
+      function toggleTrace() { state.trace = !state.trace; updateVisuals(); }
+      document.getElementById('btn-solo').addEventListener('click', toggleSolo);
+      document.getElementById('card-btn-solo').addEventListener('click', toggleSolo);
+      document.getElementById('btn-trace').addEventListener('click', toggleTrace);
+      document.getElementById('card-btn-trace').addEventListener('click', toggleTrace);
+      document.getElementById('card-btn-focus').addEventListener('click', focusCameraOnSelected);
+
+      document.getElementById('btn-scope').addEventListener('click', () => {
+        state.singleSideClick = !state.singleSideClick;
+        updateUIState();
+      });
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        state.selectedId = null;
+        state.selectedSide = null;
+        state.solo = false;
+        state.tree = null;
+        state.layer = 'full';
+        state.sim = 'normal';
+        SEGMENTS.forEach(s => { state.eye[s.id] = true; });
+        document.querySelectorAll('[data-layer]').forEach(x => x.classList.toggle('active', x.dataset.layer === 'full'));
+        document.querySelectorAll('#tree-row [data-tree]').forEach(x => x.classList.remove('tree-active'));
+        document.querySelectorAll('#sim-row [data-sim]').forEach(x => {
+          x.classList.remove('sim-gold','sim-rose','sim-cyan');
+          x.classList.toggle('active', x.dataset.sim === 'normal');
+        });
+        document.getElementById('sim-banner').style.display = 'none';
+        updateVisuals();
+      });
+
+      document.getElementById('btn-xray').addEventListener('click', function () { state.xray = !state.xray; this.classList.toggle('xray-on', state.xray); updateVisuals(); });
+      document.getElementById('btn-shell').addEventListener('click', function () { state.shell = !state.shell; this.classList.toggle('toggle-on', state.shell); updateVisuals(); });
+      document.getElementById('btn-rings').addEventListener('click', function () { state.rings = !state.rings; this.classList.toggle('toggle-on', state.rings); updateVisuals(); });
+      document.getElementById('btn-axes').addEventListener('click', function () { axesHelper.visible = !axesHelper.visible; this.classList.toggle('toggle-on', axesHelper.visible); });
+      document.getElementById('btn-grid').addEventListener('click', function () { gridHelper.visible = !gridHelper.visible; this.classList.toggle('toggle-on', gridHelper.visible); });
+
+      document.getElementById('btn-play').addEventListener('click', function () {
+        state.playing = !state.playing;
+        this.textContent = state.playing ? '⏸ Pause Flow' : '▶ Resume Flow';
+        this.classList.toggle('toggle-on', state.playing);
+      });
+      document.getElementById('speed-slider').addEventListener('input', function () {
+        state.speed = parseFloat(this.value);
+        document.getElementById('speed-val').textContent = state.speed.toFixed(1) + 'x';
+      });
+
+      // Tree Walkthrough
+      document.querySelectorAll('#tree-row [data-tree]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.tree;
+          state.tree = t;
+          state.treeStepIdx = 0;
+          const firstId = TREES[t].ids[0];
+          state.selectedId = firstId;
+          state.selectedSide = SEG_MAP[firstId].bilateral ? (state.sideFilter === 'both' ? 'both' : state.sideFilter) : 'midline';
+          document.querySelectorAll('#tree-row [data-tree]').forEach(b => b.classList.toggle('tree-active', b === btn));
+          moveCam(TREES[t].cam);
+          updateVisuals();
+        });
+      });
+
+      function stepTree(delta) {
+        if (!state.tree) return;
+        const list = TREES[state.tree].ids;
+        state.treeStepIdx = (state.treeStepIdx + delta + list.length) % list.length;
+        const id = list[state.treeStepIdx];
+        state.selectedId = id;
+        state.selectedSide = SEG_MAP[id].bilateral ? (state.sideFilter === 'both' ? 'both' : state.sideFilter) : 'midline';
+        updateVisuals();
+      }
+      document.getElementById('wt-prev').addEventListener('click', () => stepTree(-1));
+      document.getElementById('wt-next').addEventListener('click', () => stepTree(1));
+      document.getElementById('wt-exit').addEventListener('click', () => {
+        state.tree = null;
+        document.querySelectorAll('#tree-row [data-tree]').forEach(b => b.classList.remove('tree-active'));
+        updateVisuals();
+      });
+
+      // Clinical Simulations
+      document.querySelectorAll('#sim-row [data-sim]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sim = btn.dataset.sim;
+          state.selectedId = null;
+          state.solo = false;
+          document.querySelectorAll('#sim-row [data-sim]').forEach(b => {
+            b.classList.remove('active','sim-gold','sim-rose','sim-cyan');
+            if (b === btn) {
+              b.classList.add(state.sim === 'normal' ? 'active' : (state.sim === 'danger' ? 'sim-rose' : (state.sim === 'epistaxis' ? 'sim-cyan' : 'sim-gold')));
+            }
+          });
+          const sb = document.getElementById('sim-banner');
+          sb.className = '';
+          if (state.sim === 'normal') sb.style.display = 'none';
+          else if (state.sim === 'ica_occ') {
+            sb.style.display = 'block'; sb.classList.add('gold');
+            sb.innerHTML = '<strong>⚡ Sim 1 — Right ICA C1 Occlusion:</strong> Right ICA C1–C5 blocked. Golden collateral comets surge via <strong>AComA</strong>, <strong>Right PComA</strong>, AND reverse through <strong>Right FA → AA → DNA → OphA</strong>!';
+            moveCam('overview');
+          } else if (state.sim === 'danger') {
+            sb.style.display = 'block'; sb.classList.add('rose');
+            sb.innerHTML = '<strong>⚠️ Sim 2 — Danger Triangle Retrograde:</strong> Valveless <strong>AV / FV → SOV / IOV</strong> and <strong>DFV → PVP</strong> reverse in neon magenta directly into the <strong>Cavernous Sinus (CS)</strong>!';
+            moveCam('anterior');
+          } else if (state.sim === 'epistaxis') {
+            sb.style.display = 'block'; sb.classList.add('cyan');
+            sb.innerHTML = '<strong>🩸 Sim 3 — Epistaxis (Anterior vs Posterior):</strong> Focused on sagittal nasal septum — <strong>Kiesselbach\'s Plexus (KP)</strong> 5 arteries (AEA, PEA, SPA, GPA, SLA) vs. posterior <strong>Sphenopalatine Artery (SPA)</strong>!';
+            moveCam('sagittal');
+          }
+          updateVisuals();
+        });
+      });
+
+      // Search & Group Expand/Collapse
+      document.getElementById('search-input').addEventListener('input', e => { state.search = e.target.value; buildGroupedList(); });
+      document.getElementById('btn-expand-all').addEventListener('click', () => document.querySelectorAll('.group-card').forEach(c => c.classList.remove('collapsed')));
+      document.getElementById('btn-collapse-all').addEventListener('click', () => document.querySelectorAll('.group-card').forEach(c => c.classList.add('collapsed')));
+      document.getElementById('btn-eyes-all-on').addEventListener('click', () => {
+        state.tree = null;
+        SEGMENTS.forEach(s => { state.eye[s.id] = true; });
+        document.querySelectorAll('[data-layer]').forEach(x => x.classList.toggle('active', x.dataset.layer === 'full'));
+        updateVisuals();
+      });
+      document.getElementById('btn-eyes-all-off').addEventListener('click', () => {
+        state.tree = null;
+        state.selectedId = null;
+        SEGMENTS.forEach(s => { state.eye[s.id] = false; });
+        document.querySelectorAll('[data-layer]').forEach(x => x.classList.toggle('active', x.dataset.layer === 'none'));
+        updateVisuals();
+      });
+      document.getElementById('card-btn-eye').addEventListener('click', () => {
+        if (!state.selectedId) return;
+        state.eye[state.selectedId] = !state.eye[state.selectedId];
+        document.querySelectorAll('[data-layer]').forEach(x => x.classList.remove('active'));
+        updateVisuals();
+      });
+
+      function getSearchMatchedSegments() {
+        const q = (state.search || '').trim().toLowerCase();
+        if (!q) return [];
+        const terms = q.split(/\s+/).filter(Boolean);
+        return SEGMENTS.filter(s => {
+          const hay = `${s.abbr} ${s.en} ${s.zh} ${s.boundaries} ${s.branches} ${s.clinical}`.toLowerCase();
+          return terms.every(t => hay.includes(t));
+        });
+      }
+      document.getElementById('btn-search-only').addEventListener('click', () => {
+        const hits = getSearchMatchedSegments();
+        if (!hits.length) return;
+        state.tree = null;
+        state.solo = false;
+        const hitSet = new Set(hits.map(h => h.id));
+        SEGMENTS.forEach(s => { state.eye[s.id] = hitSet.has(s.id); });
+        document.querySelectorAll('[data-layer]').forEach(x => x.classList.remove('active'));
+        updateVisuals();
+      });
+      document.getElementById('btn-search-add').addEventListener('click', () => {
+        const hits = getSearchMatchedSegments();
+        if (!hits.length) return;
+        state.tree = null;
+        hits.forEach(h => { state.eye[h.id] = true; });
+        document.querySelectorAll('[data-layer]').forEach(x => x.classList.remove('active'));
+        updateVisuals();
+      });
+      document.getElementById('btn-search-hide').addEventListener('click', () => {
+        const hits = getSearchMatchedSegments();
+        if (!hits.length) return;
+        state.tree = null;
+        hits.forEach(h => { state.eye[h.id] = false; });
+        document.querySelectorAll('[data-layer]').forEach(x => x.classList.remove('active'));
+        updateVisuals();
+      });
+
+      // Side-Aware Single-Click Raycasting
+      const rc = new THREE.Raycaster(), ptr = new THREE.Vector2();
+      let downXY = { x: 0, y: 0 };
+      renderer.domElement.addEventListener('pointerdown', e => { downXY = { x: e.clientX, y: e.clientY }; });
+      renderer.domElement.addEventListener('pointerup', e => {
+        if (Math.hypot(e.clientX - downXY.x, e.clientY - downXY.y) > 6) return;
+        const r = renderer.domElement.getBoundingClientRect();
+        ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+        ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+        rc.setFromCamera(ptr, camera);
+        const hits = rc.intersectObjects(pickables.filter(m => m.visible), false);
+        if (hits.length > 0) {
+          const hit = hits[0].object.userData;
+          state.selectedId = hit.id;
+          state.selectedSide = (hit.side === 'midline') ? 'midline' : (state.singleSideClick ? hit.side : 'both');
+          updateVisuals();
+        }
+      });
+
+      // Clean Standalone Offline HTML Download
+      document.getElementById('btn-download').addEventListener('click', () => {
+        const clone = document.documentElement.cloneNode(true);
+        const vpClone = clone.querySelector('#viewport-wrap');
+        if (vpClone) vpClone.innerHTML = '';
+        const errClone = clone.querySelector('#error-banner');
+        if (errClone) errClone.style.display = 'none';
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '09_head_brain_vascular_flow_3d.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      // =======================================================================
+      // 12. RESIZE & 60FPS ANIMATION LOOP
+      // =======================================================================
+      function handleResize() {
+        const w = vp.clientWidth, h = vp.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(handleResize).observe(vp);
+      else window.addEventListener('resize', handleResize);
+
+      const clock = new THREE.Clock();
+      const tmpP = new THREE.Vector3(), tmpT = new THREE.Vector3();
+      let elapsed = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (camAnim) {
+          camAnim.t = Math.min(1, camAnim.t + dt * 2.5);
+          const ease = 1 - Math.pow(1 - camAnim.t, 3);
+          camera.position.lerpVectors(camAnim.sP, camAnim.eP, ease);
+          controls.target.lerpVectors(camAnim.sT, camAnim.eT, ease);
+          if (camAnim.t >= 1) camAnim = null;
+        }
+
+        if (state.playing) {
+          elapsed += dt;
+          const artPulse = 0.65 + 1.15 * Math.pow(Math.max(0, Math.sin(elapsed * 4.2)), 4);
+          TEX.art.offset.x -= dt * 1.45 * state.speed * artPulse;
+          TEX.artRev.offset.x += dt * 2.2 * state.speed * artPulse;
+          TEX.vein.offset.x -= dt * 1.15 * state.speed;
+          TEX.veinRev.offset.x += dt * 1.9 * state.speed;
+
+          for (let i = 0; i < comets.length; i++) {
+            const c = comets[i];
+            if (!c.head.visible) continue;
+            let dir = 1;
+            let mult = state.speed * (c.isArt ? artPulse : 1.0);
+
+            if (state.sim === 'ica_occ') {
+              if ((c.tag === 'opha_rev' || c.tag === 'dna_rev') && c.side === 'right') { dir = -1; mult *= 2.0; }
+              else if (c.id === 'acoma' || (['pcoma','fa_cerv','fa_fac','aa'].includes(c.id) && c.side === 'right')) mult *= 2.0;
+            } else if (state.sim === 'danger') {
+              if (c.tag === 'fv_rev') { dir = -1; mult *= 1.85; }
+              else if (c.tag === 'danger_v' || c.id === 'cs' || c.id === 'pvp') mult *= 1.9;
+            }
+
+            c.t = (c.t + dir * dt * c.spd * mult + 10.0) % 1.0;
+            c.curve.getPointAt(c.t, tmpP);
+            c.curve.getTangentAt(c.t, tmpT).normalize();
+            if (dir < 0) tmpT.negate();
+            c.head.position.copy(tmpP);
+            c.head.quaternion.setFromUnitVectors(upVec, tmpT);
+
+            for (let k = 0; k < 3; k++) {
+              const tt = (c.t - dir * (k + 1) * 0.02 + 10.0) % 1.0;
+              c.curve.getPointAt(tt, tmpP);
+              c.tails[k].mesh.position.copy(tmpP);
+            }
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      buildGroupedList();
+      updateVisuals();
+      handleResize();
+      window.onload = function () { handleResize(); animate(); };
+      if (document.readyState === 'complete') { handleResize(); animate(); }
+    })();
+  </script>
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+</body>
+</html>

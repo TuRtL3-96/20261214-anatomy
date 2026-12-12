@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04b Orbit, Superior Orbital Fissure, Annulus of Zinn &amp; Ciliary Ganglion — 3D Anatomy</title>
+  <style>
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #0c1018;
+      --bg-card: #111827;
+      --bg-chip: #151e2e;
+      --bg-chip-hover: #1e293b;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-blue: #3b82f6;
+      --accent-violet: #a855f7;
+    }
+
+    body.light-mode {
+      --bg-canvas: #e2e8f0;
+      --bg-panel: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-chip: #f1f5f9;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: var(--bg-panel);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOP PANE: 100% Unobstructed 3D Viewport */
+    #viewport-container {
+      width: 100%;
+      height: 52dvh;
+      min-height: 260px;
+      flex-shrink: 0;
+      background-color: var(--bg-canvas);
+      position: relative;
+      border-bottom: 1px solid var(--border);
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #viewport-container:active {
+      cursor: grabbing;
+    }
+
+    #viewport-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* BOTTOM PANE: Independently Scrollable Control & Study Panel */
+    #control-panel {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: var(--bg-panel);
+      padding: 14px 16px 36px;
+      scroll-behavior: smooth;
+    }
+
+    #control-panel::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #control-panel::-webkit-scrollbar-track {
+      background: var(--bg-panel);
+    }
+
+    #control-panel::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+
+    .panel-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Error Banner */
+    #error-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fecdd3;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-block h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .title-block .subtitle {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(16, 185, 129, 0.18));
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-download:hover {
+      border-color: var(--accent-cyan);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.34), rgba(16, 185, 129, 0.28));
+      transform: translateY(-1px);
+    }
+
+    /* Control Sections */
+    .control-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .row-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      min-width: 96px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-chip);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      line-height: 1.25;
+    }
+
+    .pill-btn .zh {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .pill-btn:hover {
+      background: var(--bg-chip-hover);
+      border-color: var(--accent-cyan);
+    }
+
+    .pill-btn.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--text-primary);
+      box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.35);
+    }
+
+    .pill-btn.active-emerald {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--accent-emerald);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35);
+    }
+
+    .axes-legend {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px dashed var(--border-strong);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Clinical Detail Card */
+    .detail-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .detail-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .detail-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .detail-title-zh {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      margin-left: 6px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-in {
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+    }
+
+    .badge-out {
+      background: rgba(249, 115, 22, 0.16);
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.45);
+    }
+
+    .badge-synapse {
+      background: rgba(6, 182, 212, 0.18);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.5);
+    }
+
+    .badge-frame {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    body.light-mode .badge-in { color: #854d0e; }
+    body.light-mode .badge-out { color: #9a3412; }
+    body.light-mode .badge-synapse { color: #155e75; }
+    body.light-mode .badge-frame { color: #334155; }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .detail-box {
+      background: rgba(148, 163, 184, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+    }
+
+    .detail-box strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-cyan);
+      margin-bottom: 3px;
+    }
+
+    /* Structure Selector Groups */
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+
+    .structure-group {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .group-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .group-title span {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    .group-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-chip);
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mini-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--accent-cyan);
+    }
+
+    .chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .struct-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      transition: all 0.15s ease;
+    }
+
+    .struct-chip:hover {
+      background: var(--bg-chip-hover);
+      border-color: var(--border-strong);
+    }
+
+    .struct-chip.selected {
+      border-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.15);
+      box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.35);
+    }
+
+    .struct-chip.is-hidden {
+      opacity: 0.48;
+    }
+
+    .chip-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    .chip-labels {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chip-en {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-zh {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .tag-mini {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+
+    .tag-IN { background: rgba(250, 204, 21, 0.18); color: #fde047; }
+    .tag-OUT { background: rgba(249, 115, 22, 0.18); color: #fdba74; }
+    .tag-SYNAPSE { background: rgba(6, 182, 212, 0.22); color: #67e8f9; }
+    .tag-FRAME { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+
+    body.light-mode .tag-IN { color: #854d0e; }
+    body.light-mode .tag-OUT { color: #9a3412; }
+    body.light-mode .tag-SYNAPSE { color: #155e75; }
+    body.light-mode .tag-FRAME { color: #334155; }
+
+    .eye-btn {
+      width: 28px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .eye-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.14);
+    }
+
+    .eye-btn.off {
+      color: var(--text-muted);
+      border-style: dashed;
+    }
+
+    /* Comparison Tables */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      overflow-x: auto;
+    }
+
+    .table-card h2 {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text-primary);
+    }
+
+    .table-card .table-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    table.anat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 620px;
+    }
+
+    table.anat-table th {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    table.anat-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+
+    table.anat-table tbody tr {
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    table.anat-table tbody tr:hover {
+      background: rgba(6, 182, 212, 0.12);
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--accent-cyan);
+      color: #f8fafc;
+      font-size: 12.5px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.22s ease;
+      z-index: 9999;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      #viewport-container {
+        height: 48dvh;
+      }
+      .row-label {
+        min-width: 100%;
+      }
+    }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* === LIGHT MODE FOR UNIFIED SEARCH BAR === */
+    body.light-mode .atlas-usearch-bar,
+    body.light-theme .atlas-usearch-bar,
+    html.light .atlas-usearch-bar,
+    html[data-theme="light"] .atlas-usearch-bar,
+    html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.light-mode .atlas-usearch-input,
+    body.light-theme .atlas-usearch-input,
+    html.light .atlas-usearch-input,
+    html[data-theme="light"] .atlas-usearch-input,
+    html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.light-mode .atlas-usearch-btn,
+    body.light-theme .atlas-usearch-btn,
+    html.light .atlas-usearch-btn,
+    html[data-theme="light"] .atlas-usearch-btn,
+    html.atlas-light .atlas-usearch-btn {
+      background: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    body.light-mode .atlas-usearch-btn.accent,
+    body.light-theme .atlas-usearch-btn.accent,
+    html.light .atlas-usearch-btn.accent,
+    html[data-theme="light"] .atlas-usearch-btn.accent,
+    html.atlas-light .atlas-usearch-btn.accent {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    body.light-mode .atlas-usearch-cnt,
+    body.light-theme .atlas-usearch-cnt,
+    html.light .atlas-usearch-cnt,
+    html[data-theme="light"] .atlas-usearch-cnt,
+    html.atlas-light .atlas-usearch-cnt {
+      color: #475569 !important;
+    }
+
+  </style>
+</head>
+<body>
+  <!-- TOP PANE: 100% Unobstructed 3D Viewport (ZERO overlays/HUDs) -->
+  <div id="viewport-container"></div>
+
+  <!-- BOTTOM PANE: Independently Scrollable Control & Study Panel -->
+  <div id="control-panel">
+    <div class="panel-inner">
+      <div id="error-banner"></div>
+
+      <!-- Header -->
+      <div class="header-bar">
+        <div class="title-block">
+          <h1>04b Orbit, Superior Orbital Fissure, Annulus of Zinn &amp; Ciliary Ganglion</h1>
+          <div class="subtitle">雙側眼眶、眶上裂、總腱環與睫狀神經節 3D 互動解剖模型 — Completing the C-P-S-O Parasympathetic Ganglia Quartet (補齊 C-P-S-O 最後一顆神經節)</div>
+        </div>
+        <button class="btn-download" id="btn-download-html" type="button">
+          <span>⬇</span>
+          <span>Download Standalone HTML <span style="opacity:0.8;font-weight:400;">(下載 04b_orbit_ciliary_ganglion_3d.html)</span></span>
+        </button>
+      </div>
+
+      <!-- Primary Controls -->
+      <div class="control-card">
+        <div class="row-group">
+          <span class="row-label">Side Filter 側別</span>
+          <button class="pill-btn active" data-side="both" type="button">Both Sides <span class="zh">雙側</span></button>
+          <button class="pill-btn" data-side="right" type="button">Right Only <span class="zh">僅右側 (-X)</span></button>
+          <button class="pill-btn" data-side="left" type="button">Left Only <span class="zh">僅左側 (+X)</span></button>
+        </div>
+
+        <div class="row-group">
+          <span class="row-label">Study Focus 聚焦</span>
+          <button class="pill-btn active" data-focus="all" type="button">All <span class="zh">全部顯示</span></button>
+          <button class="pill-btn" data-focus="inside" type="button">Inside Ring <span class="zh">僅突顯總腱環內</span></button>
+          <button class="pill-btn" data-focus="outside" type="button">Outside Ring <span class="zh">僅突顯總腱環外</span></button>
+          <button class="pill-btn" data-focus="parasymp" type="button">CN III Parasympathetic Path <span class="zh">僅突顯副交感路徑</span></button>
+        </div>
+
+        <div class="row-group">
+          <span class="row-label">Camera 視角</span>
+          <button class="pill-btn active" data-cam="overview" type="button">Bilateral Overview <span class="zh">雙側後上總覽</span></button>
+          <button class="pill-btn" data-cam="right_ring" type="button">Right Annulus Head-On <span class="zh">右側總腱環正面剖視</span></button>
+          <button class="pill-btn" data-cam="left_ring" type="button">Left Annulus Head-On <span class="zh">左側總腱環正面剖視</span></button>
+          <button class="pill-btn" data-cam="ciliary" type="button">Ciliary Ganglion Close-up <span class="zh">睫狀神經節特寫</span></button>
+          <button class="pill-btn" data-cam="roof" type="button">Superior Roof View <span class="zh">眼眶頂部俯視</span></button>
+          <button class="pill-btn" data-cam="coronal" type="button">Anterior Coronal <span class="zh">雙側前方正視</span></button>
+        </div>
+
+        <div class="row-group">
+          <span class="row-label">Display 顯示</span>
+          <button class="pill-btn" id="toggle-axes" type="button">Axes <span class="zh">軸向</span></button>
+          <button class="pill-btn" id="toggle-grid" type="button">Grid <span class="zh">網格</span></button>
+          <button class="pill-btn active" id="toggle-transparent" type="button">Transparent Outer Layer <span class="zh">半透明骨骼與眼肌</span></button>
+          <button class="pill-btn active-emerald" id="toggle-pulses" type="button">Parasympathetic Pulses <span class="zh">副交感脈衝</span></button>
+          <button class="pill-btn" id="toggle-theme" type="button">Dark / Light Mode <span class="zh">黑底 / 白底</span></button>
+          <button class="pill-btn" id="btn-show-all" type="button">Show All Structures <span class="zh">全部顯示</span></button>
+          <span class="axes-legend">X: L(+)/R(-) · Y: Sup(+)/Inf(-) · Z: Ant(+)/Post(-)</span>
+        </div>
+      </div>
+
+      <!-- Synced Bilingual Clinical Detail Card -->
+      <div class="detail-card" id="detail-card">
+        <div class="detail-header">
+          <div>
+            <span class="detail-title" id="detail-en">Ciliary Ganglion (CN III Parasympathetic Synapse)</span>
+            <span class="detail-title-zh" id="detail-zh">睫狀神經節（CN III 副交感換元站）</span>
+          </div>
+          <div class="badge-row" id="detail-badges">
+            <span class="badge badge-synapse">CILIARY GANGLION SYNAPSE</span>
+            <span class="badge badge-frame">Bilateral Overview</span>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-box">
+            <strong>Function &amp; Fiber Types 功能與纖維</strong>
+            <div id="detail-fibers">GVE (Parasympathetic — CN III Edinger-Westphal nucleus). Only parasympathetic fibers synapse here; sensory (V1) and sympathetic (ICA plexus) fibers pass through without synapsing.</div>
+          </div>
+          <div class="detail-box">
+            <strong>Anatomical Pathway 空間路徑</strong>
+            <div id="detail-pathway">Located ~1 cm anterior to the Annulus of Zinn, strictly LATERAL to CN II and medial to the Lateral Rectus. Receives preganglionic CN III via the nerve to Inferior Oblique; emits 6–8 Short Ciliary Nerves into the posterior eyeball.</div>
+          </div>
+          <div class="detail-box">
+            <strong>High-Yield Clinical Pearls 臨床考點</strong>
+            <div id="detail-clinical">Lesion causes Adie's tonic pupil (dilated pupil with poor light reflex, slow tonic near response). Completes the C-P-S-O parasympathetic quartet (Ciliary=III, Pterygopalatine=VII, Submandibular=VII, Otic=IX).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Grouped Structure Selectors with Individual Eye Buttons -->
+      <div class="groups-grid" id="structure-groups"></div>
+
+      <!-- Table 1: Inside vs. Outside Annulus of Zinn -->
+      <div class="table-card">
+        <h2>Inside vs. Outside Annulus of Zinn (總腱環內外構造速查表)</h2>
+        <div class="table-sub">Click any row to highlight &amp; focus that structure in the 3D scene (點擊任一列即可在上方 3D 模型高亮聚焦)</div>
+        <table class="anat-table">
+          <thead>
+            <tr>
+              <th>Compartment 位置</th>
+              <th>Structure 構造</th>
+              <th>Mnemonic / Spatial Key 口訣與空間位置</th>
+              <th>Clinical Relevance 臨床重點</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-focus-id="cn2">
+              <td><span class="badge badge-in">INSIDE (Optic Canal)</span></td>
+              <td><strong>CN II: Optic Nerve</strong> (視神經)</td>
+              <td>Superomedial inside ring; flanked inferolaterally by Ophthalmic Artery</td>
+              <td>Affected in Orbital Apex Syndrome (visual loss + ophthalmoplegia), spared in pure SOF Syndrome</td>
+            </tr>
+            <tr data-focus-id="ophthalmic_art">
+              <td><span class="badge badge-in">INSIDE (Optic Canal)</span></td>
+              <td><strong>Ophthalmic Artery</strong> (眼動脈)</td>
+              <td>Enters Optic Canal inferolateral to CN II, then arches superiorly over CN II</td>
+              <td>First intradural branch of ICA; supplies retina via central retinal artery</td>
+            </tr>
+            <tr data-focus-id="cn3_sup">
+              <td><span class="badge badge-in">INSIDE (Central SOF)</span></td>
+              <td><strong>CN III Superior Division</strong> (動眼神經上支)</td>
+              <td>Upper-central inside ring (above Nasociliary)</td>
+              <td>Supplies Superior Rectus &amp; Levator Palpebrae Superioris (ptosis if injured)</td>
+            </tr>
+            <tr data-focus-id="nasociliary">
+              <td><span class="badge badge-in">INSIDE (Central SOF)</span></td>
+              <td><strong>Nasociliary Nerve (V1)</strong> (鼻睫神經)</td>
+              <td>Strictly BETWEEN CN III Superior &amp; Inferior divisions; crosses over CN II</td>
+              <td>Corneal reflex afferent (via long &amp; short ciliary nerves); Hutchinson sign in herpes zoster</td>
+            </tr>
+            <tr data-focus-id="cn3_inf">
+              <td><span class="badge badge-in">INSIDE (Central SOF)</span></td>
+              <td><strong>CN III Inferior Division</strong> (動眼神經下支)</td>
+              <td>Lower-central inside ring; sends parasympathetic root to Ciliary Ganglion</td>
+              <td>Supplies MR, IR, IO + preganglionic GVE to Ciliary Ganglion (blown pupil if compressed)</td>
+            </tr>
+            <tr data-focus-id="cn6">
+              <td><span class="badge badge-in">INSIDE (Lateral Ring)</span></td>
+              <td><strong>CN VI: Abducens Nerve</strong> (外展神經)</td>
+              <td>Most lateral nerve INSIDE ring; hugs medial surface of Lateral Rectus</td>
+              <td>Abduction deficit (esotropia); vulnerable in cavernous sinus &amp; SOF lesions</td>
+            </tr>
+            <tr data-focus-id="cn4">
+              <td><span class="badge badge-out">OUTSIDE (LFT)</span></td>
+              <td><strong>CN IV: Trochlear Nerve</strong> (滑車神經)</td>
+              <td>Outside ring, superomedial in SOF; crosses above SR to Superior Oblique</td>
+              <td>"SO4" — vertical diplopia worse looking down &amp; in (walking downstairs)</td>
+            </tr>
+            <tr data-focus-id="frontal_n">
+              <td><span class="badge badge-out">OUTSIDE (LFT)</span></td>
+              <td><strong>Frontal Nerve (V1)</strong> (額神經)</td>
+              <td>Outside ring, largest V1 branch between CN IV and Lacrimal nerve</td>
+              <td>Splits into Supraorbital &amp; Supratrochlear nerves (forehead &amp; scalp GSA)</td>
+            </tr>
+            <tr data-focus-id="lacrimal_n">
+              <td><span class="badge badge-out">OUTSIDE (LFT)</span></td>
+              <td><strong>Lacrimal Nerve (V1)</strong> (淚腺神經)</td>
+              <td>Most lateral nerve in SOF, outside ring; runs along upper border of LR</td>
+              <td>Receives hitchhiking CN VII parasympathetics (via V2 zygomaticotemporal) to Lacrimal Gland</td>
+            </tr>
+            <tr data-focus-id="sov">
+              <td><span class="badge badge-out">OUTSIDE (Venous)</span></td>
+              <td><strong>Superior Ophthalmic Vein</strong> (上眼靜脈)</td>
+              <td>Outside ring (superolateral SOF); drains orbit into Cavernous Sinus</td>
+              <td>Valveless venous route: facial/orbital infection can spread to Cavernous Sinus thrombosis</td>
+            </tr>
+            <tr data-focus-id="iov">
+              <td><span class="badge badge-out">OUTSIDE (Inferior)</span></td>
+              <td><strong>Inferior Ophthalmic Vein</strong> (下眼靜脈)</td>
+              <td>Exits inferior slit of SOF strictly BELOW the Annulus of Zinn</td>
+              <td>Communicates with pterygoid venous plexus via Inferior Orbital Fissure</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Table 2: Ciliary Ganglion Three Roots & C-P-S-O Finale -->
+      <div class="table-card">
+        <h2>Ciliary Ganglion Three Roots &amp; C-P-S-O Finale (睫狀神經節三根比較：誰換元？誰路過？)</h2>
+        <div class="table-sub">C-P-S-O = Ciliary (III) · Pterygopalatine (VII) · Submandibular (VII) · Otic (IX). Click a row to focus.</div>
+        <table class="anat-table">
+          <thead>
+            <tr>
+              <th>Root / Output 神經根與輸出</th>
+              <th>Origin 來源</th>
+              <th>Synapse in Ciliary Ganglion? 是否換元？</th>
+              <th>Target &amp; Function 終點與功能</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-focus-id="para_root">
+              <td><strong>Parasympathetic (Motor) Root</strong> (副交感神經根)</td>
+              <td>CN III Inferior Division (Nerve to Inferior Oblique) ← Edinger-Westphal nucleus</td>
+              <td><span class="badge badge-synapse">YES — SYNAPSES (唯一換元)</span></td>
+              <td>Postganglionic GVE via Short Ciliary Nerves → Pupillary Sphincter (miosis) &amp; Ciliary Muscle (accommodation)</td>
+            </tr>
+            <tr data-focus-id="sensory_root">
+              <td><strong>Sensory Root</strong> (感覺神經根)</td>
+              <td>Nasociliary Nerve (CN V1)</td>
+              <td><span class="badge badge-frame">NO — PASS-THROUGH (直穿不換元)</span></td>
+              <td>GSA from cornea, iris, ciliary body, and sclera via Short Ciliary Nerves</td>
+            </tr>
+            <tr data-focus-id="symp_root">
+              <td><strong>Sympathetic Root</strong> (交感神經根)</td>
+              <td>Internal Carotid Plexus (postganglionic from Superior Cervical Ganglion)</td>
+              <td><span class="badge badge-frame">NO — PASS-THROUGH (直穿不換元)</span></td>
+              <td>Vasoconstriction of ocular vessels (and auxiliary pupillary dilation; main dilator fibers run via Long Ciliary Nerves)</td>
+            </tr>
+            <tr data-focus-id="short_ciliary">
+              <td><strong>Short Ciliary Nerves (6–8)</strong> (短睫狀神經)</td>
+              <td>Anterior border of Ciliary Ganglion</td>
+              <td><span class="badge badge-synapse">MIXED OUTPUT (含換元後副交感)</span></td>
+              <td>Pierce posterior sclera around CN II → carry postganglionic GVE + GSA + sympathetic fibers forward into eyeball</td>
+            </tr>
+            <tr data-focus-id="long_ciliary">
+              <td><strong>Long Ciliary Nerves (2)</strong> (長睫狀神經)</td>
+              <td>Direct branch of Nasociliary Nerve (CN V1)</td>
+              <td><span class="badge badge-out">BYPASSES GANGLION (不經神經節)</span></td>
+              <td>Carry GSA from cornea + postganglionic sympathetic fibers directly to Dilator Pupillae (mydriasis)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toast-msg"></div>
+
+  <!-- Standard Script Tags (NO importmap) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    (function () {
+      const errorBanner = document.getElementById("error-banner");
+      function showError(msg) {
+        errorBanner.style.display = "block";
+        errorBanner.innerHTML = "<strong>3D Engine Notice (3D 引擎載入提示):</strong> " + msg;
+      }
+
+      if (typeof THREE === "undefined") {
+        showError("Three.js failed to load. Please check your internet connection so the CDN script (three.min.js) can load, then refresh the page.");
+        return;
+      }
+      if (typeof THREE.OrbitControls === "undefined") {
+        showError("OrbitControls failed to load. Please check your internet connection and refresh.");
+        return;
+      }
+
+      /* =========================================================
+         1. METADATA FOR ALL 23 ANATOMICAL STRUCTURES
+         ========================================================= */
+      const GROUPS = [
+        { id: "A", titleEn: "Category A — Inside Annulus of Zinn", titleZh: "總腱環內部構造（視神經管＋中央眶上裂）" },
+        { id: "B", titleEn: "Category B — Outside Annulus of Zinn", titleZh: "總腱環外部構造（LFT＋上／下眼靜脈）" },
+        { id: "C", titleEn: "Category C — Ciliary Ganglion & Roots", titleZh: "睫狀神經節、三條神經根與長／短睫狀神經" },
+        { id: "D", titleEn: "Category D — Ring, Eyeball, Muscles & Bones", titleZh: "總腱環、眼球、眼外肌與眼眶骨骼" }
+      ];
+
+      const STRUCTURES = [
+        // Category A — Inside Annulus of Zinn
+        {
+          id: "cn2", group: "A", tag: "IN", color: "#e8d59e",
+          en: "CN II: Optic Nerve & Chiasm", zh: "視神經與視交叉",
+          compartment: "Inside Annulus of Zinn (Optic Canal)",
+          fibers: "SSA (Special Somatic Afferent — Vision). Myelinated by oligodendrocytes (CNS tract).",
+          pathway: "Midline Optic Chiasm splits into bilateral Optic Nerves passing through the superomedial Optic Canal inside the Annulus of Zinn, coursing anterolaterally with a gentle S-curve to the posterior pole of the eyeball.",
+          clinical: "Orbital Apex Syndrome damages CN II (vision loss / RAPD) plus CN III, IV, V1, VI; pure Superior Orbital Fissure Syndrome spares CN II."
+        },
+        {
+          id: "ophthalmic_art", group: "A", tag: "IN", color: "#ef4444",
+          en: "Ophthalmic Artery", zh: "眼動脈",
+          compartment: "Inside Annulus of Zinn (Optic Canal)",
+          fibers: "Arterial supply (first major intradural branch of Supraclinoid ICA).",
+          pathway: "Arises from ICA posteriorly, enters the Optic Canal inferolateral to CN II inside the Annulus of Zinn, then arches superiorly over CN II toward the medial orbital wall.",
+          clinical: "Occlusion causes amaurosis fugax or central retinal artery occlusion (cherry-red spot on fundoscopy)."
+        },
+        {
+          id: "cn3_sup", group: "A", tag: "IN", color: "#facc15",
+          en: "CN III: Superior Division", zh: "動眼神經上支",
+          compartment: "Inside Annulus of Zinn (Upper-Central SOF)",
+          fibers: "GSE (General Somatic Efferent) to Superior Rectus & Levator Palpebrae Superioris.",
+          pathway: "Enters the upper-central compartment inside the Annulus of Zinn above the Nasociliary nerve, curving upward over CN II to innervate SR and LPS.",
+          clinical: "Superior division palsy produces severe ptosis and impaired elevation without pupillary dilation."
+        },
+        {
+          id: "cn3_inf", group: "A", tag: "IN", color: "#fbbf24",
+          en: "CN III: Inferior Division", zh: "動眼神經下支",
+          compartment: "Inside Annulus of Zinn (Lower-Central SOF)",
+          fibers: "GSE (Medial Rectus, Inferior Rectus, Inferior Oblique) + Preganglionic GVE (Edinger-Westphal nucleus).",
+          pathway: "Enters the lower-central compartment inside the Annulus of Zinn below the Nasociliary nerve, branching to MR, IR, and a long anterior branch to IO that gives off the Parasympathetic Root to the Ciliary Ganglion.",
+          clinical: "Compression of CN III (e.g., PComA aneurysm) affects superficial GVE fibers early, causing a 'blown' dilated pupil and 'down-and-out' gaze."
+        },
+        {
+          id: "nasociliary", group: "A", tag: "IN", color: "#fb923c",
+          en: "Nasociliary Nerve (V1)", zh: "鼻睫神經",
+          compartment: "Inside Annulus of Zinn (Strictly Between CN III Sup & Inf)",
+          fibers: "GSA (Cornea, eyeball, ethmoid sinuses, nasal tip). Carries sympathetic fibers to Long Ciliary Nerves.",
+          pathway: "Only V1 branch INSIDE the Annulus of Zinn — passes strictly between CN III Superior and Inferior divisions, crosses obliquely over CN II from lateral to medial, giving off the Sensory Root to Ciliary Ganglion and Long Ciliary Nerves.",
+          clinical: "Afferent limb of the corneal blink reflex. Vesicles on the nasal tip (Hutchinson's sign) predict ocular involvement in Herpes Zoster Ophthalmicus."
+        },
+        {
+          id: "cn6", group: "A", tag: "IN", color: "#fde047",
+          en: "CN VI: Abducens Nerve", zh: "外展神經",
+          compartment: "Inside Annulus of Zinn (Lateral Compartment)",
+          fibers: "GSE (General Somatic Efferent) to Lateral Rectus ('LR6').",
+          pathway: "Travels free inside the Cavernous Sinus lateral to ICA, then enters the lateral side of the Annulus of Zinn to run straight along the medial surface of the Lateral Rectus.",
+          clinical: "Lesion causes horizontal diplopia worse on ipsilateral gaze and inability to abduct the eye."
+        },
+
+        // Category B — Outside Annulus of Zinn
+        {
+          id: "cn4", group: "B", tag: "OUT", color: "#a3e635",
+          en: "CN IV: Trochlear Nerve", zh: "滑車神經",
+          compartment: "Outside Annulus of Zinn (Superomedial SOF — 'LFT')",
+          fibers: "GSE (General Somatic Efferent) to Superior Oblique ('SO4').",
+          pathway: "Passes strictly OUTSIDE and superomedial to the Annulus of Zinn in the SOF, coursing medially above the Superior Rectus to reach the Superior Oblique.",
+          clinical: "Only cranial nerve exiting dorsally from the brainstem and crossing completely. Palsy causes vertical diplopia worse looking down and in (head tilt away from lesion)."
+        },
+        {
+          id: "frontal_n", group: "B", tag: "OUT", color: "#f97316",
+          en: "Frontal Nerve (V1)", zh: "額神經",
+          compartment: "Outside Annulus of Zinn (Superior SOF — 'LFT')",
+          fibers: "GSA (Forehead, upper eyelid, anterior scalp).",
+          pathway: "Largest branch of V1; passes strictly OUTSIDE the Annulus of Zinn lateral to CN IV, running straight anteriorly along the orbital roof above LPS and splitting into Supraorbital and Supratrochlear nerves.",
+          clinical: "Provides sensory innervation to the forehead; frequently targeted for supraorbital nerve blocks."
+        },
+        {
+          id: "lacrimal_n", group: "B", tag: "OUT", color: "#ea580c",
+          en: "Lacrimal Nerve (V1)", zh: "淚腺神經",
+          compartment: "Outside Annulus of Zinn (Superolateral SOF — 'LFT')",
+          fibers: "GSA (Lacrimal gland, lateral upper eyelid) + Hitchhiking Postganglionic GVE from CN VII (via V2 Zygomaticotemporal).",
+          pathway: "Most lateral nerve in the SOF, passing strictly OUTSIDE the Annulus of Zinn and running along the superior border of the Lateral Rectus directly to the Lacrimal Gland.",
+          clinical: "Classic 'double hitchhike' destination: CN VII → Greater Petrosal → PPG → V2 Zygomaticotemporal → communicating branch → V1 Lacrimal Nerve."
+        },
+        {
+          id: "sov", group: "B", tag: "OUT", color: "#3b82f6",
+          en: "Superior Ophthalmic Vein", zh: "上眼靜脈",
+          compartment: "Outside Annulus of Zinn (Superolateral SOF)",
+          fibers: "Valveless venous drainage of the orbit into the Cavernous Sinus.",
+          pathway: "Forms in the superomedial orbit, arches posterolaterally over CN II, and exits through the SOF strictly OUTSIDE the Annulus of Zinn to drain into the Cavernous Sinus.",
+          clinical: "Because it lacks valves, infections from the 'danger triangle' of the face can track backward into the Cavernous Sinus; engorged in carotid-cavernous fistula (CCF)."
+        },
+        {
+          id: "iov", group: "B", tag: "OUT", color: "#60a5fa",
+          en: "Inferior Ophthalmic Vein", zh: "下眼靜脈",
+          compartment: "Outside Annulus of Zinn (Inferior SOF Slit)",
+          fibers: "Venous drainage of the orbital floor.",
+          pathway: "Courses posteriorly along the orbital floor and exits through the inferior slit of the SOF strictly BELOW/OUTSIDE the Annulus of Zinn (also communicating with the pterygoid plexus via the IOF).",
+          clinical: "Provides collateral venous drainage between the orbit, cavernous sinus, and pterygoid venous plexus."
+        },
+
+        // Category C — Ciliary Ganglion & Roots
+        {
+          id: "ciliary_ganglion", group: "C", tag: "SYNAPSE", color: "#06b6d4",
+          en: "Ciliary Ganglion (CN III Synapse)", zh: "睫狀神經節（CN III 副交感換元站）",
+          compartment: "Ciliary Ganglion Synapse (Lateral to CN II)",
+          fibers: "GVE Synapse for CN III (Edinger-Westphal nucleus). Sensory (V1) & Sympathetic (ICA) pass through WITHOUT synapsing.",
+          pathway: "Situated ~1 cm anterior to the Annulus of Zinn, strictly LATERAL to CN II and medial to the Lateral Rectus. Completes the C-P-S-O parasympathetic ganglia quartet.",
+          clinical: "Damage causes Adie's tonic pupil (dilated pupil, poor light reflex, slow tonic accommodation, supersensitivity to dilute pilocarpine)."
+        },
+        {
+          id: "para_root", group: "C", tag: "SYNAPSE", color: "#00e5ff",
+          en: "Parasympathetic (Motor) Root", zh: "副交感神經根（CN III 換元）",
+          compartment: "Preganglionic CN III → Ciliary Ganglion",
+          fibers: "Preganglionic GVE from Edinger-Westphal nucleus (Midbrain).",
+          pathway: "Travels inside CN III trunk → Inferior Division → Nerve to Inferior Oblique → ascends as a short motor root into the posteroinferior aspect of the Ciliary Ganglion to SYNAPSE.",
+          clinical: "The ONLY root whose fibers actually synapse inside the Ciliary Ganglion."
+        },
+        {
+          id: "sensory_root", group: "C", tag: "SYNAPSE", color: "#fdba74",
+          en: "Sensory Root (from V1 Nasociliary)", zh: "感覺神經根（穿過不換元）",
+          compartment: "Nasociliary Nerve → Ciliary Ganglion (Pass-Through)",
+          fibers: "GSA (Cornea, iris, ciliary body, sclera). Does NOT synapse in Ciliary Ganglion (cell bodies live in Trigeminal Ganglion).",
+          pathway: "Branches from Nasociliary nerve into the posterosuperior aspect of the Ciliary Ganglion and exits via Short Ciliary Nerves.",
+          clinical: "Provides general sensation to the eyeball; passes straight through the ganglion without synapsing."
+        },
+        {
+          id: "symp_root", group: "C", tag: "SYNAPSE", color: "#c084fc",
+          en: "Sympathetic Root (ICA Plexus)", zh: "交感神經根（穿過不換元）",
+          compartment: "Internal Carotid Plexus → Ciliary Ganglion (Pass-Through)",
+          fibers: "Postganglionic Sympathetic fibers (already synapsed in Superior Cervical Ganglion). Does NOT synapse here.",
+          pathway: "Ascends from the peri-carotid sympathetic plexus through the SOF into the posterior aspect of the Ciliary Ganglion and exits via Short Ciliary Nerves to ocular blood vessels.",
+          clinical: "Disruption of the sympathetic pathway causes Horner's syndrome (ptosis, miosis, anhidrosis)."
+        },
+        {
+          id: "short_ciliary", group: "C", tag: "SYNAPSE", color: "#10b981",
+          en: "Short Ciliary Nerves (6–8)", zh: "短睫狀神經（入眼球）",
+          compartment: "Postganglionic Output → Eyeball",
+          fibers: "Postganglionic GVE (CN III) + GSA (V1) + Postganglionic Sympathetic (ICA).",
+          pathway: "6–8 slender filaments emerge from the anterior Ciliary Ganglion, hug CN II, pierce the posterior sclera around CN II, and run forward inside the eyeball wall to the Ciliary Muscle and Pupillary Sphincter.",
+          clinical: "Final common pathway delivering CN III parasympathetic commands for pupillary constriction (miosis) and lens accommodation."
+        },
+        {
+          id: "long_ciliary", group: "C", tag: "SYNAPSE", color: "#f59e0b",
+          en: "Long Ciliary Nerves (V1 Direct)", zh: "長睫狀神經（不經神經節）",
+          compartment: "Direct from Nasociliary Nerve (Bypasses Ganglion)",
+          fibers: "GSA (Cornea) + Postganglionic Sympathetic fibers to Dilator Pupillae.",
+          pathway: "2 slender branches arise directly from the Nasociliary nerve, BYPASSING the Ciliary Ganglion completely, and enter the posterior sclera medial/superior to CN II.",
+          clinical: "Primary sympathetic route to the Dilator Pupillae muscle and key afferent limb for corneal sensation."
+        },
+
+        // Category D — Ring, Eyeball, Muscles & Bones
+        {
+          id: "annulus_zinn", group: "D", tag: "FRAME", color: "#f1f5f9",
+          en: "Annulus of Zinn (Common Tendinous Ring)", zh: "總腱環",
+          compartment: "Orbital Apex Fibrous Ring",
+          fibers: "Dense fibrous ring giving origin to the four Rectus muscles.",
+          pathway: "Figure-8 fibrous collar at the orbital apex encircling BOTH the Optic Canal (CN II + Ophthalmic Artery) and the central Superior Orbital Fissure (CN III sup/inf, Nasociliary, CN VI).",
+          clinical: "Master landmark of the orbital apex: divides SOF contents into Inside Ring vs. Outside Ring (CN IV, Frontal, Lacrimal, SOV, IOV)."
+        },
+        {
+          id: "eyeball", group: "D", tag: "FRAME", color: "#93c5fd",
+          en: "Eyeball, Ciliary Muscle & Sphincter", zh: "眼球、睫狀肌與瞳孔括約肌",
+          compartment: "Anterior Orbit Target Organ",
+          fibers: "Target of CN II (retina), CN III GVE (ciliary muscle & pupillary sphincter), and sympathetic (dilator pupillae).",
+          pathway: "Suspended in the anterior orbit; posterior sclera is pierced by CN II and the Short & Long Ciliary Nerves, which travel forward to the anterior uvea.",
+          clinical: "Watch the emerald parasympathetic pulses arrive at the internal Ciliary Muscle and Pupillary Sphincter rings!"
+        },
+        {
+          id: "eom", group: "D", tag: "FRAME", color: "#be4b5a",
+          en: "Extraocular Muscles (4 Recti + 2 Obliques)", zh: "眼外肌（四直肌、上斜肌與下斜肌）",
+          compartment: "Orbital Muscle Cone",
+          fibers: "GSE: LR6 (CN VI), SO4 (CN IV), all others (SR, IR, MR, IO, LPS) by CN III.",
+          pathway: "The four Rectus muscles originate directly from the Annulus of Zinn and flare forward as a cone to insert onto the eyeball; Superior Oblique runs superomedially, Inferior Oblique curves underneath.",
+          clinical: "Intraconal space (inside the muscle cone) houses CN II, Ophthalmic Artery, CN III, CN VI, Nasociliary Nerve, and the Ciliary Ganglion."
+        },
+        {
+          id: "lacrimal_gland", group: "D", tag: "FRAME", color: "#e8a898",
+          en: "Lacrimal Gland", zh: "淚腺",
+          compartment: "Superolateral Anterior Orbit",
+          fibers: "Exocrine gland driven by CN VII GVE (hitchhiking via V2 Zygomaticotemporal → V1 Lacrimal Nerve).",
+          pathway: "Tucked in the lacrimal fossa of the frontal bone superolateral to the eyeball, receiving the Lacrimal Nerve.",
+          clinical: "Dry eye (keratoconjunctivitis sicca) can result from lesions anywhere along the CN VII → Greater Petrosal → PPG → V2 → V1 Lacrimal route."
+        },
+        {
+          id: "orbit_bones", group: "D", tag: "FRAME", color: "#94a3b8",
+          en: "Sphenoid Wings, SOF & Bony Orbit", zh: "蝶骨大小翼、眶上裂與眼眶骨壁",
+          compartment: "Bony Orbital Frame & SOF",
+          fibers: "Bony protection and neurovascular conduits.",
+          pathway: "Lesser Wing (superiorly) and Greater Wing (inferiorly) of the Sphenoid frame the comma-shaped Superior Orbital Fissure (SOF), connecting the Middle Cranial Fossa / Cavernous Sinus to the Orbit.",
+          clinical: "Orbital floor (maxilla) is thinnest and most prone to blowout fractures, entrapping the Inferior Rectus."
+        },
+        {
+          id: "midline_bone", group: "D", tag: "FRAME", color: "#64748b",
+          en: "Midline Sphenoid Body & Ethmoid Septum", zh: "中線蝶骨體與篩骨鼻中隔",
+          compartment: "Midline Bridge (X = 0)",
+          fibers: "Connects Right (-X) and Left (+X) orbits across the midline; posteriorly continuous with 04a Cavernous Sinus.",
+          pathway: "Sphenoid body sits centrally beneath the Optic Chiasm, flanked by the Cavernous Sinuses posteriorly and the Ethmoid air cells / Nasal Septum anteriorly.",
+          clinical: "Provides true bilateral anatomical perspective and directly links 04a (Cavernous Sinus) to 04b (Orbit)."
+        }
+      ];
+
+      const STRUCT_MAP = {};
+      STRUCTURES.forEach(s => { STRUCT_MAP[s.id] = s; });
+
+      /* =========================================================
+         2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+         ========================================================= */
+      const container = document.getElementById("viewport-container");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color("#05070b");
+
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 120);
+      camera.position.set(0, 7.6, -10.8);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.minDistance = 2.0;
+      controls.maxDistance = 32;
+      controls.target.set(0, 0.1, 0.3);
+      controls.update();
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.62);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyLight.position.set(8, 14, 10);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+      fillLight.position.set(-10, 6, -12);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.4);
+      rimLight.position.set(0, -10, 4);
+      scene.add(rimLight);
+
+      // Helpers (default OFF)
+      const axesHelper = new THREE.AxesHelper(4.8);
+      axesHelper.visible = false;
+      scene.add(axesHelper);
+
+      const gridHelper = new THREE.GridHelper(16, 16, 0x334155, 0x1e293b);
+      gridHelper.position.y = -2.6;
+      gridHelper.visible = false;
+      scene.add(gridHelper);
+
+      /* =========================================================
+         3. STATE & REGISTRY
+         ========================================================= */
+      const state = {
+        sideFilter: "both",       // "both" | "right" | "left"
+        focusMode: "all",         // "all" | "inside" | "outside" | "parasymp"
+        selectedId: null,
+        selectedSide: null,
+        transparentOuter: true,
+        pulsesEnabled: true,
+        darkMode: true,
+        visibility: {}
+      };
+      STRUCTURES.forEach(s => { state.visibility[s.id] = true; });
+
+      // Registry of all meshes per structureId
+      const meshRegistry = {};
+      STRUCTURES.forEach(s => { meshRegistry[s.id] = []; });
+      const clickableMeshes = [];
+      const outerLayerMaterials = []; // orbit_bones, midline_bone, eom
+
+      // Dynamic pulse data per side
+      const pulseData = {
+        right: { preCurves: [], postCurves: [], ganglionMesh: null, targetRings: [], preDots: [], postDots: [] },
+        left:  { preCurves: [], postCurves: [], ganglionMesh: null, targetRings: [], preDots: [], postDots: [] }
+      };
+
+      const rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+
+      function registerMesh(mesh, structId, side) {
+        mesh.userData.structId = structId;
+        mesh.userData.side = side; // "right" | "left" | "midline"
+        if (mesh.material) {
+          mesh.userData.baseOpacity = mesh.material.opacity !== undefined ? mesh.material.opacity : 1.0;
+          mesh.userData.baseTransparent = !!mesh.material.transparent;
+          mesh.userData.baseEmissive = mesh.material.emissive ? mesh.material.emissive.clone() : new THREE.Color(0x000000);
+          mesh.userData.baseEmissiveIntensity = mesh.material.emissiveIntensity !== undefined ? mesh.material.emissiveIntensity : 0;
+        }
+        meshRegistry[structId].push(mesh);
+        clickableMeshes.push(mesh);
+        return mesh;
+      }
+
+      function makeTube(points, radius, color, structId, side, opts = {}) {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const geo = new THREE.TubeGeometry(curve, opts.tubularSegments || 36, radius, opts.radialSegments || 12, false);
+        const mat = new THREE.MeshStandardMaterial({
+          color: color,
+          roughness: opts.roughness !== undefined ? opts.roughness : 0.35,
+          metalness: opts.metalness !== undefined ? opts.metalness : 0.1,
+          emissive: new THREE.Color(opts.emissive || 0x000000),
+          emissiveIntensity: opts.emissiveIntensity || 0,
+          transparent: !!opts.transparent,
+          opacity: opts.opacity !== undefined ? opts.opacity : 1.0
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        registerMesh(mesh, structId, side);
+        rootGroup.add(mesh);
+        return { mesh, curve };
+      }
+
+      /* =========================================================
+         4. BUILD MIDLINE STRUCTURES (X = 0)
+         ========================================================= */
+      function buildMidline() {
+        // Midline Sphenoid Body & Ethmoid/Nasal Septum
+        const boneMat = new THREE.MeshStandardMaterial({
+          color: 0x64748b,
+          roughness: 0.72,
+          metalness: 0.06,
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false
+        });
+        outerLayerMaterials.push({ mat: boneMat, transOpacity: 0.22, opaqueOpacity: 0.78 });
+
+        // Sphenoid Body
+        const sphenoidBody = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.55, 2.3), boneMat.clone());
+        sphenoidBody.position.set(0, -0.55, -2.95);
+        outerLayerMaterials.push({ mat: sphenoidBody.material, transOpacity: 0.22, opaqueOpacity: 0.78 });
+        registerMesh(sphenoidBody, "midline_bone", "midline");
+        rootGroup.add(sphenoidBody);
+
+        // Ethmoid / Nasal Septum bridge anteriorly
+        const septum = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.85, 4.3), boneMat.clone());
+        septum.position.set(0, -0.25, 0.25);
+        outerLayerMaterials.push({ mat: septum.material, transOpacity: 0.18, opaqueOpacity: 0.72 });
+        registerMesh(septum, "midline_bone", "midline");
+        rootGroup.add(septum);
+
+        // Subtle Cavernous Sinus silhouettes posteriorly (linking to 04a)
+        [-1, 1].forEach(s => {
+          const sideName = s < 0 ? "right" : "left";
+          const csMat = new THREE.MeshStandardMaterial({
+            color: 0x1d4ed8,
+            roughness: 0.5,
+            transparent: true,
+            opacity: 0.16,
+            depthWrite: false
+          });
+          outerLayerMaterials.push({ mat: csMat, transOpacity: 0.16, opaqueOpacity: 0.42 });
+          const cs = new THREE.Mesh(new THREE.SphereGeometry(0.75, 20, 16), csMat);
+          cs.scale.set(0.85, 0.8, 1.45);
+          cs.position.set(s * 1.15, -0.25, -3.55);
+          registerMesh(cs, "midline_bone", sideName);
+          rootGroup.add(cs);
+        });
+
+        // Optic Chiasm (Midline)
+        const chiasmMat = new THREE.MeshStandardMaterial({
+          color: 0xe8d59e,
+          roughness: 0.35,
+          metalness: 0.08
+        });
+        const chiasm = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), chiasmMat);
+        chiasm.scale.set(1.55, 0.52, 0.85);
+        chiasm.position.set(0, 0.28, -4.05);
+        registerMesh(chiasm, "cn2", "midline");
+        rootGroup.add(chiasm);
+      }
+
+      /* =========================================================
+         5. BUILD BILATERAL ORBITAL ANATOMY (s = -1 Right, +1 Left)
+         ========================================================= */
+      function buildSide(s) {
+        const side = s < 0 ? "right" : "left";
+        const pStore = pulseData[side];
+
+        // --- A1. CN II: Optic Nerve & Posterior Optic Tract ---
+        makeTube([
+          new THREE.Vector3(s * 0.25, 0.28, -4.05),
+          new THREE.Vector3(s * 0.72, 0.27, -3.15),
+          new THREE.Vector3(s * 1.15, 0.25, -2.10), // Inside Optic Canal & Annulus of Zinn
+          new THREE.Vector3(s * 1.92, 0.14, -0.55),
+          new THREE.Vector3(s * 2.55, 0.04, 0.75),
+          new THREE.Vector3(s * 3.05, 0.05, 1.85)   // Posterior pole of eyeball
+        ], 0.175, 0xe8d59e, "cn2", side);
+
+        // Posterior Optic Tract
+        makeTube([
+          new THREE.Vector3(s * 0.28, 0.28, -4.15),
+          new THREE.Vector3(s * 0.85, 0.34, -4.85),
+          new THREE.Vector3(s * 1.45, 0.42, -5.55)
+        ], 0.135, 0xd6c289, "cn2", side);
+
+        // --- A2. Ophthalmic Artery + Short ICA Stub ---
+        makeTube([
+          new THREE.Vector3(s * 0.95, -0.95, -3.55),
+          new THREE.Vector3(s * 0.95, -0.35, -3.20),
+          new THREE.Vector3(s * 0.92, 0.12, -3.55)
+        ], 0.13, 0xdc2626, "ophthalmic_art", side);
+
+        makeTube([
+          new THREE.Vector3(s * 0.95, -0.35, -3.20),
+          new THREE.Vector3(s * 1.32, -0.02, -2.10), // Inside Optic Canal inferolateral to CN II
+          new THREE.Vector3(s * 1.95, 0.10, -0.85),
+          new THREE.Vector3(s * 2.02, 0.44, 0.15),   // Arches superiorly over CN II
+          new THREE.Vector3(s * 1.42, 0.46, 1.35),
+          new THREE.Vector3(s * 1.15, 0.36, 2.55)
+        ], 0.062, 0xef4444, "ophthalmic_art", side);
+
+        // --- A3. CN III: Superior Division ---
+        makeTube([
+          new THREE.Vector3(s * 1.15, 0.22, -4.35),
+          new THREE.Vector3(s * 1.48, 0.28, -3.20),
+          new THREE.Vector3(s * 1.72, 0.36, -2.10), // Inside upper-central Annulus of Zinn
+          new THREE.Vector3(s * 2.25, 0.72, -0.65),
+          new THREE.Vector3(s * 2.80, 0.98, 0.85),
+          new THREE.Vector3(s * 3.08, 1.12, 2.05)   // Superior Rectus & LPS
+        ], 0.068, 0xfacc15, "cn3_sup", side);
+
+        // --- A4. CN III: Inferior Division ---
+        makeTube([
+          new THREE.Vector3(s * 1.48, 0.18, -3.20),
+          new THREE.Vector3(s * 1.74, -0.34, -2.10), // Inside lower-central Annulus of Zinn
+          new THREE.Vector3(s * 2.38, -0.56, -0.65),
+          new THREE.Vector3(s * 2.85, -0.78, 0.95),
+          new THREE.Vector3(s * 3.12, -0.92, 2.35)   // Nerve to Inferior Oblique
+        ], 0.072, 0xfbbf24, "cn3_inf", side);
+
+        // Medial Rectus & Inferior Rectus branches of CN III Inf
+        makeTube([
+          new THREE.Vector3(s * 2.12, -0.48, -1.20),
+          new THREE.Vector3(s * 1.85, -0.32, 0.25),
+          new THREE.Vector3(s * 1.72, -0.10, 1.55)
+        ], 0.045, 0xfbbf24, "cn3_inf", side);
+
+        makeTube([
+          new THREE.Vector3(s * 2.38, -0.56, -0.65),
+          new THREE.Vector3(s * 2.72, -0.88, 0.65),
+          new THREE.Vector3(s * 2.95, -0.95, 1.75)
+        ], 0.045, 0xfbbf24, "cn3_inf", side);
+
+        // --- A5. Nasociliary Nerve (V1) — Strictly BETWEEN CN III Sup & Inf ---
+        makeTube([
+          new THREE.Vector3(s * 1.55, -0.10, -3.75),
+          new THREE.Vector3(s * 1.82, 0.02, -2.10), // Inside Annulus strictly between CN III Sup & Inf
+          new THREE.Vector3(s * 2.32, 0.24, -0.75),
+          new THREE.Vector3(s * 2.02, 0.42, 0.35),  // Crosses obliquely OVER CN II from lateral to medial
+          new THREE.Vector3(s * 1.48, 0.38, 1.55),
+          new THREE.Vector3(s * 1.18, 0.30, 2.65)   // Anterior ethmoidal continuation
+        ], 0.062, 0xfb923c, "nasociliary", side);
+
+        // --- A6. CN VI: Abducens Nerve — Lateral inside Annulus ---
+        makeTube([
+          new THREE.Vector3(s * 1.25, -0.28, -4.25),
+          new THREE.Vector3(s * 1.72, -0.18, -3.15),
+          new THREE.Vector3(s * 2.12, -0.08, -2.10), // Lateral inside Annulus of Zinn
+          new THREE.Vector3(s * 2.95, -0.06, -0.55),
+          new THREE.Vector3(s * 3.68, -0.04, 0.95),
+          new THREE.Vector3(s * 4.02, -0.02, 2.05)   // Medial surface of Lateral Rectus
+        ], 0.062, 0xfde047, "cn6", side);
+
+        // --- B7. CN IV: Trochlear Nerve — OUTSIDE (Superomedial SOF) ---
+        makeTube([
+          new THREE.Vector3(s * 1.38, 0.56, -4.10),
+          new THREE.Vector3(s * 1.78, 0.88, -2.10), // Strictly OUTSIDE Annulus (superomedial)
+          new THREE.Vector3(s * 2.12, 1.12, -0.55),
+          new THREE.Vector3(s * 1.75, 1.18, 0.95),
+          new THREE.Vector3(s * 1.48, 1.14, 2.15)   // Superior Oblique
+        ], 0.054, 0xa3e635, "cn4", side);
+
+        // --- B8. Frontal Nerve (V1) — OUTSIDE (Superior SOF) ---
+        makeTube([
+          new THREE.Vector3(s * 1.65, 0.32, -3.85),
+          new THREE.Vector3(s * 2.25, 0.96, -2.10), // Strictly OUTSIDE Annulus lateral to CN IV
+          new THREE.Vector3(s * 2.78, 1.26, -0.35),
+          new THREE.Vector3(s * 3.12, 1.38, 1.45),
+          new THREE.Vector3(s * 3.25, 1.44, 3.05)   // Supraorbital branch
+        ], 0.072, 0xf97316, "frontal_n", side);
+
+        // Supratrochlear bifurcation
+        makeTube([
+          new THREE.Vector3(s * 2.98, 1.34, 0.75),
+          new THREE.Vector3(s * 2.38, 1.36, 2.05),
+          new THREE.Vector3(s * 1.85, 1.34, 3.10)
+        ], 0.046, 0xf97316, "frontal_n", side);
+
+        // --- B9. Lacrimal Nerve (V1) — OUTSIDE (Superolateral SOF) ---
+        makeTube([
+          new THREE.Vector3(s * 1.82, 0.25, -3.80),
+          new THREE.Vector3(s * 2.72, 0.86, -2.10), // Strictly OUTSIDE Annulus (most lateral)
+          new THREE.Vector3(s * 3.45, 0.96, -0.25),
+          new THREE.Vector3(s * 3.98, 0.98, 1.55),
+          new THREE.Vector3(s * 4.22, 0.94, 2.85)   // Into Lacrimal Gland
+        ], 0.054, 0xea580c, "lacrimal_n", side);
+
+        // --- B10. Superior Ophthalmic Vein — OUTSIDE (Superolateral SOF) ---
+        makeTube([
+          new THREE.Vector3(s * 1.28, -0.08, -3.45),
+          new THREE.Vector3(s * 2.55, 0.45, -2.10), // Strictly OUTSIDE Annulus
+          new THREE.Vector3(s * 2.98, 0.62, -0.45),
+          new THREE.Vector3(s * 2.48, 0.68, 1.05),
+          new THREE.Vector3(s * 1.68, 0.72, 2.45)
+        ], 0.082, 0x3b82f6, "sov", side);
+
+        // --- B11. Inferior Ophthalmic Vein — OUTSIDE (Inferior SOF slit) ---
+        makeTube([
+          new THREE.Vector3(s * 1.35, -0.58, -3.40),
+          new THREE.Vector3(s * 1.95, -0.92, -2.10), // Strictly BELOW/OUTSIDE Annulus
+          new THREE.Vector3(s * 2.65, -1.06, -0.35),
+          new THREE.Vector3(s * 3.05, -1.08, 1.45),
+          new THREE.Vector3(s * 3.15, -1.02, 2.65)
+        ], 0.064, 0x60a5fa, "iov", side);
+
+        // --- C12. Ciliary Ganglion (Glowing Electric-Cyan Faceted Ovoid) ---
+        const cgPos = new THREE.Vector3(s * 2.78, -0.08, -0.45);
+        const cgMat = new THREE.MeshStandardMaterial({
+          color: 0x06b6d4,
+          emissive: 0x06b6d4,
+          emissiveIntensity: 0.55,
+          roughness: 0.25,
+          metalness: 0.15
+        });
+        const cgMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 1), cgMat);
+        cgMesh.scale.set(0.95, 1.15, 1.25);
+        cgMesh.position.copy(cgPos);
+        registerMesh(cgMesh, "ciliary_ganglion", side);
+        rootGroup.add(cgMesh);
+        pStore.ganglionMesh = cgMesh;
+
+        // --- C13. Parasympathetic (Motor) Root from CN III + Preganglionic Core ---
+        const prePathPts = [
+          new THREE.Vector3(s * 1.15, 0.18, -4.35),
+          new THREE.Vector3(s * 1.48, 0.18, -3.20),
+          new THREE.Vector3(s * 1.74, -0.34, -2.10),
+          new THREE.Vector3(s * 2.38, -0.56, -0.65),
+          new THREE.Vector3(s * 2.66, -0.40, -0.55),
+          new THREE.Vector3(s * 2.78, -0.22, -0.48)
+        ];
+        const preRes = makeTube(prePathPts, 0.036, 0x00e5ff, "para_root", side, {
+          emissive: 0x00e5ff,
+          emissiveIntensity: 0.45
+        });
+        pStore.preCurves.push(preRes.curve);
+
+        // --- C14. Sensory Root from Nasociliary Nerve (V1) ---
+        makeTube([
+          new THREE.Vector3(s * 2.32, 0.24, -0.75),
+          new THREE.Vector3(s * 2.58, 0.14, -0.62),
+          new THREE.Vector3(s * 2.76, 0.06, -0.50)
+        ], 0.034, 0xfdba74, "sensory_root", side, { transparent: true, opacity: 0.85 });
+
+        // --- C15. Sympathetic Root from Internal Carotid Plexus ---
+        makeTube([
+          new THREE.Vector3(s * 1.05, -0.32, -3.20),
+          new THREE.Vector3(s * 1.65, -0.18, -2.25),
+          new THREE.Vector3(s * 2.35, -0.12, -1.25),
+          new THREE.Vector3(s * 2.75, -0.09, -0.62)
+        ], 0.028, 0xc084fc, "symp_root", side, { emissive: 0x9333ea, emissiveIntensity: 0.25 });
+
+        // --- C16. Short Ciliary Nerves (7 filaments into Eyeball → Ciliary Muscle & Sphincter) ---
+        const scOffsets = [
+          { dy: 0.26, dx: -0.12 },
+          { dy: 0.18, dx: 0.16 },
+          { dy: 0.05, dx: 0.22 },
+          { dy: -0.08, dx: 0.20 },
+          { dy: -0.22, dx: 0.12 },
+          { dy: -0.26, dx: -0.10 },
+          { dy: 0.12, dx: -0.22 }
+        ];
+        scOffsets.forEach((off, idx) => {
+          const pts = [
+            new THREE.Vector3(cgPos.x, cgPos.y + off.dy * 0.25, cgPos.z + 0.16),
+            new THREE.Vector3(s * (2.82 + off.dx * 0.55), 0.02 + off.dy * 0.85, 0.65),
+            new THREE.Vector3(s * (3.08 + off.dx * 0.95), 0.05 + off.dy * 1.15, 1.88), // Pierce posterior sclera
+            new THREE.Vector3(s * (3.15 + off.dx * 2.35), 0.05 + off.dy * 2.55, 2.85), // Inside eyeball wall
+            new THREE.Vector3(s * (3.15 + off.dx * 1.85), 0.05 + off.dy * 1.95, 3.62)  // Ciliary body / Iris ring
+          ];
+          const res = makeTube(pts, 0.022, 0x10b981, "short_ciliary", side, {
+            emissive: 0x10b981,
+            emissiveIntensity: 0.35
+          });
+          if (idx < 4) pStore.postCurves.push(res.curve);
+        });
+
+        // --- C17. Long Ciliary Nerves (2 Direct V1 branches bypassing Ciliary Ganglion) ---
+        [0.24, -0.16].forEach(dy => {
+          makeTube([
+            new THREE.Vector3(s * 2.10, 0.36, -0.15),
+            new THREE.Vector3(s * 2.48, 0.22 + dy * 0.6, 0.85),
+            new THREE.Vector3(s * 2.88, 0.15 + dy * 0.9, 1.88),
+            new THREE.Vector3(s * 2.68, 0.18 + dy * 1.2, 2.95)
+          ], 0.024, 0xf59e0b, "long_ciliary", side);
+        });
+
+        // --- D18. Annulus of Zinn (Sculpted Figure-8 Fibrous Ring at z = -2.1) ---
+        const ringMat = new THREE.MeshStandardMaterial({
+          color: 0xf1f5f9,
+          emissive: 0xfef08a,
+          emissiveIntensity: 0.18,
+          roughness: 0.38,
+          metalness: 0.12
+        });
+        // Main orbital apex ring encircling CN II + Ophthalmic Art + CN III sup/inf + Nasociliary + CN VI
+        const ringPts = [];
+        const ringSteps = 44;
+        for (let i = 0; i < ringSteps; i++) {
+          const theta = (i / ringSteps) * Math.PI * 2;
+          const rx = 0.72;
+          const ry = 0.56;
+          // Slight pinch between Optic Canal (medial) and Central SOF (lateral)
+          const pinch = 1.0 - 0.10 * Math.cos(2 * theta);
+          const x = s * (1.64 + rx * Math.cos(theta));
+          const y = 0.05 + ry * Math.sin(theta) * pinch;
+          const z = -2.10 + 0.04 * Math.sin(theta);
+          ringPts.push(new THREE.Vector3(x, y, z));
+        }
+        const ringCurve = new THREE.CatmullRomCurve3(ringPts, true);
+        const ringGeo = new THREE.TubeGeometry(ringCurve, 64, 0.095, 14, true);
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        registerMesh(ringMesh, "annulus_zinn", side);
+        rootGroup.add(ringMesh);
+
+        // Inner septum bar separating Optic Canal (medial) from Central SOF (lateral) inside the figure-8
+        makeTube([
+          new THREE.Vector3(s * 1.46, 0.55, -2.10),
+          new THREE.Vector3(s * 1.46, 0.05, -2.10),
+          new THREE.Vector3(s * 1.46, -0.45, -2.10)
+        ], 0.042, 0xe2e8f0, "annulus_zinn", side);
+
+        // --- D19. Eyeball, Ciliary Muscle & Pupillary Sphincter ---
+        const eyeCenter = new THREE.Vector3(s * 3.15, 0.05, 2.85);
+        const scleraMat = new THREE.MeshPhysicalMaterial({
+          color: 0xdbeafe,
+          roughness: 0.15,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false
+        });
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(1.05, 32, 24), scleraMat);
+        sclera.position.copy(eyeCenter);
+        registerMesh(sclera, "eyeball", side);
+        rootGroup.add(sclera);
+
+        // Cornea dome
+        const corneaMat = new THREE.MeshPhysicalMaterial({
+          color: 0xe0f2fe,
+          roughness: 0.08,
+          transparent: true,
+          opacity: 0.34,
+          depthWrite: false
+        });
+        const cornea = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48), corneaMat);
+        cornea.rotation.x = Math.PI / 2;
+        cornea.position.set(eyeCenter.x, eyeCenter.y, eyeCenter.z + 0.62);
+        registerMesh(cornea, "eyeball", side);
+        rootGroup.add(cornea);
+
+        // Iris ring
+        const irisMat = new THREE.MeshStandardMaterial({
+          color: 0x1d4ed8,
+          roughness: 0.4,
+          transparent: true,
+          opacity: 0.62,
+          side: THREE.DoubleSide
+        });
+        const iris = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.54, 32), irisMat);
+        iris.position.set(eyeCenter.x, eyeCenter.y, eyeCenter.z + 0.88);
+        registerMesh(iris, "eyeball", side);
+        rootGroup.add(iris);
+
+        // Internal Ciliary Muscle Ring (emissive target of Short Ciliary Nerves)
+        const ciliaryRingMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 0.45,
+          roughness: 0.3
+        });
+        const ciliaryRing = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.055, 12, 32), ciliaryRingMat);
+        ciliaryRing.position.set(eyeCenter.x, eyeCenter.y, eyeCenter.z + 0.72);
+        registerMesh(ciliaryRing, "eyeball", side);
+        rootGroup.add(ciliaryRing);
+        pStore.targetRings.push(ciliaryRing);
+
+        // Internal Pupillary Sphincter Ring
+        const sphincterMat = new THREE.MeshStandardMaterial({
+          color: 0x34d399,
+          emissive: 0x34d399,
+          emissiveIntensity: 0.55,
+          roughness: 0.25
+        });
+        const sphincter = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.036, 12, 32), sphincterMat);
+        sphincter.position.set(eyeCenter.x, eyeCenter.y, eyeCenter.z + 0.89);
+        registerMesh(sphincter, "eyeball", side);
+        rootGroup.add(sphincter);
+        pStore.targetRings.push(sphincter);
+
+        // --- D20. Extraocular Muscles (4 Recti + Superior Oblique + Inferior Oblique) ---
+        function buildMuscle(pStart, pMid, pEnd, r) {
+          const mMat = new THREE.MeshStandardMaterial({
+            color: 0xbe4b5a,
+            roughness: 0.55,
+            transparent: true,
+            opacity: 0.26,
+            depthWrite: false
+          });
+          outerLayerMaterials.push({ mat: mMat, transOpacity: 0.26, opaqueOpacity: 0.78 });
+          const curve = new THREE.CatmullRomCurve3([pStart, pMid, pEnd]);
+          const geo = new THREE.TubeGeometry(curve, 24, r, 10, false);
+          const mesh = new THREE.Mesh(geo, mMat);
+          registerMesh(mesh, "eom", side);
+          rootGroup.add(mesh);
+        }
+
+        // Superior Rectus
+        buildMuscle(
+          new THREE.Vector3(s * 1.65, 0.58, -2.05),
+          new THREE.Vector3(s * 2.55, 0.96, 0.45),
+          new THREE.Vector3(s * 3.15, 1.05, 2.85), 0.21
+        );
+        // Inferior Rectus
+        buildMuscle(
+          new THREE.Vector3(s * 1.65, -0.48, -2.05),
+          new THREE.Vector3(s * 2.55, -0.88, 0.45),
+          new THREE.Vector3(s * 3.15, -0.98, 2.85), 0.21
+        );
+        // Medial Rectus
+        buildMuscle(
+          new THREE.Vector3(s * 1.02, 0.05, -2.05),
+          new THREE.Vector3(s * 1.55, 0.05, 0.45),
+          new THREE.Vector3(s * 2.12, 0.05, 2.85), 0.21
+        );
+        // Lateral Rectus
+        buildMuscle(
+          new THREE.Vector3(s * 2.32, 0.05, -2.05),
+          new THREE.Vector3(s * 3.65, 0.05, 0.45),
+          new THREE.Vector3(s * 4.18, 0.05, 2.85), 0.22
+        );
+        // Superior Oblique
+        buildMuscle(
+          new THREE.Vector3(s * 1.18, 0.65, -2.05),
+          new THREE.Vector3(s * 1.48, 1.15, 1.85),
+          new THREE.Vector3(s * 2.95, 1.08, 2.65), 0.14
+        );
+        // Inferior Oblique
+        buildMuscle(
+          new THREE.Vector3(s * 1.75, -0.95, 3.05),
+          new THREE.Vector3(s * 2.85, -1.06, 2.85),
+          new THREE.Vector3(s * 3.92, -0.45, 2.55), 0.14
+        );
+
+        // --- D21. Lacrimal Gland ---
+        const lgMat = new THREE.MeshStandardMaterial({
+          color: 0xe8a898,
+          roughness: 0.55
+        });
+        const lgMesh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), lgMat);
+        lgMesh.scale.set(1.15, 0.68, 1.25);
+        lgMesh.position.set(s * 4.25, 0.92, 2.95);
+        registerMesh(lgMesh, "lacrimal_gland", side);
+        rootGroup.add(lgMesh);
+
+        // --- D22. Sphenoid Wings, SOF Contour & Bony Orbit Cone ---
+        const orbitBoneMat = new THREE.MeshStandardMaterial({
+          color: 0x94a3b8,
+          roughness: 0.72,
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        outerLayerMaterials.push({ mat: orbitBoneMat, transOpacity: 0.14, opaqueOpacity: 0.62 });
+
+        // Truncated conical orbital wall
+        const coneGeo = new THREE.CylinderGeometry(2.05, 1.12, 5.4, 24, 1, true);
+        const coneMesh = new THREE.Mesh(coneGeo, orbitBoneMat);
+        coneMesh.rotation.x = Math.PI / 2;
+        coneMesh.rotation.z = -s * 0.28; // Diverge ~16-20 deg laterally
+        coneMesh.position.set(s * 2.62, 0.08, 0.65);
+        registerMesh(coneMesh, "orbit_bones", side);
+        rootGroup.add(coneMesh);
+
+        // Anterior Orbital Rim ring
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          roughness: 0.6,
+          transparent: true,
+          opacity: 0.35
+        });
+        outerLayerMaterials.push({ mat: rimMat, transOpacity: 0.35, opaqueOpacity: 0.85 });
+        const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(1.98, 0.09, 12, 36), rimMat);
+        rimMesh.rotation.y = s * 0.24;
+        rimMesh.position.set(s * 3.35, 0.08, 3.25);
+        registerMesh(rimMesh, "orbit_bones", side);
+        rootGroup.add(rimMesh);
+
+        // Comma-shaped Superior Orbital Fissure (SOF) glowing contour at z = -2.1
+        const sofPts = [
+          new THREE.Vector3(s * 1.48, 0.72, -2.10),
+          new THREE.Vector3(s * 2.25, 1.15, -2.10),
+          new THREE.Vector3(s * 2.98, 1.02, -2.10),
+          new THREE.Vector3(s * 2.82, 0.32, -2.10),
+          new THREE.Vector3(s * 2.38, -0.58, -2.10),
+          new THREE.Vector3(s * 1.92, -1.08, -2.10),
+          new THREE.Vector3(s * 1.48, -0.68, -2.10)
+        ];
+        const sofCurve = new THREE.CatmullRomCurve3(sofPts, true);
+        const sofGeo = new THREE.TubeGeometry(sofCurve, 48, 0.032, 8, true);
+        const sofMat = new THREE.MeshStandardMaterial({
+          color: 0x7dd3fc,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 0.5,
+          roughness: 0.3
+        });
+        const sofMesh = new THREE.Mesh(sofGeo, sofMat);
+        registerMesh(sofMesh, "orbit_bones", side);
+        rootGroup.add(sofMesh);
+
+        // --- Create Dynamic Parasympathetic Pulse Spheres ---
+        const preDotMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+        for (let i = 0; i < 4; i++) {
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 12), preDotMat);
+          dot.userData.side = side;
+          dot.userData.offset = i / 4;
+          rootGroup.add(dot);
+          pStore.preDots.push(dot);
+        }
+
+        const postDotMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+        pStore.postCurves.forEach((curve, cIdx) => {
+          for (let i = 0; i < 2; i++) {
+            const dot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), postDotMat);
+            dot.userData.side = side;
+            dot.userData.curve = curve;
+            dot.userData.offset = (i * 0.5 + cIdx * 0.12) % 1.0;
+            rootGroup.add(dot);
+            pStore.postDots.push(dot);
+          }
+        });
+      }
+
+      buildMidline();
+      buildSide(-1); // Right (-X)
+      buildSide(1);  // Left (+X)
+
+      /* =========================================================
+         6. VISIBILITY, FOCUS MODE & HIGHLIGHTING ENGINE
+         ========================================================= */
+      const INSIDE_IDS = new Set(["cn2", "ophthalmic_art", "cn3_sup", "cn3_inf", "nasociliary", "cn6", "annulus_zinn"]);
+      const OUTSIDE_IDS = new Set(["cn4", "frontal_n", "lacrimal_n", "sov", "iov", "annulus_zinn", "orbit_bones"]);
+      const PARASYMP_IDS = new Set(["cn3_inf", "para_root", "ciliary_ganglion", "short_ciliary", "eyeball"]);
+
+      function applyVisualState() {
+        STRUCTURES.forEach(s => {
+          const isVis = !!state.visibility[s.id];
+          const meshes = meshRegistry[s.id];
+
+          let isDimmed = false;
+          if (state.selectedId) {
+            isDimmed = (s.id !== state.selectedId);
+          } else if (state.focusMode === "inside") {
+            isDimmed = !INSIDE_IDS.has(s.id);
+          } else if (state.focusMode === "outside") {
+            isDimmed = !OUTSIDE_IDS.has(s.id);
+          } else if (state.focusMode === "parasymp") {
+            isDimmed = !PARASYMP_IDS.has(s.id);
+          }
+
+          meshes.forEach(m => {
+            // Side filter
+            let sideOk = true;
+            if (state.sideFilter === "right" && m.userData.side === "left") sideOk = false;
+            if (state.sideFilter === "left" && m.userData.side === "right") sideOk = false;
+
+            m.visible = isVis && sideOk;
+            if (!m.material) return;
+
+            const isSelected = (state.selectedId === s.id);
+            const mat = m.material;
+
+            // Base opacity from transparentOuter toggle if outer layer
+            let targetOpacity = m.userData.baseOpacity;
+            const outerEntry = outerLayerMaterials.find(e => e.mat === mat);
+            if (outerEntry) {
+              targetOpacity = state.transparentOuter ? outerEntry.transOpacity : outerEntry.opaqueOpacity;
+            }
+
+            if (isSelected) {
+              mat.transparent = m.userData.baseTransparent && targetOpacity < 0.99;
+              mat.opacity = Math.min(1.0, Math.max(targetOpacity, 0.88));
+              if (mat.emissive) {
+                mat.emissive.copy(mat.color);
+                mat.emissiveIntensity = 0.45;
+              }
+            } else if (isDimmed) {
+              mat.transparent = true;
+              mat.opacity = Math.min(targetOpacity, 0.12);
+              if (mat.emissive) {
+                mat.emissive.copy(m.userData.baseEmissive);
+                mat.emissiveIntensity = m.userData.baseEmissiveIntensity * 0.2;
+              }
+            } else {
+              mat.transparent = targetOpacity < 0.99 || m.userData.baseTransparent;
+              mat.opacity = targetOpacity;
+              if (mat.emissive) {
+                mat.emissive.copy(m.userData.baseEmissive);
+                mat.emissiveIntensity = m.userData.baseEmissiveIntensity;
+              }
+            }
+            mat.needsUpdate = true;
+          });
+        });
+
+        // Update pulse dots visibility
+        ["right", "left"].forEach(side => {
+          const sideOk = (state.sideFilter === "both" || state.sideFilter === side);
+          const showPre = state.pulsesEnabled && sideOk && state.visibility["para_root"];
+          const showPost = state.pulsesEnabled && sideOk && state.visibility["short_ciliary"];
+          pulseData[side].preDots.forEach(d => { d.visible = showPre; });
+          pulseData[side].postDots.forEach(d => { d.visible = showPost; });
+        });
+      }
+
+      /* =========================================================
+         7. CAMERA PRESETS & SMOOTH TRANSITION
+         ========================================================= */
+      const CAM_PRESETS = {
+        overview:   { pos: [0, 7.6, -10.8],   target: [0, 0.1, 0.3] },
+        right_ring: { pos: [-4.6, 0.45, 2.2], target: [-1.75, 0.08, -2.1] },
+        left_ring:  { pos: [4.6, 0.45, 2.2],  target: [1.75, 0.08, -2.1] },
+        ciliary:    { pos: [-6.4, 1.35, 0.9], target: [-2.75, -0.02, 0.45] },
+        roof:       { pos: [0, 12.2, 0.4],    target: [0, 0.0, 0.2] },
+        coronal:    { pos: [0, 1.1, 12.2],    target: [0, 0.1, 0.2] }
+      };
+
+      let camAnim = null;
+      function animateCameraTo(presetKey) {
+        const p = CAM_PRESETS[presetKey];
+        if (!p) return;
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...p.pos),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(...p.target),
+          startTime: performance.now(),
+          duration: 680
+        };
+      }
+
+      controls.addEventListener("start", () => { camAnim = null; });
+
+      /* =========================================================
+         8. UI BUILDING (STRUCTURE CHIPS, DETAIL CARD, EVENTS)
+         ========================================================= */
+      const groupsContainer = document.getElementById("structure-groups");
+
+      function buildStructureChips() {
+        groupsContainer.innerHTML = "";
+        GROUPS.forEach(g => {
+          const card = document.createElement("div");
+          card.className = "structure-group";
+
+          const header = document.createElement("div");
+          header.className = "group-header";
+          header.innerHTML = `
+            <div class="group-title">${g.titleEn}<span>${g.titleZh}</span></div>
+            <div class="group-actions">
+              <button class="mini-btn" data-group-on="${g.id}" type="button">All On 全顯</button>
+              <button class="mini-btn" data-group-off="${g.id}" type="button">All Off 全隱</button>
+            </div>
+          `;
+          card.appendChild(header);
+
+          const list = document.createElement("div");
+          list.className = "chip-list";
+
+          STRUCTURES.filter(s => s.group === g.id).forEach(s => {
+            const chip = document.createElement("div");
+            chip.className = "struct-chip";
+            chip.dataset.structId = s.id;
+            chip.innerHTML = `
+              <div class="chip-main" data-select="${s.id}">
+                <span class="color-dot" style="background:${s.color};color:${s.color};"></span>
+                <div class="chip-labels">
+                  <span class="chip-en">${s.en}</span>
+                  <span class="chip-zh">${s.zh}</span>
+                </div>
+              </div>
+              <div class="chip-right">
+                <span class="tag-mini tag-${s.tag}">${s.tag}</span>
+                <button class="eye-btn" data-eye="${s.id}" type="button" title="Toggle Visibility 顯示／隱藏">👁</button>
+              </div>
+            `;
+            list.appendChild(chip);
+          });
+
+          card.appendChild(list);
+          groupsContainer.appendChild(card);
+        });
+      }
+
+      function syncChipUI() {
+        document.querySelectorAll(".struct-chip").forEach(chip => {
+          const id = chip.dataset.structId;
+          const vis = !!state.visibility[id];
+          chip.classList.toggle("selected", state.selectedId === id);
+          chip.classList.toggle("is-hidden", !vis);
+          const eyeBtn = chip.querySelector(".eye-btn");
+          if (eyeBtn) {
+            eyeBtn.classList.toggle("off", !vis);
+            eyeBtn.textContent = vis ? "👁" : "⊘";
+          }
+        });
+      }
+
+      function updateDetailCard(structId, clickedSide) {
+        const s = STRUCT_MAP[structId] || STRUCT_MAP["ciliary_ganglion"];
+        document.getElementById("detail-en").textContent = s.en;
+        document.getElementById("detail-zh").textContent = s.zh;
+        document.getElementById("detail-fibers").textContent = s.fibers;
+        document.getElementById("detail-pathway").textContent = s.pathway;
+        document.getElementById("detail-clinical").textContent = s.clinical;
+
+        const badgeClass =
+          s.tag === "IN" ? "badge-in" :
+          s.tag === "OUT" ? "badge-out" :
+          s.tag === "SYNAPSE" ? "badge-synapse" : "badge-frame";
+
+        const sideLabel =
+          clickedSide === "right" ? "Right Side (-X) 右側" :
+          clickedSide === "left" ? "Left Side (+X) 左側" :
+          clickedSide === "midline" ? "Midline (X = 0) 中線" : "Bilateral 雙側";
+
+        document.getElementById("detail-badges").innerHTML = `
+          <span class="badge ${badgeClass}">${s.compartment}</span>
+          <span class="badge badge-frame">${sideLabel}</span>
+        `;
+      }
+
+      function selectStructure(structId, clickedSide = null) {
+        if (state.selectedId === structId && !clickedSide) {
+          state.selectedId = null;
+          state.selectedSide = null;
+        } else {
+          state.selectedId = structId;
+          state.selectedSide = clickedSide;
+          if (!state.visibility[structId]) state.visibility[structId] = true;
+          updateDetailCard(structId, clickedSide);
+        }
+        syncChipUI();
+        applyVisualState();
+      }
+
+      buildStructureChips();
+      syncChipUI();
+      applyVisualState();
+
+      // Event Delegation for Structure Chips & Group Buttons
+      groupsContainer.addEventListener("click", (e) => {
+        const eyeBtn = e.target.closest("[data-eye]");
+        if (eyeBtn) {
+          const id = eyeBtn.dataset.eye;
+          state.visibility[id] = !state.visibility[id];
+          syncChipUI();
+          applyVisualState();
+          return;
+        }
+        const selectEl = e.target.closest("[data-select]");
+        if (selectEl) {
+          selectStructure(selectEl.dataset.select, null);
+          return;
+        }
+        const onGroup = e.target.closest("[data-group-on]");
+        if (onGroup) {
+          const gid = onGroup.dataset.groupOn;
+          STRUCTURES.filter(s => s.group === gid).forEach(s => { state.visibility[s.id] = true; });
+          syncChipUI();
+          applyVisualState();
+          return;
+        }
+        const offGroup = e.target.closest("[data-group-off]");
+        if (offGroup) {
+          const gid = offGroup.dataset.groupOff;
+          STRUCTURES.filter(s => s.group === gid).forEach(s => { state.visibility[s.id] = false; });
+          syncChipUI();
+          applyVisualState();
+        }
+      });
+
+      // Side Filter Buttons
+      document.querySelectorAll("[data-side]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.sideFilter = btn.dataset.side;
+          document.querySelectorAll("[data-side]").forEach(b => b.classList.toggle("active", b === btn));
+          applyVisualState();
+        });
+      });
+
+      // Study Focus Buttons
+      document.querySelectorAll("[data-focus]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.focusMode = btn.dataset.focus;
+          state.selectedId = null;
+          document.querySelectorAll("[data-focus]").forEach(b => b.classList.toggle("active", b === btn));
+          syncChipUI();
+          applyVisualState();
+        });
+      });
+
+      // Camera Preset Buttons
+      document.querySelectorAll("[data-cam]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-cam]").forEach(b => b.classList.toggle("active", b === btn));
+          animateCameraTo(btn.dataset.cam);
+        });
+      });
+
+      // Display Toggles
+      document.getElementById("toggle-axes").addEventListener("click", function () {
+        axesHelper.visible = !axesHelper.visible;
+        this.classList.toggle("active", axesHelper.visible);
+      });
+
+      document.getElementById("toggle-grid").addEventListener("click", function () {
+        gridHelper.visible = !gridHelper.visible;
+        this.classList.toggle("active", gridHelper.visible);
+      });
+
+      document.getElementById("toggle-transparent").addEventListener("click", function () {
+        state.transparentOuter = !state.transparentOuter;
+        this.classList.toggle("active", state.transparentOuter);
+        applyVisualState();
+      });
+
+      document.getElementById("toggle-pulses").addEventListener("click", function () {
+        state.pulsesEnabled = !state.pulsesEnabled;
+        this.classList.toggle("active-emerald", state.pulsesEnabled);
+        applyVisualState();
+      });
+
+      document.getElementById("toggle-theme").addEventListener("click", function () {
+        state.darkMode = !state.darkMode;
+        document.body.classList.toggle("light-mode", !state.darkMode);
+        scene.background = new THREE.Color(state.darkMode ? "#05070b" : "#e2e8f0");
+        this.classList.toggle("active", !state.darkMode);
+      });
+
+      document.getElementById("btn-show-all").addEventListener("click", () => {
+        state.selectedId = null;
+        state.focusMode = "all";
+        STRUCTURES.forEach(s => { state.visibility[s.id] = true; });
+        document.querySelectorAll("[data-focus]").forEach(b => b.classList.toggle("active", b.dataset.focus === "all"));
+        syncChipUI();
+        applyVisualState();
+      });
+
+      // Clickable Comparison Table Rows
+      document.querySelectorAll("tr[data-focus-id]").forEach(row => {
+        row.addEventListener("click", () => {
+          const id = row.dataset.focusId;
+          state.selectedId = id;
+          state.visibility[id] = true;
+          updateDetailCard(id, null);
+          syncChipUI();
+          applyVisualState();
+          if (["ciliary_ganglion", "para_root", "sensory_root", "symp_root", "short_ciliary", "long_ciliary"].includes(id)) {
+            animateCameraTo("ciliary");
+          } else {
+            animateCameraTo("right_ring");
+          }
+        });
+      });
+
+      /* =========================================================
+         9. RAYCASTING (CLICK 3D MESHES)
+         ========================================================= */
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let pointerDownPos = { x: 0, y: 0 };
+
+      renderer.domElement.addEventListener("pointerdown", (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener("pointerup", (e) => {
+        const dx = e.clientX - pointerDownPos.x;
+        const dy = e.clientY - pointerDownPos.y;
+        if (Math.hypot(dx, dy) > 6) return; // Ignore drag
+
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+        const visibleMeshes = clickableMeshes.filter(m => m.visible);
+        const hits = raycaster.intersectObjects(visibleMeshes, false);
+
+        if (hits.length > 0) {
+          const hit = hits[0].object;
+          if (hit.userData.structId) {
+            selectStructure(hit.userData.structId, hit.userData.side);
+          }
+        } else if (state.selectedId) {
+          state.selectedId = null;
+          syncChipUI();
+          applyVisualState();
+        }
+      });
+
+      /* =========================================================
+         10. STANDALONE HTML DOWNLOAD
+         ========================================================= */
+      function showToast(text) {
+        const toast = document.getElementById("toast-msg");
+        toast.textContent = text;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2600);
+      }
+
+      document.getElementById("btn-download-html").addEventListener("click", () => {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          const vp = clone.querySelector("#viewport-container");
+          if (vp) vp.innerHTML = ""; // Strip live WebGL canvas for clean local re-init
+          const err = clone.querySelector("#error-banner");
+          if (err) { err.style.display = "none"; err.innerHTML = ""; }
+          const html = "<!DOCTYPE html>\n" + clone.outerHTML;
+          const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "04b_orbit_ciliary_ganglion_3d.html";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("Downloaded 04b_orbit_ciliary_ganglion_3d.html");
+        } catch (err) {
+          showToast("Download failed: " + err.message);
+        }
+      });
+
+      /* =========================================================
+         11. RESIZE & ANIMATION LOOP (WITH PARASYMPATHETIC PULSES)
+         ========================================================= */
+      function handleResize() {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      }
+      window.addEventListener("resize", handleResize);
+      if (typeof ResizeObserver !== "undefined") { new ResizeObserver(handleResize).observe(container); }
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const now = performance.now();
+        const elapsed = clock.getElapsedTime();
+
+        // Smooth camera interpolation
+        if (camAnim) {
+          const t = Math.min(1, (now - camAnim.startTime) / camAnim.duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+          if (t >= 1) camAnim = null;
+        }
+
+        // Dynamic CN III Parasympathetic Pulse Animation
+        if (state.pulsesEnabled) {
+          const speed = 0.36;
+          const phase = (elapsed * speed) % 1.0;
+
+          ["right", "left"].forEach(side => {
+            const p = pulseData[side];
+            const preCurve = p.preCurves[0];
+
+            if (preCurve) {
+              p.preDots.forEach(dot => {
+                if (!dot.visible) return;
+                const u = (phase + dot.userData.offset) % 1.0;
+                preCurve.getPointAt(u, dot.position);
+              });
+            }
+
+            // Stage 2: Synapse Flash on Ciliary Ganglion
+            if (p.ganglionMesh && p.ganglionMesh.material && state.selectedId !== "ciliary_ganglion") {
+              const flash = 0.45 + 0.55 * Math.pow(Math.sin(elapsed * 4.2), 2);
+              p.ganglionMesh.material.emissiveIntensity = flash;
+            }
+
+            // Stage 3: Postganglionic Pulses along Short Ciliary Nerves
+            p.postDots.forEach(dot => {
+              if (!dot.visible) return;
+              const u = (phase * 1.15 + dot.userData.offset) % 1.0;
+              dot.userData.curve.getPointAt(u, dot.position);
+            });
+
+            // Soft rhythmic glow on Ciliary Muscle & Pupillary Sphincter rings
+            const ringGlow = 0.35 + 0.50 * Math.pow(Math.sin(elapsed * 4.2 - 1.1), 2);
+            p.targetRings.forEach(ring => {
+              if (ring.material && state.selectedId !== "eyeball") {
+                ring.material.emissiveIntensity = ringGlow;
+              }
+            });
+          });
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("load", () => {
+        handleResize();
+        animate();
+      });
+      // Fallback immediate start if already loaded
+      if (document.readyState === "complete") {
+        handleResize();
+        animate();
+      }
+    })();
+  </script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "structure-groups", "chipSel": ".struct-chip", "grpSel": ".structure-group", "eyeSel": ".eye-btn", "hidCls": ["is-hidden", "hidden-item"], "hasBatch": true, "isGuide": false};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initNativeThemeSync() {
+  let syncingFromParent = false;
+  function applyDesired(theme) {
+    const wantLight = (theme === 'light');
+    const curLight = (document.body.classList.contains("light-mode"));
+    if (wantLight === curLight) return;
+    syncingFromParent = true;
+    const btn = document.getElementById('toggle-theme');
+    if (btn) btn.click();
+    setTimeout(() => { syncingFromParent = false; }, 30);
+  }
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') applyDesired(e.data.theme);
+  });
+  function boot() {
+    const el = document.getElementById('toggle-theme');
+    if (el) {
+      el.addEventListener('click', () => {
+        if (syncingFromParent) return;
+        setTimeout(() => {
+          const th = (document.body.classList.contains("light-mode")) ? 'light' : 'dark';
+          try { localStorage.setItem('atlas_theme_v1', th); } catch (err) {}
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: th }, '*');
+          }
+        }, 20);
+      });
+    }
+    try {
+      const saved = localStorage.getItem('atlas_theme_v1');
+      if (saved === 'light') applyDesired('light');
+    } catch (err) {}
+  }
+  window.addEventListener('load', () => setTimeout(boot, 80));
+})();
+</script>
+
+</body>
+</html>

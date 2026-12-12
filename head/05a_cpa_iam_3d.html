@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>05a — Bilateral CPA &amp; IAM Four Quadrants 3D Atlas | 雙側橋腦小腦角與內聽道四象限</title>
+  <!-- Tailwind CSS for responsive dark/light medical UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Standard Three.js r128 & OrbitControls (No importmap for maximum compatibility) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #0b1120;
+      --bg-card: #0f172a;
+      --bg-chip: #162033;
+      --bg-chip-hover: #1e2d47;
+      --border-subtle: #1e293b;
+      --border-active: #38bdf8;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+    }
+
+    body.light-theme {
+      --bg-canvas: #eef2f6;
+      --bg-panel: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-chip: #f1f5f9;
+      --bg-chip-hover: #e2e8f0;
+      --border-subtle: #cbd5e1;
+      --border-active: #0284c7;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top fixed 3D viewport: ~52% height, completely unobstructed */
+    #viewport-section {
+      position: relative;
+      height: 52%;
+      min-height: 220px;
+      width: 100%;
+      flex-shrink: 0;
+      background-color: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    #canvas-mount {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-mount:active {
+      cursor: grabbing;
+    }
+
+    /* Bottom independently scrollable control console: remaining ~48% height */
+    #control-section {
+      flex: 1 1 48%;
+      width: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: var(--bg-panel);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Custom subtle scrollbar */
+    #control-section::-webkit-scrollbar {
+      width: 8px;
+    }
+    #control-section::-webkit-scrollbar-track {
+      background: var(--bg-panel);
+    }
+    #control-section::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 999px;
+    }
+    #control-section::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    .med-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.75rem;
+    }
+
+    .ctrl-btn {
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: 0.5rem;
+      transition: all 0.15s ease;
+    }
+    .ctrl-btn:hover {
+      background-color: var(--bg-chip-hover);
+      border-color: var(--text-muted);
+    }
+    .ctrl-btn.active {
+      background-color: rgba(56, 189, 248, 0.16);
+      border-color: var(--border-active);
+      color: #38bdf8;
+    }
+    body.light-theme .ctrl-btn.active {
+      background-color: rgba(2, 132, 199, 0.12);
+      color: #0284c7;
+    }
+
+    .struct-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.55rem;
+      transition: all 0.15s ease;
+      overflow: hidden;
+    }
+    .struct-chip:hover {
+      background-color: var(--bg-chip-hover);
+    }
+    .struct-chip.selected {
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+      background-color: rgba(56, 189, 248, 0.12);
+    }
+    .struct-chip.hidden-item {
+      opacity: 0.45;
+    }
+
+    .eye-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.4rem 0.5rem;
+      color: var(--text-secondary);
+      border-left: 1px solid var(--border-subtle);
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .eye-btn:hover {
+      color: var(--text-primary);
+      background-color: rgba(148, 163, 184, 0.12);
+    }
+    .eye-btn.is-off {
+      color: #ef4444;
+    }
+
+    .quad-row {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .quad-row:hover {
+      background-color: rgba(56, 189, 248, 0.08);
+    }
+    .quad-row.active-row {
+      background-color: rgba(56, 189, 248, 0.16);
+    }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* === LIGHT MODE FOR UNIFIED SEARCH BAR === */
+    body.light-mode .atlas-usearch-bar,
+    body.light-theme .atlas-usearch-bar,
+    html.light .atlas-usearch-bar,
+    html[data-theme="light"] .atlas-usearch-bar,
+    html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.light-mode .atlas-usearch-input,
+    body.light-theme .atlas-usearch-input,
+    html.light .atlas-usearch-input,
+    html[data-theme="light"] .atlas-usearch-input,
+    html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.light-mode .atlas-usearch-btn,
+    body.light-theme .atlas-usearch-btn,
+    html.light .atlas-usearch-btn,
+    html[data-theme="light"] .atlas-usearch-btn,
+    html.atlas-light .atlas-usearch-btn {
+      background: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    body.light-mode .atlas-usearch-btn.accent,
+    body.light-theme .atlas-usearch-btn.accent,
+    html.light .atlas-usearch-btn.accent,
+    html[data-theme="light"] .atlas-usearch-btn.accent,
+    html.atlas-light .atlas-usearch-btn.accent {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    body.light-mode .atlas-usearch-cnt,
+    body.light-theme .atlas-usearch-cnt,
+    html.light .atlas-usearch-cnt,
+    html[data-theme="light"] .atlas-usearch-cnt,
+    html.atlas-light .atlas-usearch-cnt {
+      color: #475569 !important;
+    }
+
+  </style>
+</head>
+<body>
+  <!-- TOP FIXED 3D VIEWPORT (ZERO FLOATING OVERLAYS) -->
+  <section id="viewport-section" aria-label="3D Anatomical Viewport">
+    <div id="canvas-mount"></div>
+  </section>
+
+  <!-- BOTTOM INDEPENDENTLY SCROLLABLE MEDICAL CONSOLE -->
+  <section id="control-section" aria-label="Anatomical Controls and Notes">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-3.5">
+
+      <!-- Error Banner (hidden unless THREE fails to load) -->
+      <div id="webgl-error-banner" class="hidden med-card p-3 border-red-500/60 bg-red-950/40 text-red-200 text-xs sm:text-sm">
+        <strong class="font-semibold">3D Engine Notice (3D 引擎載入異常):</strong>
+        <span id="webgl-error-msg">Unable to load Three.js. Please check your internet connection for CDN scripts.</span>
+      </div>
+
+      <!-- Header Bar: Title + Side Filter + Export -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight">
+            05a · Bilateral CPA &amp; IAM Four Quadrants
+            <span class="font-normal text-xs sm:text-sm ml-1.5" style="color: var(--text-secondary);">雙側橋腦小腦角與內聽道四象限</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs mt-0.5" style="color: var(--text-muted);">
+            Drag to orbit · Scroll/Pinch to zoom · Click any 3D structure to inspect · Transverse Crest &amp; Bill's Bar Cross
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <!-- Side Filter -->
+          <div class="inline-flex rounded-lg p-0.5 border" style="background-color: var(--bg-card); border-color: var(--border-subtle);">
+            <button type="button" class="side-btn px-2.5 py-1 text-xs font-medium rounded-md transition-colors bg-sky-500/20 text-sky-400" data-side="both">Both 雙側</button>
+            <button type="button" class="side-btn px-2.5 py-1 text-xs font-medium rounded-md transition-colors" style="color: var(--text-secondary);" data-side="right">Right 右側</button>
+            <button type="button" class="side-btn px-2.5 py-1 text-xs font-medium rounded-md transition-colors" style="color: var(--text-secondary);" data-side="left">Left 左側</button>
+          </div>
+
+          <!-- Standalone HTML Download Button -->
+          <button type="button" id="btn-download-html" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shadow-sm">
+            Download HTML (05a_cpa_iam_3d.html)
+          </button>
+        </div>
+      </div>
+
+      <!-- Camera Presets & Display Toggles -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <!-- Camera Presets -->
+        <div class="lg:col-span-6 med-card p-3">
+          <div class="text-[11px] font-semibold uppercase tracking-wider mb-2" style="color: var(--text-muted);">
+            Camera Presets · 預設觀察視角
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" id="camera-presets">
+            <button type="button" class="ctrl-btn active px-2.5 py-1.5 text-left text-xs" data-cam="posterior">
+              <div class="font-semibold leading-tight">Bilateral CPA Posterior</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">雙側後視全景</div>
+            </button>
+            <button type="button" class="ctrl-btn px-2.5 py-1.5 text-left text-xs" data-cam="right_fundus">
+              <div class="font-semibold leading-tight">Right IAM Fundus (Cross)</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">右側內聽道底十字特寫</div>
+            </button>
+            <button type="button" class="ctrl-btn px-2.5 py-1.5 text-left text-xs" data-cam="left_fundus">
+              <div class="font-semibold leading-tight">Left IAM Fundus (Cross)</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">左側內聽道底十字特寫</div>
+            </button>
+            <button type="button" class="ctrl-btn px-2.5 py-1.5 text-left text-xs" data-cam="superior_axial">
+              <div class="font-semibold leading-tight">Superior Axial (45° Petrous)</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">頭頂軸向俯視</div>
+            </button>
+            <button type="button" class="ctrl-btn px-2.5 py-1.5 text-left text-xs" data-cam="right_retrosigmoid">
+              <div class="font-semibold leading-tight">Right Retrosigmoid</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">右側乙狀竇後手術視角</div>
+            </button>
+            <button type="button" class="ctrl-btn px-2.5 py-1.5 text-left text-xs" data-cam="anterior_pmj">
+              <div class="font-semibold leading-tight">Anterior PMJ (6-7-8)</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">前方橋延溝視角</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Display Toggles -->
+        <div class="lg:col-span-6 med-card p-3 flex flex-col justify-between">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider mb-2" style="color: var(--text-muted);">
+              Display Toggles · 顯示與輔助開關
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="toggle-axes" class="ctrl-btn px-2.5 py-1.5 text-xs font-medium">Axes 軸向</button>
+              <button type="button" id="toggle-grid" class="ctrl-btn px-2.5 py-1.5 text-xs font-medium">Grid 網格</button>
+              <button type="button" id="toggle-transparent" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium">Transparent Bone &amp; Brainstem 半透明</button>
+              <button type="button" id="toggle-quadguide" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium">Quadrant Guide 四象限導引框</button>
+              <button type="button" id="toggle-innerear" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium">Inner Ear 內耳輪廓</button>
+              <button type="button" id="toggle-pulses" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium">Flow Pulses 動態脈衝</button>
+              <button type="button" id="toggle-theme" class="ctrl-btn px-2.5 py-1.5 text-xs font-medium">Dark / Light 黑白底</button>
+              <button type="button" id="btn-show-all" class="ctrl-btn px-2.5 py-1.5 text-xs font-medium">Show All 全部顯示</button>
+              <button type="button" id="btn-reset-view" class="ctrl-btn px-2.5 py-1.5 text-xs font-medium">Reset View 重設視角</button>
+            </div>
+          </div>
+
+          <!-- Inline Axes Legend (inside bottom panel, never on canvas) -->
+          <div class="mt-2.5 pt-2 border-t flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]" style="border-color: var(--border-subtle); color: var(--text-muted);">
+            <span class="font-semibold" style="color: var(--text-secondary);">Axes Legend:</span>
+            <span><span class="inline-block w-2 h-2 rounded-full bg-red-500 mr-1"></span>X: M/L (-R / +L)</span>
+            <span><span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-1"></span>Y: S/I (+Sup / -Inf)</span>
+            <span><span class="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1"></span>Z: A/P (+Ant / -Post)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bilingual Clinical Detail Card -->
+      <div id="detail-card" class="med-card p-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="detail-swatch" class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20" style="background-color: #facc15;"></span>
+            <div>
+              <h2 id="detail-title" class="text-sm sm:text-base font-bold leading-snug">
+                Select any 3D structure or chip below · 點選任一 3D 結構或下方標籤
+              </h2>
+              <div id="detail-subtitle" class="text-xs mt-0.5" style="color: var(--text-secondary);">
+                Bilateral Cerebellopontine Angle (CPA) &amp; Internal Acoustic Meatus (IAM) Four Quadrants
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="detail-badge" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">
+              Overview · 總覽
+            </span>
+            <button type="button" id="btn-clear-selection" class="hidden ctrl-btn px-2 py-0.5 text-[11px]">
+              Clear 取消聚焦
+            </button>
+          </div>
+        </div>
+        <div id="detail-body" class="mt-2.5 text-xs sm:text-sm leading-relaxed space-y-1.5" style="color: var(--text-secondary);">
+          <p>
+            <strong>Spatial Key:</strong> At the lateral fundus of the Internal Acoustic Meatus (IAM), the horizontal <strong>Transverse Crest (Crista Falciformis)</strong> separates Superior from Inferior, while the superior vertical <strong>Bill's Bar</strong> divides Anterosuperior (<strong>CN VII — Seven-Up</strong>) from Posterosuperior (<strong>Superior Vestibular Nerve</strong>).
+          </p>
+          <p>
+            <strong>空間重點：</strong>在內聽道底部，水平的<strong>水平脊（Transverse Crest）</strong>將通道分為上下兩層，上層中央再由垂直的<strong>比爾氏脊（Bill's Bar）</strong>隔出前上（<strong>顏面神經 CN VII</strong>）與後上（<strong>上前庭神經</strong>）；前下方為<strong>耳蝸神經（Coke-Down）</strong>直通前方耳蝸，後下方為<strong>下前庭神經</strong>通往後方前庭與半規管。
+          </p>
+        </div>
+      </div>
+
+      <!-- 4-Category Structure Selector with Individual Eye Toggles -->
+      <div id="structure-categories" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Interactive Four-Quadrant Clinical Table ("Seven-Up, Coke-Down") -->
+      <div class="med-card overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold">
+              IAM Fundus Four Quadrants ("Seven-Up, Coke-Down") · 內聽道底四象限速查與點擊聚焦
+            </h3>
+            <p class="text-[11px]" style="color: var(--text-muted);">
+              Click any quadrant row to highlight the nerve and zoom straight into the Right IAM Fundus Cross view.
+            </p>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium">
+            Interactive Table · 點擊列自動特寫
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr style="background-color: var(--bg-chip); color: var(--text-secondary);">
+                <th class="py-2 px-3 font-semibold">Quadrant 象限</th>
+                <th class="py-2 px-3 font-semibold">Nerve &amp; Mnemonic 神經與口訣</th>
+                <th class="py-2 px-3 font-semibold">Septal Borders 隔板邊界</th>
+                <th class="py-2 px-3 font-semibold">Inner Ear Target 銜接目標</th>
+                <th class="py-2 px-3 font-semibold">Clinical Pearl 臨床考點</th>
+              </tr>
+            </thead>
+            <tbody id="quadrant-table-body">
+              <tr class="quad-row" data-struct="cn7_facial">
+                <td class="py-2.5 px-3 font-semibold whitespace-nowrap">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:#facc15;"></span>
+                  Anterosuperior<br><span class="text-[11px] font-normal" style="color: var(--text-muted);">前上象限 (+Y, +Z)</span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-amber-400">CN VII — Facial Nerve</div>
+                  <div class="text-[11px]" style="color: var(--text-secondary);">"Seven-Up" · 顏面神經 (+ Nervus Intermedius)</div>
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  <strong>Above</strong> Transverse Crest<br><strong>Anterior</strong> to Bill's Bar
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  Labyrinthine segment → <strong>Geniculate Ganglion</strong> → 05b Middle Ear
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  Bill's bar is the key surgical landmark protecting CN VII during translabyrinthine / middle fossa surgery; Bell's palsy &amp; Ramsay Hunt.
+                </td>
+              </tr>
+              <tr class="quad-row" data-struct="cochlear_nerve">
+                <td class="py-2.5 px-3 font-semibold whitespace-nowrap">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:#2dd4bf;"></span>
+                  Anteroinferior<br><span class="text-[11px] font-normal" style="color: var(--text-muted);">前下象限 (-Y, +Z)</span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-teal-400">Cochlear Nerve (CN VIII)</div>
+                  <div class="text-[11px]" style="color: var(--text-secondary);">"Coke-Down" · 耳蝸神經</div>
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  <strong>Below</strong> Transverse Crest<br><strong>Anterior</strong> compartment
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  Directly enters the <strong>Cochlea</strong> (situated anterolaterally)
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  Compression by CPA tumor or AICA/labyrinthine artery infarct causes ipsilateral sensorineural hearing loss &amp; tinnitus.
+                </td>
+              </tr>
+              <tr class="quad-row" data-struct="sup_vestibular">
+                <td class="py-2.5 px-3 font-semibold whitespace-nowrap">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:#38bdf8;"></span>
+                  Posterosuperior<br><span class="text-[11px] font-normal" style="color: var(--text-muted);">後上象限 (+Y, -Z)</span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-sky-400">Superior Vestibular Nerve</div>
+                  <div class="text-[11px]" style="color: var(--text-secondary);">上前庭神經 (CN VIII)</div>
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  <strong>Above</strong> Transverse Crest<br><strong>Posterior</strong> to Bill's Bar
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  Utricle, Superior &amp; Horizontal Semicircular Canals (posterolateral)
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  Separated from CN VII strictly by <strong>Bill's Bar</strong>; frequently affected in vestibular neuritis.
+                </td>
+              </tr>
+              <tr class="quad-row" data-struct="inf_vestibular">
+                <td class="py-2.5 px-3 font-semibold whitespace-nowrap">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:#818cf8;"></span>
+                  Posteroinferior<br><span class="text-[11px] font-normal" style="color: var(--text-muted);">後下象限 (-Y, -Z)</span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-indigo-400">Inferior Vestibular Nerve</div>
+                  <div class="text-[11px]" style="color: var(--text-secondary);">下前庭神經 (CN VIII)</div>
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  <strong>Below</strong> Transverse Crest<br><strong>Posterior</strong> compartment
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  Saccule &amp; Posterior Semicircular Canal (via singular nerve)
+                </td>
+                <td class="py-2.5 px-3" style="color: var(--text-secondary);">
+                  <strong>Most common site of origin</strong> for Vestibular Schwannoma (Acoustic Neuroma), expanding into the CPA cistern.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="text-center text-[11px] pb-3" style="color: var(--text-muted);">
+        05a_cpa_iam_3d.html · Bilateral CPA &amp; IAM Four Quadrants 3D Interactive Atlas · Links 01 Brainstem → 05a CPA/IAM → 05b Middle Ear
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. ANATOMICAL METADATA CATALOG (22 Structures across 4 Categories)
+      // =========================================================================
+      const CATEGORIES = [
+        { id: 'iam', title: 'IAM Fundus & Four Quadrants', zh: '內聽道底十字隔板與四象限神經' },
+        { id: 'cpa', title: 'CPA Cistern, Vascular & Cerebellum', zh: '橋腦小腦角血管與小腦' },
+        { id: 'brainstem', title: 'Brainstem & Neighboring Nerves', zh: '腦幹與相鄰腦神經' },
+        { id: 'temporal', title: 'Temporal Bone & Inner Ear Context', zh: '顳骨岩部與內耳銜接' }
+      ];
+
+      const STRUCTURES = [
+        // Category 1: IAM Fundus & Four Quadrants
+        {
+          id: 'transverse_crest', cat: 'iam', color: '#f5f0e1',
+          en: 'Transverse Crest (Crista Falciformis)', zh: '水平脊／鐮狀脊',
+          badge: 'Horizontal Septum · 水平隔板',
+          descEn: 'A horizontal bony ridge spanning the full anterior-to-posterior diameter of the lateral IAM fundus. It divides the fundus into Superior (CN VII & Superior Vestibular) and Inferior (Cochlear & Inferior Vestibular) compartments.',
+          descZh: '橫跨內聽道底部前後全徑的水平骨脊，將內聽道底精準切分為「上層（顏面神經、上前庭神經）」與「下層（耳蝸神經、下前庭神經）」。'
+        },
+        {
+          id: 'bills_bar', cat: 'iam', color: '#fde68a',
+          en: "Vertical Crest (Bill's Bar)", zh: '垂直脊／比爾氏脊',
+          badge: 'Superior Vertical Septum · 上層垂直隔板',
+          descEn: "Named after William House, Bill's bar is the vertical bony crest located strictly in the SUPERIOR compartment above the Transverse Crest. It separates CN VII (anterior) from the Superior Vestibular Nerve (posterior), serving as a vital surgical landmark. A subtle translucent inferior divider is also shown to complete the 4-quadrant cross.",
+          descZh: '位於水平脊「上方」的垂直骨脊，將上層隔出前方的顏面神經（CN VII）與後方的上前庭神經，是顱底手術保護顏面神經的關鍵路標。下方以半透明細脊輔助呈現完整十字象限。'
+        },
+        {
+          id: 'cn7_facial', cat: 'iam', color: '#facc15',
+          en: 'CN VII — Facial Nerve [Seven-Up]', zh: '顏面神經｜前上象限',
+          badge: 'Anterosuperior (+Y, +Z) · 前上',
+          descEn: 'Emerges at the pontomedullary junction slightly anterior and medial to CN VIII, traverses the CPA cistern, and occupies the Anterosuperior quadrant (above Transverse Crest, anterior to Bill\'s Bar) before entering the facial canal toward the Geniculate Ganglion.',
+          descZh: '自橋延溝（CN VIII 前內側）發出，橫越橋腦小腦角進入內聽道「前上象限」（水平脊之上、Bill\'s bar 之前），記憶口訣 Seven-Up，續行至膝狀神經節銜接 05b 中耳。'
+        },
+        {
+          id: 'nervus_intermedius', cat: 'iam', color: '#fb923c',
+          en: 'Nervus Intermedius (Wrisberg)', zh: '中間神經｜感覺與副交感根',
+          badge: 'CN VII Sensory/GVE · 味覺與副交感',
+          descEn: 'Delicate sensory & parasympathetic root of CN VII carrying taste (anterior 2/3 tongue via chorda tympani) and GVE secretomotor fibers (greater petrosal & chorda tympani). Courses between CN VII motor root and CN VIII across the CPA before merging with CN VII.',
+          descZh: '顏面神經的感覺與副交感根（負責舌前 2/3 味覺、淚腺與唾液腺分泌），在 CPA 內夾於 CN VII 運動根與 CN VIII 之間，進入內聽道後併入 CN VII。'
+        },
+        {
+          id: 'cochlear_nerve', cat: 'iam', color: '#2dd4bf',
+          en: 'Cochlear Nerve (CN VIII) [Coke-Down]', zh: '耳蝸神經｜前下象限',
+          badge: 'Anteroinferior (-Y, +Z) · 前下',
+          descEn: 'Carries special somatic afferent (SSA) auditory impulses from the spiral ganglion of the Cochlea. Occupies the Anteroinferior quadrant (below Transverse Crest, anteriorly) — "Coke-Down" — directly aligned with the anterolateral Cochlea.',
+          descZh: '負責聽覺傳導（SSA），位於內聽道底「前下象限」（水平脊之下、偏前方），口訣 Coke-Down，空間上直接對準前外方的耳蝸基底。'
+        },
+        {
+          id: 'sup_vestibular', cat: 'iam', color: '#38bdf8',
+          en: 'Superior Vestibular Nerve (CN VIII)', zh: '上前庭神經｜後上象限',
+          badge: 'Posterosuperior (+Y, -Z) · 後上',
+          descEn: 'Occupies the Posterosuperior quadrant (above Transverse Crest, posterior to Bill\'s Bar). Innervates the utricle and the superior & horizontal semicircular canals.',
+          descZh: '位於內聽道底「後上象限」（水平脊之上、Bill\'s bar 之後），向後外方支配橢圓囊（Utricle）以及上、水平半規管。'
+        },
+        {
+          id: 'inf_vestibular', cat: 'iam', color: '#818cf8',
+          en: 'Inferior Vestibular Nerve (CN VIII)', zh: '下前庭神經｜後下象限',
+          badge: 'Posteroinferior (-Y, -Z) · 後下',
+          descEn: 'Occupies the Posteroinferior quadrant (below Transverse Crest, posteriorly), innervating the saccule and posterior semicircular canal. Classic most common site of origin for Vestibular Schwannoma (Acoustic Neuroma).',
+          descZh: '位於內聽道底「後下象限」（水平脊之下、偏後方），支配球囊（Saccule）與後半規管；此處為聽神經瘤（前庭神經鞘瘤）最常見的發源位置。'
+        },
+
+        // Category 2: CPA Cistern, Vascular & Cerebellum
+        {
+          id: 'aica_loop', cat: 'cpa', color: '#ef4444',
+          en: 'AICA & Meatal Loop', zh: '前下小腦動脈與內聽道環',
+          badge: 'CPA Artery · 血管環',
+          descEn: 'Anterior Inferior Cerebellar Artery arises from the lower third of the Basilar Artery, sweeps posterolaterally across the CPA, forms a hairpin Meatal Loop at/into the Porus Acusticus between CN VII & VIII, and curves around the Flocculus to supply the petrosal cerebellum.',
+          descZh: '前下小腦動脈自基底動脈下三分之一分出，在內聽道口附近形成髮夾狀的內聽道血管環（Meatal Loop），穿梭於 CN VII 與 VIII 之間，再繞過小腦絨球供應小腦。'
+        },
+        {
+          id: 'labyrinthine_artery', cat: 'cpa', color: '#fb7185',
+          en: 'Labyrinthine Artery (Internal Auditory)', zh: '迷路動脈／內聽動脈',
+          badge: 'End-Artery · 終末動脈',
+          descEn: 'Slender end-artery typically branching from the apex of the AICA meatal loop and entering the IAM alongside CN VII/VIII to supply the entire inner ear. Occlusion causes sudden ipsilateral deafness and vertigo.',
+          descZh: '自 AICA 血管環頂端分出的細長終末動脈，伴隨 CN VII/VIII 進入內聽道供應內耳；若阻塞會導致急性同側耳聾與劇烈眩暈。'
+        },
+        {
+          id: 'vertebrobasilar', cat: 'cpa', color: '#dc2626',
+          en: 'Vertebrobasilar System', zh: '椎動脈與基底動脈',
+          badge: 'Posterior Circulation · 後循環主幹',
+          descEn: 'Bilateral Vertebral Arteries ascend anterolaterally along the medulla and unite at the midline pontomedullary junction to form the Basilar Artery, which gives off AICA, pontine perforators, SCA, and terminates as PCA.',
+          descZh: '左右椎動脈沿延腦前外側上行，於橋延溝中線匯合成基底動脈，沿橋腦基底溝上行並分出 AICA、SCA 與 PCA。'
+        },
+        {
+          id: 'flocculus', cat: 'cpa', color: '#c084fc',
+          en: 'Cerebellar Flocculus', zh: '小腦絨球',
+          badge: 'CPA Surgical Landmark · 手術路標',
+          descEn: 'Distinct lobulated cerebellar tuft protruding into the CPA immediately posterior-inferior to the CN VII/VIII root exit zone and nestled against the post-meatal AICA loop.',
+          descZh: '位於小腦前下緣的絨毛狀小葉，凸入橋腦小腦角，緊鄰 CN VII/VIII 根部後下方與 AICA 環後方，是乙狀竇後入路的重要解剖路標。'
+        },
+        {
+          id: 'choroid_luschka', cat: 'cpa', color: '#f472b6',
+          en: 'Foramen of Luschka & Choroid Plexus', zh: '盧施卡孔與脈絡叢',
+          badge: '4th Ventricle Recess · 第四腦室外側孔',
+          descEn: 'Tufted choroid plexus emerging from the lateral recess of the 4th ventricle (Foramen of Luschka) just medial-inferior to the flocculus—a classic intraoperative pointer directly to the CN VII/VIII and CN IX/X root exit zones.',
+          descZh: '自第四腦室外側隱窩（盧施卡孔）探出的脈絡叢，位在小腦絨球內下方，手術中可直接指向 CN VII/VIII 與 CN IX/X 根部。'
+        },
+        {
+          id: 'cerebellum', cat: 'cpa', color: '#94a3b8',
+          en: 'Cerebellar Hemisphere', zh: '小腦半球｜半透明參考',
+          badge: 'Posterior CPA Wall · 後壁',
+          descEn: 'Bilateral posterolateral cerebellar hemispheres forming the posterior boundary of the CPA cistern. Rendered semi-transparent by default so deep neurovascular structures remain unobstructed.',
+          descZh: '構成橋腦小腦角後壁的左右小腦半球，預設半透明以利透視深層血管與腦神經。'
+        },
+
+        // Category 3: Brainstem & Neighboring Nerves
+        {
+          id: 'pons_mcp', cat: 'brainstem', color: '#cbd5e1',
+          en: 'Pons & Middle Cerebellar Peduncle', zh: '橋腦與中小腦腳',
+          badge: 'Medial CPA Wall · 內側壁',
+          descEn: 'Bulging anterior pons with midline basilar sulcus, tapering posterolaterally into the bilateral Middle Cerebellar Peduncles (MCP) that form the medial-superior wall of the CPA.',
+          descZh: '前方膨隆的橋腦與中央基底溝，向後外側延伸為左右中小腦腳，構成橋腦小腦角的內上側壁。'
+        },
+        {
+          id: 'medulla', cat: 'brainstem', color: '#94a3b8',
+          en: 'Medulla Oblongata', zh: '延腦',
+          badge: 'Inferior Brainstem · 下部腦幹',
+          descEn: 'Inferior brainstem below the pontomedullary sulcus, displaying anterior pyramids and lateral olives. CN VI, VII, and VIII emerge sequentially from medial to lateral along the pontomedullary junction.',
+          descZh: '位於橋延溝下方的延腦，具前方錐體與外側橄欖體；橋延溝上由內而外依序排列 CN VI、VII、VIII。'
+        },
+        {
+          id: 'cn5_trigeminal', cat: 'brainstem', color: '#fcd34d',
+          en: 'CN V (Trigeminal) — Superior CPA Limit', zh: '三叉神經｜CPA 上界',
+          badge: 'Superior Boundary · 上界',
+          descEn: 'Large sensory/motor root emerging from the superolateral pons, defining the superior neurovascular complex of the CPA.',
+          descZh: '自橋腦外上方發出的粗大神經根，界定橋腦小腦角（CPA）的上緣邊界。'
+        },
+        {
+          id: 'cn6_abducens', cat: 'brainstem', color: '#bef264',
+          en: 'CN VI (Abducens) — Medial PMJ', zh: '外展神經｜橋延溝最內側',
+          badge: 'Medial PMJ · 6-7-8 最內側',
+          descEn: 'Slender motor nerve emerging medially at the pontomedullary junction (above the medullary pyramid), illustrating the classic medial-to-lateral VI → VII → VIII alignment.',
+          descZh: '自橋延溝最內側（錐體上方）發出，與外側的 VII、VIII 共同構成橋延溝由內而外 6-7-8 的經典排列。'
+        },
+        {
+          id: 'cn9_10_11', cat: 'brainstem', color: '#a78bfa',
+          en: 'CN IX / X / XI — Inferior CPA Limit', zh: '後組腦神經｜CPA 下界',
+          badge: 'Inferior Boundary · 下界',
+          descEn: 'Glossopharyngeal, Vagus, and Accessory rootlets emerging from the retro-olivary sulcus inferior to the flocculus and heading laterally toward the jugular foramen, defining the inferior CPA limit.',
+          descZh: '舌咽、迷走與副神經根絲自橄欖後方溝發出，位於小腦絨球下方並走向頸靜脈孔，構成橋腦小腦角的下緣邊界。'
+        },
+
+        // Category 4: Temporal Bone & Inner Ear Context
+        {
+          id: 'petrous_iam', cat: 'temporal', color: '#e2e8f0',
+          en: 'Petrous Bone & IAM Canal', zh: '顳骨岩部與內聽道骨管',
+          badge: '45° Petrous Pyramid · 45° 岩部骨管',
+          descEn: 'Cutaway petrous temporal pyramid angled ~45° anteromedially, featuring the open Porus Acusticus Internus and the translucent Internal Acoustic Meatus canal leading laterally to the fundus.',
+          descZh: '以約 45° 斜向前內側的顳骨岩部剖面，展示內聽道口（Porus）與半透明骨管，直通最外側的內聽道底十字隔板。'
+        },
+        {
+          id: 'cochlea', cat: 'temporal', color: '#5eead4',
+          en: 'Cochlea (Anterolateral)', zh: '耳蝸｜前外方銜接耳蝸神經',
+          badge: 'Anterior Inner Ear · 前方內耳',
+          descEn: 'Sculpted 2.5-turn spiral cochlea positioned strictly anterolateral to the IAM fundus—visually explaining why the Cochlear Nerve occupies the Anteroinferior quadrant ("Coke-Down").',
+          descZh: '位於內聽道底「前外方」的 2.5 圈螺旋耳蝸，直觀解釋為何耳蝸神經必須走在「前下象限（Coke-Down）」。'
+        },
+        {
+          id: 'vestibule_scc', cat: 'temporal', color: '#7dd3fc',
+          en: 'Vestibule & Semicircular Canals', zh: '前庭與半規管｜後外方銜接前庭神經',
+          badge: 'Posterior Inner Ear · 後方內耳',
+          descEn: 'Sculpted vestibule and three orthogonal semicircular canals (superior, posterior, horizontal) positioned strictly posterolateral to the IAM fundus—explaining why both Vestibular Nerves occupy the Posterior quadrants.',
+          descZh: '位於內聽道底「後外方」的前庭與三條相互垂直的半規管，直觀解釋為何上、下前庭神經皆位於「後側象限」。'
+        },
+        {
+          id: 'geniculate', cat: 'temporal', color: '#fde047',
+          en: 'Geniculate Ganglion & Facial Canal (→ 05b)', zh: '膝狀神經節與顏面神經管｜銜接 05b 中耳',
+          badge: 'Link to 05b · 銜接中耳',
+          descEn: 'First genu of the facial nerve just anterolateral to the anterosuperior IAM quadrant, giving off the anterior Greater Petrosal Nerve stub and turning posteriorly into the tympanic segment (directly connecting 05a to 05b Middle Ear).',
+          descZh: '位於前上象限前外方的顏面神經第一膝部，向前分出大岩神經（去往翼腭窩），向後折入鼓室段，無縫銜接 05b 中耳模型。'
+        }
+      ];
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        sideFilter: 'both',      // 'both' | 'right' | 'left'
+        selectedId: null,
+        selectedSide: null,
+        hiddenIds: new Set(),
+        showAxes: false,
+        showGrid: false,
+        transparentMode: true,
+        showQuadGuide: true,
+        showInnerEar: true,
+        showPulses: true,
+        lightTheme: false
+      };
+
+      const CAMERA_PRESETS = {
+        posterior:         { pos: [0, 3.6, -11.2],   target: [0, -0.3, 0.5] },
+        right_fundus:      { pos: [-2.15, -0.25, 0.35], target: [-6.15, -0.35, 0.85] },
+        left_fundus:       { pos: [2.15, -0.25, 0.35],  target: [6.15, -0.35, 0.85] },
+        superior_axial:    { pos: [0, 13.0, -1.2],   target: [0, -0.3, 0.6] },
+        right_retrosigmoid:{ pos: [-5.8, -0.1, -6.2], target: [-2.6, -0.4, 0.4] },
+        anterior_pmj:      { pos: [0, 0.8, 11.4],    target: [0, -0.3, 0.7] }
+      };
+
+      // Three.js Globals
+      let scene, camera, renderer, controls, raycaster, pointer;
+      let axesHelper, gridHelper;
+      let rootGroup;
+      const structureEntries = new Map(); // id -> Array<{ mesh, side, baseOpacity, baseEmissive, isTransparentEligible }>
+      const quadGuideGroup = new THREE.Group();
+      const pulseItems = []; // { mesh, curve, speed, t, dir, side, structId }
+      let camAnim = null;
+      let clock;
+
+      // =========================================================================
+      // 3. UI INITIALIZATION
+      // =========================================================================
+      function buildStructureUI() {
+        const container = document.getElementById('structure-categories');
+        container.innerHTML = '';
+
+        CATEGORIES.forEach(cat => {
+          const items = STRUCTURES.filter(s => s.cat === cat.id);
+          const card = document.createElement('div');
+          card.className = 'med-card p-3 flex flex-col gap-2';
+
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-between gap-2 pb-1.5 border-b';
+          header.style.borderColor = 'var(--border-subtle)';
+          header.innerHTML = `
+            <div>
+              <div class="text-xs font-bold leading-tight">${cat.title}</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">${cat.zh}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" class="cat-all-on ctrl-btn px-1.5 py-0.5 text-[10px]" data-cat="${cat.id}">All On</button>
+              <button type="button" class="cat-all-off ctrl-btn px-1.5 py-0.5 text-[10px]" data-cat="${cat.id}">All Off</button>
+            </div>
+          `;
+          card.appendChild(header);
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-1.5';
+
+          items.forEach(s => {
+            const chip = document.createElement('div');
+            chip.className = 'struct-chip';
+            chip.dataset.id = s.id;
+
+            const mainBtn = document.createElement('button');
+            mainBtn.type = 'button';
+            mainBtn.className = 'flex-1 flex items-center gap-2 px-2 py-1.5 text-left min-w-0';
+            mainBtn.innerHTML = `
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20" style="background-color:${s.color};"></span>
+              <span class="min-w-0 truncate">
+                <span class="block text-[11px] font-semibold truncate">${s.en}</span>
+                <span class="block text-[10px] truncate" style="color: var(--text-muted);">${s.zh}</span>
+              </span>
+            `;
+            mainBtn.addEventListener('click', () => {
+              if (state.selectedId === s.id) {
+                clearSelection();
+              } else {
+                selectStructure(s.id, null);
+              }
+            });
+
+            const eyeBtn = document.createElement('button');
+            eyeBtn.type = 'button';
+            eyeBtn.className = 'eye-btn';
+            eyeBtn.title = 'Toggle visibility 顯示／隱藏';
+            eyeBtn.innerHTML = getEyeSVG(true);
+            eyeBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleStructureVisibility(s.id);
+            });
+
+            chip.appendChild(mainBtn);
+            chip.appendChild(eyeBtn);
+            grid.appendChild(chip);
+          });
+
+          card.appendChild(grid);
+          container.appendChild(card);
+        });
+
+        // Category All On / All Off handlers
+        container.querySelectorAll('.cat-all-on').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const catId = btn.dataset.cat;
+            STRUCTURES.filter(s => s.cat === catId).forEach(s => state.hiddenIds.delete(s.id));
+            syncAllVisibilityAndMaterials();
+          });
+        });
+        container.querySelectorAll('.cat-all-off').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const catId = btn.dataset.cat;
+            STRUCTURES.filter(s => s.cat === catId).forEach(s => state.hiddenIds.add(s.id));
+            syncAllVisibilityAndMaterials();
+          });
+        });
+      }
+
+      function getEyeSVG(visible) {
+        if (visible) {
+          return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+        }
+        return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+      }
+
+      // =========================================================================
+      // 4. THREE.JS SCENE & GEOMETRY HELPERS
+      // =========================================================================
+      function registerMesh(mesh, id, side, opts = {}) {
+        mesh.userData = { id, side };
+        if (!structureEntries.has(id)) {
+          structureEntries.set(id, []);
+        }
+        const mat = mesh.material;
+        const baseOpacity = opts.baseOpacity !== undefined ? opts.baseOpacity : (mat.opacity !== undefined ? mat.opacity : 1.0);
+        const baseEmissive = mat.emissive ? mat.emissive.getHex() : 0x000000;
+        const baseEmissiveIntensity = mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 0.15;
+        structureEntries.get(id).push({
+          mesh,
+          side,
+          baseOpacity,
+          opaqueOpacity: opts.opaqueOpacity !== undefined ? opts.opaqueOpacity : Math.min(1.0, baseOpacity + 0.45),
+          baseEmissive,
+          baseEmissiveIntensity,
+          isTransparentEligible: !!opts.transparentEligible,
+          isInnerEar: !!opts.innerEar
+        });
+        rootGroup.add(mesh);
+        return mesh;
+      }
+
+      function createTube(points, radius, colorHex, opts = {}) {
+        const vecs = points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+        const curve = new THREE.CatmullRomCurve3(vecs);
+        const geom = new THREE.TubeGeometry(curve, opts.tubularSegments || 36, radius, opts.radialSegments || 12, false);
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: opts.roughness !== undefined ? opts.roughness : 0.35,
+          metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
+          emissive: colorHex,
+          emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0.12,
+          transparent: opts.opacity !== undefined && opts.opacity < 1,
+          opacity: opts.opacity !== undefined ? opts.opacity : 1.0
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        return { mesh, curve };
+      }
+
+      function addPulse(curve, colorHex, side, structId, speed = 0.28, dir = 1, count = 2) {
+        for (let i = 0; i < count; i++) {
+          const geom = new THREE.SphereGeometry(0.085, 10, 10);
+          const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+          const mesh = new THREE.Mesh(geom, mat);
+          rootGroup.add(mesh);
+          pulseItems.push({
+            mesh,
+            curve,
+            speed,
+            t: i / count,
+            dir,
+            side,
+            structId
+          });
+        }
+      }
+
+      // =========================================================================
+      // 5. BUILD COMPLETE BILATERAL 3D ANATOMY
+      // =========================================================================
+      function buildAnatomy() {
+        // --- A. MIDLINE BRAINSTEM & VERTEBROBASILAR ---
+        buildMidlineBrainstem();
+        buildVertebrobasilar();
+
+        // --- B. BILATERAL STRUCTURES (Right: s = -1, Left: s = +1) ---
+        [-1, 1].forEach(s => {
+          const sideName = s === -1 ? 'right' : 'left';
+          buildIAMFundusAndNerves(s, sideName);
+          buildCPAVesselsAndCerebellum(s, sideName);
+          buildNeighboringNerves(s, sideName);
+          buildTemporalBoneAndInnerEar(s, sideName);
+          buildQuadrantGuide(s, sideName);
+        });
+
+        rootGroup.add(quadGuideGroup);
+      }
+
+      function buildMidlineBrainstem() {
+        // Pons (anterior bulging belly with slight midline basilar groove)
+        const ponsMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1, roughness: 0.55, metalness: 0.05,
+          transparent: true, opacity: 0.42, depthWrite: false
+        });
+        const ponsGeom = new THREE.SphereGeometry(1.75, 28, 22);
+        ponsGeom.scale(1.18, 1.05, 0.92);
+        const pons = new THREE.Mesh(ponsGeom, ponsMat);
+        pons.position.set(0, 1.15, 0.75);
+        registerMesh(pons, 'pons_mcp', 'midline', { baseOpacity: 0.42, opaqueOpacity: 0.92, transparentEligible: true });
+
+        // Bilateral Middle Cerebellar Peduncles (MCP) sweeping posterolaterally
+        [-1, 1].forEach(s => {
+          const sideName = s === -1 ? 'right' : 'left';
+          const mcpMat = new THREE.MeshStandardMaterial({
+            color: 0xb8c5d6, roughness: 0.55, metalness: 0.05,
+            transparent: true, opacity: 0.38, depthWrite: false
+          });
+          const { mesh } = createTube([
+            [s * 1.45, 1.0, 0.45],
+            [s * 2.35, 0.75, -0.55],
+            [s * 3.15, 0.35, -1.75]
+          ], 0.72, 0xb8c5d6, { roughness: 0.55, emissiveIntensity: 0.04, opacity: 0.38 });
+          mesh.material = mcpMat;
+          registerMesh(mesh, 'pons_mcp', sideName, { baseOpacity: 0.38, opaqueOpacity: 0.9, transparentEligible: true });
+        });
+
+        // Medulla Oblongata
+        const medMat = new THREE.MeshStandardMaterial({
+          color: 0x94a3b8, roughness: 0.58, metalness: 0.05,
+          transparent: true, opacity: 0.44, depthWrite: false
+        });
+        const medGeom = new THREE.CylinderGeometry(1.15, 0.78, 3.1, 24);
+        const medulla = new THREE.Mesh(medGeom, medMat);
+        medulla.position.set(0, -2.15, 0.62);
+        medulla.rotation.x = 0.08;
+        registerMesh(medulla, 'medulla', 'midline', { baseOpacity: 0.44, opaqueOpacity: 0.92, transparentEligible: true });
+
+        // Bilateral Pyramids & Olives on Medulla
+        [-1, 1].forEach(s => {
+          const sideName = s === -1 ? 'right' : 'left';
+          const oliveGeom = new THREE.SphereGeometry(0.38, 16, 14);
+          oliveGeom.scale(0.85, 1.65, 0.75);
+          const olive = new THREE.Mesh(oliveGeom, medMat.clone());
+          olive.position.set(s * 0.88, -1.55, 0.95);
+          registerMesh(olive, 'medulla', sideName, { baseOpacity: 0.48, opaqueOpacity: 0.95, transparentEligible: true });
+        });
+      }
+
+      function buildVertebrobasilar() {
+        // Basilar Artery (midline)
+        const basilar = createTube([
+          [0, -0.58, 2.02],
+          [0, 0.55, 2.38],
+          [0, 1.85, 2.48],
+          [0, 3.05, 2.25]
+        ], 0.24, 0xdc2626, { roughness: 0.28, emissiveIntensity: 0.18 });
+        registerMesh(basilar.mesh, 'vertebrobasilar', 'midline');
+
+        // Bilateral Vertebral Arteries + SCA/PCA stubs
+        [-1, 1].forEach(s => {
+          const sideName = s === -1 ? 'right' : 'left';
+          const vert = createTube([
+            [s * 1.35, -3.75, 0.85],
+            [s * 0.95, -2.35, 1.55],
+            [s * 0.45, -1.2, 1.92],
+            [0, -0.58, 2.02]
+          ], 0.18, 0xdc2626, { roughness: 0.28, emissiveIntensity: 0.16 });
+          registerMesh(vert.mesh, 'vertebrobasilar', sideName);
+
+          // Superior Cerebellar Artery (SCA) stub
+          const sca = createTube([
+            [0, 2.75, 2.32],
+            [s * 1.1, 2.68, 2.05],
+            [s * 2.05, 2.35, 1.15]
+          ], 0.11, 0xdc2626, { roughness: 0.3, emissiveIntensity: 0.14 });
+          registerMesh(sca.mesh, 'vertebrobasilar', sideName);
+
+          // Posterior Cerebral Artery (PCA) stub
+          const pca = createTube([
+            [0, 3.05, 2.25],
+            [s * 0.95, 3.25, 2.15],
+            [s * 1.85, 3.2, 1.55]
+          ], 0.13, 0xdc2626, { roughness: 0.3, emissiveIntensity: 0.14 });
+          registerMesh(pca.mesh, 'vertebrobasilar', sideName);
+        });
+      }
+
+      function buildIAMFundusAndNerves(s, sideName) {
+        // IAM Axis: Porus at (s * 3.85, -0.35, 0.65) -> Fundus at (s * 6.15, -0.35, 0.85)
+        const fy = -0.35;
+        const fz = 0.85;
+
+        // 1. Transverse Crest (Crista Falciformis) — Horizontal bony septum
+        const tcGeom = new THREE.BoxGeometry(0.85, 0.075, 1.52);
+        const tcMat = new THREE.MeshStandardMaterial({
+          color: 0xf5f0e1, roughness: 0.35, metalness: 0.08,
+          emissive: 0xfff8e7, emissiveIntensity: 0.14
+        });
+        const tcMesh = new THREE.Mesh(tcGeom, tcMat);
+        tcMesh.position.set(s * 6.0, fy, fz);
+        registerMesh(tcMesh, 'transverse_crest', sideName);
+
+        // 2. Vertical Crest (Bill's Bar) — Strictly SUPERIOR compartment
+        const bbGeom = new THREE.BoxGeometry(0.82, 0.74, 0.075);
+        const bbMat = new THREE.MeshStandardMaterial({
+          color: 0xfde68a, roughness: 0.32, metalness: 0.1,
+          emissive: 0xf59e0b, emissiveIntensity: 0.22
+        });
+        const bbMesh = new THREE.Mesh(bbGeom, bbMat);
+        bbMesh.position.set(s * 6.0, fy + 0.37, fz);
+        registerMesh(bbMesh, 'bills_bar', sideName);
+
+        // Subtle translucent inferior vertical reference ridge (completes visual "+" cross)
+        const infRidgeGeom = new THREE.BoxGeometry(0.65, 0.70, 0.045);
+        const infRidgeMat = new THREE.MeshStandardMaterial({
+          color: 0xfde68a, roughness: 0.4, transparent: true, opacity: 0.32,
+          emissive: 0xf59e0b, emissiveIntensity: 0.1
+        });
+        const infRidge = new THREE.Mesh(infRidgeGeom, infRidgeMat);
+        infRidge.position.set(s * 6.05, fy - 0.36, fz);
+        registerMesh(infRidge, 'bills_bar', sideName, { baseOpacity: 0.32, opaqueOpacity: 0.55 });
+
+        // 3. CN VII — Facial Nerve [Seven-Up] (Anterosuperior: +Y, +Z)
+        const cn7 = createTube([
+          [s * 1.42, -0.42, 1.25],
+          [s * 2.55, -0.15, 1.18],
+          [s * 3.95, -0.02, 1.08],
+          [s * 5.25,  0.02, 1.18],
+          [s * 6.25,  0.02, 1.22],
+          [s * 6.82,  0.14, 1.52]
+        ], 0.135, 0xfacc15, { emissiveIntensity: 0.22 });
+        registerMesh(cn7.mesh, 'cn7_facial', sideName);
+        addPulse(cn7.curve, 0xfef08a, sideName, 'cn7_facial', 0.26, 1, 2); // Efferent: brainstem -> IAM
+
+        // 4. Nervus Intermedius (Wrisberg) — between CN VII and CN VIII
+        const ni = createTube([
+          [s * 1.52, -0.48, 1.02],
+          [s * 2.65, -0.26, 0.96],
+          [s * 4.05, -0.12, 0.95],
+          [s * 5.35, -0.04, 1.08],
+          [s * 6.18,  0.02, 1.18]
+        ], 0.055, 0xfb923c, { emissiveIntensity: 0.28 });
+        registerMesh(ni.mesh, 'nervus_intermedius', sideName);
+
+        // 5. Cochlear Nerve (CN VIII) [Coke-Down] (Anteroinferior: -Y, +Z)
+        const cochN = createTube([
+          [s * 1.65, -0.58, 0.88],
+          [s * 2.75, -0.56, 0.92],
+          [s * 4.05, -0.62, 1.02],
+          [s * 5.35, -0.68, 1.16],
+          [s * 6.25, -0.70, 1.22],
+          [s * 6.68, -0.74, 1.68]
+        ], 0.13, 0x2dd4bf, { emissiveIntensity: 0.2 });
+        registerMesh(cochN.mesh, 'cochlear_nerve', sideName);
+        addPulse(cochN.curve, 0x99f6e4, sideName, 'cochlear_nerve', 0.24, -1, 2); // Afferent: cochlea -> brainstem
+
+        // 6. Superior Vestibular Nerve (CN VIII) (Posterosuperior: +Y, -Z)
+        const supV = createTube([
+          [s * 1.72, -0.48, 0.72],
+          [s * 2.85, -0.28, 0.64],
+          [s * 4.10, -0.06, 0.56],
+          [s * 5.35,  0.02, 0.52],
+          [s * 6.25,  0.02, 0.48],
+          [s * 6.75, -0.08, 0.05]
+        ], 0.12, 0x38bdf8, { emissiveIntensity: 0.2 });
+        registerMesh(supV.mesh, 'sup_vestibular', sideName);
+        addPulse(supV.curve, 0xbae6fd, sideName, 'sup_vestibular', 0.22, -1, 1); // Afferent
+
+        // 7. Inferior Vestibular Nerve (CN VIII) (Posteroinferior: -Y, -Z)
+        const infV = createTube([
+          [s * 1.75, -0.62, 0.68],
+          [s * 2.85, -0.62, 0.60],
+          [s * 4.10, -0.66, 0.54],
+          [s * 5.35, -0.70, 0.50],
+          [s * 6.25, -0.70, 0.48],
+          [s * 6.75, -0.55, 0.02]
+        ], 0.12, 0x818cf8, { emissiveIntensity: 0.2 });
+        registerMesh(infV.mesh, 'inf_vestibular', sideName);
+        addPulse(infV.curve, 0xc7d2fe, sideName, 'inf_vestibular', 0.22, -1, 1); // Afferent
+      }
+
+      function buildCPAVesselsAndCerebellum(s, sideName) {
+        // 8. AICA & Meatal Loop (hairpin loop into Porus Acusticus between CN VII & VIII)
+        const aica = createTube([
+          [s * 0.22,  0.22, 2.28],
+          [s * 1.55, -0.18, 1.95],
+          [s * 2.85, -0.36, 1.38],
+          [s * 4.28, -0.38, 0.88], // Apex of Meatal Loop right at/into Porus
+          [s * 3.85, -0.68, 0.25],
+          [s * 3.10, -0.95, -0.58], // Curves around Flocculus
+          [s * 3.55, -1.25, -2.05]
+        ], 0.105, 0xef4444, { roughness: 0.25, emissiveIntensity: 0.24 });
+        registerMesh(aica.mesh, 'aica_loop', sideName);
+        addPulse(aica.curve, 0xfca5a5, sideName, 'aica_loop', 0.25, 1, 2);
+
+        // 9. Labyrinthine Artery branching from AICA meatal loop apex into IAM
+        const labA = createTube([
+          [s * 4.28, -0.38, 0.88],
+          [s * 5.05, -0.40, 0.88],
+          [s * 5.95, -0.42, 0.86]
+        ], 0.048, 0xfb7185, { roughness: 0.25, emissiveIntensity: 0.3 });
+        registerMesh(labA.mesh, 'labyrinthine_artery', sideName);
+
+        // 11. Cerebellar Flocculus (organic multi-lobed cauliflower tuft)
+        const flocOffsets = [
+          [0, 0, 0, 0.42],
+          [s * 0.28, 0.18, 0.14, 0.28],
+          [s * -0.22, 0.22, -0.1, 0.26],
+          [s * 0.18, -0.24, 0.18, 0.27],
+          [s * -0.18, -0.18, 0.22, 0.24],
+          [s * 0.32, -0.05, -0.18, 0.25]
+        ];
+        const flocMat = new THREE.MeshStandardMaterial({
+          color: 0xc084fc, roughness: 0.5, metalness: 0.05,
+          emissive: 0x9333ea, emissiveIntensity: 0.14
+        });
+        flocOffsets.forEach(([ox, oy, oz, r]) => {
+          const lobe = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), flocMat.clone());
+          lobe.position.set(s * 2.55 + ox, -0.95 + oy, -0.82 + oz);
+          registerMesh(lobe, 'flocculus', sideName);
+        });
+
+        // 12. Foramen of Luschka & Choroid Plexus (delicate magenta cluster medial-inferior to flocculus)
+        const chMat = new THREE.MeshStandardMaterial({
+          color: 0xf472b6, roughness: 0.42, emissive: 0xdb2777, emissiveIntensity: 0.22
+        });
+        [
+          [0, 0, 0, 0.22],
+          [s * 0.14, -0.12, 0.12, 0.16],
+          [s * -0.12, 0.12, 0.08, 0.15]
+        ].forEach(([ox, oy, oz, r]) => {
+          const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), chMat.clone());
+          tuft.position.set(s * 1.92 + ox, -1.32 + oy, -0.62 + oz);
+          registerMesh(tuft, 'choroid_luschka', sideName);
+        });
+
+        // 13. Cerebellar Hemisphere (translucent posterolateral reference)
+        const cerebMat = new THREE.MeshStandardMaterial({
+          color: 0x64748b, roughness: 0.65, metalness: 0.04,
+          transparent: true, opacity: 0.24, depthWrite: false
+        });
+        const cerebGeom = new THREE.SphereGeometry(2.35, 24, 18);
+        cerebGeom.scale(1.15, 0.88, 0.95);
+        const cereb = new THREE.Mesh(cerebGeom, cerebMat);
+        cereb.position.set(s * 3.55, -0.45, -3.25);
+        registerMesh(cereb, 'cerebellum', sideName, { baseOpacity: 0.24, opaqueOpacity: 0.78, transparentEligible: true });
+      }
+
+      function buildNeighboringNerves(s, sideName) {
+        // 16. CN V (Trigeminal) — Superior CPA Limit
+        const cn5 = createTube([
+          [s * 1.75, 1.35, 1.15],
+          [s * 2.85, 1.55, 1.85],
+          [s * 3.85, 1.65, 2.55]
+        ], 0.26, 0xfcd34d, { emissiveIntensity: 0.15 });
+        registerMesh(cn5.mesh, 'cn5_trigeminal', sideName);
+
+        // 17. CN VI (Abducens) — Medial PMJ (6-7-8 medial-to-lateral)
+        const cn6 = createTube([
+          [s * 0.52, -0.52, 1.78],
+          [s * 0.78, -0.15, 2.75],
+          [s * 0.95,  0.35, 3.65]
+        ], 0.085, 0xbef264, { emissiveIntensity: 0.18 });
+        registerMesh(cn6.mesh, 'cn6_abducens', sideName);
+
+        // 18. CN IX / X / XI — Inferior CPA Limit (3 rootlet bundles)
+        [-1.45, -1.85, -2.25].forEach((yStart, idx) => {
+          const root = createTube([
+            [s * 1.22, yStart, 0.48],
+            [s * 2.35, yStart - 0.18, 0.32],
+            [s * 3.65, -2.05 - idx * 0.12, 0.15]
+          ], 0.085 - idx * 0.008, 0xa78bfa, { emissiveIntensity: 0.16 });
+          registerMesh(root.mesh, 'cn9_10_11', sideName);
+        });
+      }
+
+      function buildTemporalBoneAndInnerEar(s, sideName) {
+        // 19. Petrous Bone & IAM Canal (45° cutaway pyramid + open translucent IAM cylinder)
+        const boneMat = new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0, roughness: 0.5, metalness: 0.05,
+          transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false
+        });
+
+        // Translucent IAM cylindrical tube (Porus X=3.85 to Fundus X=6.35)
+        const iamTubeGeom = new THREE.CylinderGeometry(0.82, 0.82, 2.55, 28, 1, true);
+        iamTubeGeom.rotateZ(Math.PI / 2);
+        const iamTube = new THREE.Mesh(iamTubeGeom, boneMat.clone());
+        iamTube.position.set(s * 5.1, -0.35, 0.78);
+        iamTube.rotation.y = s * -0.08;
+        registerMesh(iamTube, 'petrous_iam', sideName, { baseOpacity: 0.20, opaqueOpacity: 0.55, transparentEligible: true });
+
+        // Crisp Porus Acusticus Internus Rim Ring
+        const porusRimGeom = new THREE.TorusGeometry(0.82, 0.055, 12, 32);
+        porusRimGeom.rotateY(Math.PI / 2);
+        const porusRimMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1, roughness: 0.4, transparent: true, opacity: 0.55
+        });
+        const porusRim = new THREE.Mesh(porusRimGeom, porusRimMat);
+        porusRim.position.set(s * 3.85, -0.35, 0.68);
+        registerMesh(porusRim, 'petrous_iam', sideName, { baseOpacity: 0.55, opaqueOpacity: 0.9, transparentEligible: true });
+
+        // Petrous Pyramid Posterior Wall Slab (angled ~45° anteromedially)
+        const petrousSlabGeom = new THREE.BoxGeometry(3.8, 2.6, 0.22);
+        const petrousSlab = new THREE.Mesh(petrousSlabGeom, boneMat.clone());
+        petrousSlab.position.set(s * 5.6, -0.35, 2.15);
+        petrousSlab.rotation.y = s * 0.72; // ~41° petrous angle
+        registerMesh(petrousSlab, 'petrous_iam', sideName, { baseOpacity: 0.14, opaqueOpacity: 0.45, transparentEligible: true });
+
+        // 20. Cochlea (Anterolateral 2.5-turn spiral snail shell)
+        const spiralPts = [];
+        const turns = 2.4;
+        const steps = 60;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const ang = t * turns * Math.PI * 2;
+          const rad = 0.58 * (1 - t * 0.72);
+          const x = s * (6.75 + t * 0.45);
+          const y = -0.75 + Math.sin(ang) * rad;
+          const z = 1.88 + Math.cos(ang) * rad;
+          spiralPts.push([x, y, z]);
+        }
+        const cochMesh = createTube(spiralPts, 0.11, 0x5eead4, {
+          tubularSegments: 64, radialSegments: 10, opacity: 0.65, emissiveIntensity: 0.16
+        });
+        registerMesh(cochMesh.mesh, 'cochlea', sideName, { baseOpacity: 0.65, opaqueOpacity: 0.95, transparentEligible: true, innerEar: true });
+
+        // 21. Vestibule & 3 Orthogonal Semicircular Canals (Posterolateral)
+        const vestMat = new THREE.MeshStandardMaterial({
+          color: 0x7dd3fc, roughness: 0.35, transparent: true, opacity: 0.55,
+          emissive: 0x0284c7, emissiveIntensity: 0.16
+        });
+        const vest = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), vestMat);
+        vest.position.set(s * 6.85, -0.25, -0.18);
+        registerMesh(vest, 'vestibule_scc', sideName, { baseOpacity: 0.55, opaqueOpacity: 0.9, transparentEligible: true, innerEar: true });
+
+        // 3 Semicircular Canals (Superior, Horizontal, Posterior)
+        const sccConfigs = [
+          { rot: [0, 0.3 * s, 0],     pos: [0, 0.45, -0.05] },   // Superior SCC
+          { rot: [Math.PI / 2, 0, 0], pos: [0.35 * s, 0, -0.15] }, // Horizontal SCC
+          { rot: [0, Math.PI / 2, 0], pos: [0, -0.12, -0.45] }   // Posterior SCC
+        ];
+        sccConfigs.forEach(cfg => {
+          const torus = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.075, 10, 28, Math.PI * 1.45), vestMat.clone());
+          torus.position.set(s * 6.85 + cfg.pos[0], -0.25 + cfg.pos[1], -0.18 + cfg.pos[2]);
+          torus.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);
+          registerMesh(torus, 'vestibule_scc', sideName, { baseOpacity: 0.55, opaqueOpacity: 0.9, transparentEligible: true, innerEar: true });
+        });
+
+        // 22. Geniculate Ganglion & Facial Canal (links 05a -> 05b Middle Ear)
+        const genMat = new THREE.MeshStandardMaterial({
+          color: 0xfde047, roughness: 0.3, emissive: 0xeab308, emissiveIntensity: 0.26
+        });
+        const genNode = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), genMat);
+        genNode.position.set(s * 6.82, 0.14, 1.52);
+        registerMesh(genNode, 'geniculate', sideName);
+
+        // Greater Petrosal Nerve stub (anteriorly/medially)
+        const gpn = createTube([
+          [s * 6.82, 0.14, 1.52],
+          [s * 6.35, 0.12, 2.35],
+          [s * 5.85, 0.08, 2.95]
+        ], 0.075, 0xfde047, { emissiveIntensity: 0.22 });
+        registerMesh(gpn.mesh, 'geniculate', sideName);
+
+        // Tympanic Segment stub turning posteriorly into 05b Middle Ear
+        const tympSeg = createTube([
+          [s * 6.82, 0.14, 1.52],
+          [s * 7.25, 0.05, 0.95],
+          [s * 7.55, -0.12, 0.25]
+        ], 0.105, 0xfde047, { emissiveIntensity: 0.22 });
+        registerMesh(tympSeg.mesh, 'geniculate', sideName);
+      }
+
+      function buildQuadrantGuide(s, sideName) {
+        // Subtle glowing 4-quadrant ring & tint segments right at IAM fundus (X = s * 5.62)
+        const xPos = s * 5.62;
+        const fy = -0.35;
+        const fz = 0.85;
+        const r = 0.78;
+
+        // Outer glowing ring
+        const ringGeom = new THREE.TorusGeometry(r, 0.022, 10, 36);
+        ringGeom.rotateY(Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.55 });
+        const ring = new THREE.Mesh(ringGeom, ringMat);
+        ring.position.set(xPos, fy, fz);
+        ring.userData = { side: sideName, isQuadGuide: true };
+        quadGuideGroup.add(ring);
+
+        // 4 quadrant translucent wedges in YZ plane
+        const quads = [
+          { start: 0,           color: 0xfacc15 }, // +Z, +Y (Anterosuperior: CN VII)
+          { start: Math.PI / 2, color: 0x38bdf8 }, // -Z, +Y (Posterosuperior: Sup Vest)
+          { start: Math.PI,     color: 0x818cf8 }, // -Z, -Y (Posteroinferior: Inf Vest)
+          { start: Math.PI*1.5, color: 0x2dd4bf }  // +Z, -Y (Anteroinferior: Cochlear)
+        ];
+        quads.forEach(q => {
+          // CircleGeometry lies in XY; rotateY(-Math.PI/2) maps +X -> +Z, +Y -> +Y
+          const segGeom = new THREE.CircleGeometry(r - 0.03, 16, q.start, Math.PI / 2);
+          segGeom.rotateY(-Math.PI / 2);
+          const segMat = new THREE.MeshBasicMaterial({
+            color: q.color, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false
+          });
+          const seg = new THREE.Mesh(segGeom, segMat);
+          seg.position.set(xPos, fy, fz);
+          seg.userData = { side: sideName, isQuadGuide: true };
+          quadGuideGroup.add(seg);
+        });
+      }
+
+      // =========================================================================
+      // 6. INTERACTION, VISIBILITY & SELECTION LOGIC
+      // =========================================================================
+      function isSideAllowed(side) {
+        if (side === 'midline') return true;
+        if (state.sideFilter === 'both') return true;
+        return state.sideFilter === side;
+      }
+
+      function syncAllVisibilityAndMaterials() {
+        structureEntries.forEach((entries, id) => {
+          const isHiddenByUser = state.hiddenIds.has(id);
+          const isSelected = state.selectedId === id;
+          const hasSelection = state.selectedId !== null;
+
+          entries.forEach(entry => {
+            const innerEarOff = entry.isInnerEar && !state.showInnerEar;
+            const visible = !isHiddenByUser && !innerEarOff && isSideAllowed(entry.side);
+            entry.mesh.visible = visible;
+            if (!visible) return;
+
+            const mat = entry.mesh.material;
+            let targetOpacity = entry.isTransparentEligible
+              ? (state.transparentMode ? entry.baseOpacity : entry.opaqueOpacity)
+              : entry.baseOpacity;
+
+            if (hasSelection) {
+              if (isSelected) {
+                const exactSideMatch = !state.selectedSide || entry.side === 'midline' || entry.side === state.selectedSide;
+                mat.opacity = exactSideMatch ? Math.max(targetOpacity, 0.92) : Math.max(targetOpacity * 0.55, 0.35);
+                mat.transparent = mat.opacity < 0.99;
+                if (mat.emissive) mat.emissiveIntensity = exactSideMatch ? 0.45 : 0.18;
+              } else {
+                mat.opacity = Math.min(targetOpacity, 0.16);
+                mat.transparent = true;
+                if (mat.emissive) mat.emissiveIntensity = 0.02;
+              }
+            } else {
+              mat.opacity = targetOpacity;
+              mat.transparent = targetOpacity < 0.99;
+              if (mat.emissive) mat.emissiveIntensity = entry.baseEmissiveIntensity;
+            }
+          });
+        });
+
+        // Quadrant guide visibility
+        quadGuideGroup.children.forEach(child => {
+          child.visible = state.showQuadGuide && isSideAllowed(child.userData.side);
+        });
+
+        // Pulses visibility
+        pulseItems.forEach(p => {
+          const structVisible = !state.hiddenIds.has(p.structId) && isSideAllowed(p.side);
+          const selOk = !state.selectedId || state.selectedId === p.structId;
+          p.mesh.visible = state.showPulses && structVisible && selOk;
+        });
+
+        // Sync UI chips
+        document.querySelectorAll('.struct-chip').forEach(chip => {
+          const id = chip.dataset.id;
+          const isHidden = state.hiddenIds.has(id);
+          chip.classList.toggle('selected', state.selectedId === id);
+          chip.classList.toggle('hidden-item', isHidden);
+          const eyeBtn = chip.querySelector('.eye-btn');
+          if (eyeBtn) {
+            eyeBtn.innerHTML = getEyeSVG(!isHidden);
+            eyeBtn.classList.toggle('is-off', isHidden);
+          }
+        });
+
+        // Sync Quadrant Table active row
+        document.querySelectorAll('.quad-row').forEach(row => {
+          row.classList.toggle('active-row', row.dataset.struct === state.selectedId);
+        });
+      }
+
+      function selectStructure(id, clickedSide) {
+        state.selectedId = id;
+        state.selectedSide = clickedSide;
+        // Auto-unhide if user explicitly clicked it
+        state.hiddenIds.delete(id);
+        syncAllVisibilityAndMaterials();
+
+        const meta = STRUCTURES.find(s => s.id === id);
+        if (!meta) return;
+
+        document.getElementById('detail-swatch').style.backgroundColor = meta.color;
+        document.getElementById('detail-title').textContent = `${meta.en} · ${meta.zh}`;
+        const sideLabel = clickedSide === 'right' ? 'Anatomical Right (右側)'
+          : clickedSide === 'left' ? 'Anatomical Left (左側)'
+          : 'Bilateral / Midline (雙側／中線)';
+        document.getElementById('detail-subtitle').textContent = `Selected Side: ${sideLabel}`;
+        document.getElementById('detail-badge').textContent = meta.badge;
+        document.getElementById('detail-body').innerHTML = `
+          <p><strong>EN:</strong> ${meta.descEn}</p>
+          <p><strong>中文：</strong>${meta.descZh}</p>
+        `;
+        document.getElementById('btn-clear-selection').classList.remove('hidden');
+      }
+
+      function clearSelection() {
+        state.selectedId = null;
+        state.selectedSide = null;
+        syncAllVisibilityAndMaterials();
+        document.getElementById('detail-swatch').style.backgroundColor = '#facc15';
+        document.getElementById('detail-title').textContent = 'Select any 3D structure or chip below · 點選任一 3D 結構或下方標籤';
+        document.getElementById('detail-subtitle').textContent = 'Bilateral Cerebellopontine Angle (CPA) & Internal Acoustic Meatus (IAM) Four Quadrants';
+        document.getElementById('detail-badge').textContent = 'Overview · 總覽';
+        document.getElementById('detail-body').innerHTML = `
+          <p><strong>Spatial Key:</strong> At the lateral fundus of the Internal Acoustic Meatus (IAM), the horizontal <strong>Transverse Crest (Crista Falciformis)</strong> separates Superior from Inferior, while the superior vertical <strong>Bill's Bar</strong> divides Anterosuperior (<strong>CN VII — Seven-Up</strong>) from Posterosuperior (<strong>Superior Vestibular Nerve</strong>).</p>
+          <p><strong>空間重點：</strong>在內聽道底部，水平的<strong>水平脊（Transverse Crest）</strong>將通道分為上下兩層，上層中央再由垂直的<strong>比爾氏脊（Bill's Bar）</strong>隔出前上（<strong>顏面神經 CN VII</strong>）與後上（<strong>上前庭神經</strong>）；前下方為<strong>耳蝸神經（Coke-Down）</strong>直通前方耳蝸，後下方為<strong>下前庭神經</strong>通往後方前庭與半規管。</p>
+        `;
+        document.getElementById('btn-clear-selection').classList.add('hidden');
+      }
+
+      function toggleStructureVisibility(id) {
+        if (state.hiddenIds.has(id)) {
+          state.hiddenIds.delete(id);
+        } else {
+          state.hiddenIds.add(id);
+        }
+        syncAllVisibilityAndMaterials();
+      }
+
+      // =========================================================================
+      // 7. SMOOTH CAMERA TRANSITIONS
+      // =========================================================================
+      function animateCameraTo(presetKey) {
+        const preset = CAMERA_PRESETS[presetKey];
+        if (!preset || !camera || !controls) return;
+
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...preset.pos),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(...preset.target),
+          startTime: performance.now(),
+          duration: 680
+        };
+
+        document.querySelectorAll('#camera-presets .ctrl-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.cam === presetKey);
+        });
+      }
+
+      // =========================================================================
+      // 8. RAYCASTING (CLICK TO SELECT STRUCTURE)
+      // =========================================================================
+      function setupRaycasting(domElement) {
+        let downPos = { x: 0, y: 0 };
+        domElement.addEventListener('pointerdown', (e) => {
+          downPos = { x: e.clientX, y: e.clientY };
+          camAnim = null; // Instant cancel on user drag
+        });
+        domElement.addEventListener('wheel', () => { camAnim = null; }, { passive: true });
+
+        domElement.addEventListener('pointerup', (e) => {
+          const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+          if (dist > 6) return; // Was an orbit drag, not a click
+
+          const rect = domElement.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+          raycaster.setFromCamera(pointer, camera);
+          const pickables = [];
+          structureEntries.forEach(entries => {
+            entries.forEach(en => {
+              if (en.mesh.visible) pickables.push(en.mesh);
+            });
+          });
+
+          const hits = raycaster.intersectObjects(pickables, false);
+          if (hits.length > 0) {
+            const hit = hits[0].object;
+            if (hit.userData && hit.userData.id) {
+              selectStructure(hit.userData.id, hit.userData.side);
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // 9. STANDALONE HTML EXPORT
+      // =========================================================================
+      function downloadStandaloneHTML() {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          const mount = clone.querySelector('#canvas-mount');
+          if (mount) mount.innerHTML = '';
+          const errBanner = clone.querySelector('#webgl-error-banner');
+          if (errBanner) errBanner.classList.add('hidden');
+
+          const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '05a_cpa_iam_3d.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (err) {
+          console.error('Export failed:', err);
+        }
+      }
+
+      // =========================================================================
+      // 10. EVENT BINDINGS
+      // =========================================================================
+      function bindUIEvents() {
+        // Side Filter
+        document.querySelectorAll('.side-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.sideFilter = btn.dataset.side;
+            document.querySelectorAll('.side-btn').forEach(b => {
+              const active = b.dataset.side === state.sideFilter;
+              b.className = active
+                ? 'side-btn px-2.5 py-1 text-xs font-medium rounded-md transition-colors bg-sky-500/20 text-sky-400'
+                : 'side-btn px-2.5 py-1 text-xs font-medium rounded-md transition-colors';
+              b.style.color = active ? '' : 'var(--text-secondary)';
+            });
+            syncAllVisibilityAndMaterials();
+          });
+        });
+
+        // Camera Presets
+        document.querySelectorAll('#camera-presets .ctrl-btn').forEach(btn => {
+          btn.addEventListener('click', () => animateCameraTo(btn.dataset.cam));
+        });
+
+        // Display Toggles
+        document.getElementById('toggle-axes').addEventListener('click', function () {
+          state.showAxes = !state.showAxes;
+          this.classList.toggle('active', state.showAxes);
+          if (axesHelper) axesHelper.visible = state.showAxes;
+        });
+
+        document.getElementById('toggle-grid').addEventListener('click', function () {
+          state.showGrid = !state.showGrid;
+          this.classList.toggle('active', state.showGrid);
+          if (gridHelper) gridHelper.visible = state.showGrid;
+        });
+
+        document.getElementById('toggle-transparent').addEventListener('click', function () {
+          state.transparentMode = !state.transparentMode;
+          this.classList.toggle('active', state.transparentMode);
+          syncAllVisibilityAndMaterials();
+        });
+
+        document.getElementById('toggle-quadguide').addEventListener('click', function () {
+          state.showQuadGuide = !state.showQuadGuide;
+          this.classList.toggle('active', state.showQuadGuide);
+          syncAllVisibilityAndMaterials();
+        });
+
+        document.getElementById('toggle-innerear').addEventListener('click', function () {
+          state.showInnerEar = !state.showInnerEar;
+          this.classList.toggle('active', state.showInnerEar);
+          syncAllVisibilityAndMaterials();
+        });
+
+        document.getElementById('toggle-pulses').addEventListener('click', function () {
+          state.showPulses = !state.showPulses;
+          this.classList.toggle('active', state.showPulses);
+          syncAllVisibilityAndMaterials();
+        });
+
+        document.getElementById('toggle-theme').addEventListener('click', function () {
+          state.lightTheme = !state.lightTheme;
+          document.body.classList.toggle('light-theme', state.lightTheme);
+          this.classList.toggle('active', state.lightTheme);
+          if (scene) {
+            scene.background = new THREE.Color(state.lightTheme ? 0xeef2f6 : 0x05070b);
+          }
+        });
+
+        document.getElementById('btn-show-all').addEventListener('click', () => {
+          state.hiddenIds.clear();
+          state.showInnerEar = true;
+          document.getElementById('toggle-innerear').classList.add('active');
+          clearSelection();
+        });
+
+        document.getElementById('btn-reset-view').addEventListener('click', () => {
+          clearSelection();
+          animateCameraTo('posterior');
+        });
+
+        document.getElementById('btn-clear-selection').addEventListener('click', clearSelection);
+        document.getElementById('btn-download-html').addEventListener('click', downloadStandaloneHTML);
+
+        // Interactive Four-Quadrant Table rows
+        document.querySelectorAll('.quad-row').forEach(row => {
+          row.addEventListener('click', () => {
+            const structId = row.dataset.struct;
+            selectStructure(structId, 'right');
+            animateCameraTo('right_fundus');
+          });
+        });
+      }
+
+      // =========================================================================
+      // 11. MAIN ENGINE BOOTSTRAP & ANIMATION LOOP
+      // =========================================================================
+      function initThree() {
+        const mount = document.getElementById('canvas-mount');
+        if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+          const banner = document.getElementById('webgl-error-banner');
+          const msg = document.getElementById('webgl-error-msg');
+          if (banner) banner.classList.remove('hidden');
+          if (msg) msg.textContent = 'Three.js or OrbitControls failed to load from CDN. Please verify your internet connection.';
+          return;
+        }
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x05070b);
+
+        const w = mount.clientWidth || window.innerWidth;
+        const h = mount.clientHeight || Math.floor(window.innerHeight * 0.52);
+
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+        camera.position.set(...CAMERA_PRESETS.posterior.pos);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        mount.innerHTML = '';
+        mount.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.target.set(...CAMERA_PRESETS.posterior.target);
+        controls.minDistance = 1.2;
+        controls.maxDistance = 32;
+        controls.update();
+
+        // Studio 3-point medical lighting
+        const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.85);
+        scene.add(hemi);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        keyLight.position.set(8, 12, 10);
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+        fillLight.position.set(-10, 4, -8);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0xfde68a, 0.35);
+        rimLight.position.set(0, -8, -10);
+        scene.add(rimLight);
+
+        // Helpers (OFF by default)
+        axesHelper = new THREE.AxesHelper(6);
+        axesHelper.visible = false;
+        scene.add(axesHelper);
+
+        gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b);
+        gridHelper.position.y = -4.0;
+        gridHelper.visible = false;
+        scene.add(gridHelper);
+
+        rootGroup = new THREE.Group();
+        scene.add(rootGroup);
+
+        raycaster = new THREE.Raycaster();
+        pointer = new THREE.Vector2();
+        clock = new THREE.Clock();
+
+        buildAnatomy();
+        syncAllVisibilityAndMaterials();
+        setupRaycasting(renderer.domElement);
+
+        // Responsive ResizeObserver
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => handleResize());
+          ro.observe(mount);
+        }
+        window.addEventListener('resize', handleResize);
+
+        animate();
+      }
+
+      function handleResize() {
+        const mount = document.getElementById('canvas-mount');
+        if (!mount || !camera || !renderer) return;
+        const w = mount.clientWidth;
+        const h = mount.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        // Smooth camera preset interpolation
+        if (camAnim) {
+          const elapsed = performance.now() - camAnim.startTime;
+          const u = Math.min(elapsed / camAnim.duration, 1);
+          const ease = 1 - Math.pow(1 - u, 3); // Cubic ease-out
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+          if (u >= 1) camAnim = null;
+        }
+
+        // Animated flow pulses
+        if (state.showPulses) {
+          for (let i = 0; i < pulseItems.length; i++) {
+            const p = pulseItems[i];
+            if (!p.mesh.visible) continue;
+            p.t = (p.t + dt * p.speed * p.dir + 1) % 1;
+            p.curve.getPointAt(p.t, p.mesh.position);
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        buildStructureUI();
+        bindUIEvents();
+        initThree();
+      };
+    })();
+  </script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "structure-categories", "chipSel": ".struct-chip", "grpSel": "#structure-categories > div", "eyeSel": ".eye-btn", "hidCls": ["hidden-item", "is-off"], "hasBatch": true, "isGuide": false};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initNativeThemeSync() {
+  let syncingFromParent = false;
+  function applyDesired(theme) {
+    const wantLight = (theme === 'light');
+    const curLight = (document.body.classList.contains("light-theme"));
+    if (wantLight === curLight) return;
+    syncingFromParent = true;
+    const btn = document.getElementById('toggle-theme');
+    if (btn) btn.click();
+    setTimeout(() => { syncingFromParent = false; }, 30);
+  }
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') applyDesired(e.data.theme);
+  });
+  function boot() {
+    const el = document.getElementById('toggle-theme');
+    if (el) {
+      el.addEventListener('click', () => {
+        if (syncingFromParent) return;
+        setTimeout(() => {
+          const th = (document.body.classList.contains("light-theme")) ? 'light' : 'dark';
+          try { localStorage.setItem('atlas_theme_v1', th); } catch (err) {}
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: th }, '*');
+          }
+        }, 20);
+      });
+    }
+    try {
+      const saved = localStorage.getItem('atlas_theme_v1');
+      if (saved === 'light') applyDesired('light');
+    } catch (err) {}
+  }
+  window.addEventListener('load', () => setTimeout(boot, 80));
+})();
+</script>
+
+</body>
+</html>
