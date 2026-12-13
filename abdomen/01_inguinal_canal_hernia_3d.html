@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01_inguinal_canal_hernia_3d — Inguinal Canal, Hesselbach's Triangle & Hernias 3D</title>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #080d16;
+      --bg-card: #0e1626;
+      --bg-chip: #121d30;
+      --border: #1e2d45;
+      --border-strong: #334a6e;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --violet: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
+      background: var(--bg-canvas); color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    }
+    #viewport-wrap {
+      flex: 0 0 52dvh; height: 52dvh; min-height: 220px; width: 100%;
+      position: relative; background: var(--bg-canvas); border-bottom: 1px solid var(--border);
+    }
+    #canvas-container { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #canvas-container:active { cursor: grabbing; }
+    #panel-scroll {
+      flex: 1 1 48dvh; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      background: var(--bg-panel); padding: 14px 16px 28px; -webkit-overflow-scrolling: touch;
+    }
+    .panel-inner { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .header-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 15px;
+    }
+    .header-bar h1 { font-size: 1.05rem; font-weight: 800; color: #fff; }
+    .header-bar .sub { font-size: 0.78rem; color: var(--text-sub); margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .control-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .row-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .row-label { font-size: 11px; font-weight: 800; color: var(--cyan); min-width: 92px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .pill-btn {
+      appearance: none; background: var(--bg-chip); border: 1px solid var(--border-strong);
+      color: #e2e8f0; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .pill-btn:hover { border-color: var(--cyan); color: #fff; }
+    .pill-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #fff; }
+    .pill-btn.active-amber { background: rgba(245, 158, 11, 0.22); border-color: var(--amber); color: #fef3c7; }
+    .pill-btn.active-emerald { background: rgba(16, 185, 129, 0.22); border-color: var(--emerald); color: #d1fae5; }
+    .pill-btn.active-rose { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #ffe4e6; }
+    .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488); border: 1px solid rgba(56, 189, 248, 0.6);
+      color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .detail-card {
+      background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 13px 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;
+    }
+    .detail-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+    .detail-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
+    .detail-zh { font-size: 0.82rem; color: var(--cyan); font-weight: 600; }
+    .detail-box { background: rgba(8, 13, 22, 0.72); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; line-height: 1.55; color: #cbd5e1; }
+    .detail-box strong { display: block; font-size: 11px; color: var(--amber); margin-bottom: 3px; }
+    .atlas-usearch-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 8px 10px; background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px; min-width: 150px; background: #050810; border: 1px solid var(--border-strong);
+      color: #f1f5f9; border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: var(--cyan); }
+    .atlas-usearch-cnt { font-size: 11px; color: var(--text-sub); font-weight: 700; padding: 0 4px; }
+    .atlas-usearch-btn {
+      appearance: none; background: #162238; border: 1px solid #334155; color: #e2e8f0;
+      border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .atlas-usearch-btn:hover { border-color: var(--cyan); color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #a7f3d0; }
+    .groups-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .group-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; }
+    .group-title { font-size: 12px; font-weight: 800; color: #e2e8f0; margin-bottom: 8px; }
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 7px; }
+    .struct-chip {
+      display: flex; align-items: stretch; background: var(--bg-chip); border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden; transition: all 0.14s ease;
+    }
+    .struct-chip.selected { border-color: var(--cyan); background: rgba(56, 189, 248, 0.16); }
+    .struct-chip.is-hidden { opacity: 0.45; }
+    .struct-chip.filtered-out { display: none !important; }
+    .chip-main {
+      flex: 1; display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px;
+      background: transparent; border: none; color: inherit; text-align: left; cursor: pointer;
+    }
+    .chip-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+    .chip-en { font-size: 11.5px; font-weight: 700; color: #f8fafc; line-height: 1.25; }
+    .chip-zh { font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
+    .chip-eye {
+      width: 32px; background: rgba(15, 23, 42, 0.55); border: none; border-left: 1px solid var(--border);
+      color: #cbd5e1; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center;
+    }
+    .chip-eye:hover { background: rgba(56, 189, 248, 0.2); color: #fff; }
+    .chip-eye.off { color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+    /* LIGHT MODE */
+    html.atlas-light, html.atlas-light body { background: #f1f5f9 !important; color: #0f172a !important; }
+    html.atlas-light #viewport-wrap { background: #e6ecf2 !important; border-bottom-color: #cbd5e1 !important; }
+    html.atlas-light #panel-scroll { background: #f1f5f9 !important; }
+    html.atlas-light .header-bar, html.atlas-light .control-card, html.atlas-light .detail-card, html.atlas-light .group-card, html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    html.atlas-light .header-bar h1, html.atlas-light .detail-title, html.atlas-light .group-title, html.atlas-light .chip-en { color: #0f172a !important; }
+    html.atlas-light .detail-box { background: #f8fafc !important; border-color: #cbd5e1 !important; color: #1e293b !important; }
+    html.atlas-light .detail-box strong { color: #b45309 !important; }
+    html.atlas-light .pill-btn, html.atlas-light .struct-chip, html.atlas-light .atlas-usearch-btn, html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    html.atlas-light .pill-btn.active, html.atlas-light .struct-chip.selected { background: #e0f2fe !important; border-color: #0284c7 !important; color: #0369a1 !important; }
+    html.atlas-light .chip-eye { background: #f1f5f9 !important; border-left-color: #cbd5e1 !important; color: #334155 !important; }
+    html.atlas-light .chip-eye.off { background: #fee2e2 !important; color: #b91c1c !important; }
+  </style>
+  <style id="atlas-exam-hints-css">
+  main.deck > *,
+  main.controls-wrapper > *,
+  #control-panel > * {
+    flex-shrink: 0 !important;
+  }
+  .atlas-exam-card {
+    display: block !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px 0 24px 0 !important;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: visible !important;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card[open] > summary {
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  /* V7 Cloze Active Recall Toolbar */
+  .atlas-cloze-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .atlas-cloze-btn {
+    appearance: none;
+    background: #132038;
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .atlas-cloze-btn:hover { background: rgba(56, 189, 248, 0.26); color: #fff; }
+  .atlas-cloze-btn.active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .atlas-cloze-subbtn {
+    appearance: none;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .atlas-cloze-subbtn:hover { border-color: #38bdf8; color: #fff; }
+  .atlas-cloze-stat {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7dd3fc;
+    margin-left: auto;
+  }
+  .atlas-cloze-tip {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  /* Masked Cloze Pill */
+  .atlas-exam-card.cloze-on strong.cloze-item {
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 0 5px;
+    margin: 0 1px;
+    background: #1e293b;
+    color: transparent !important;
+    border: 1px dashed #38bdf8;
+    user-select: none;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item:hover {
+    background: #273752;
+    border-color: #7dd3fc;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(16, 185, 129, 0.75);
+    color: #a7f3d0 !important;
+    user-select: text;
+  }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-cloze-bar {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+  }
+  html.atlas-light .atlas-cloze-btn {
+    background: #ffffff !important;
+    border-color: #0284c7 !important;
+    color: #0369a1 !important;
+  }
+  html.atlas-light .atlas-cloze-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+  }
+  html.atlas-light .atlas-cloze-subbtn {
+    background: #ffffff !important;
+    border-color: #94a3b8 !important;
+    color: #1e293b !important;
+  }
+  html.atlas-light .atlas-cloze-stat { color: #0369a1 !important; }
+  html.atlas-light .atlas-cloze-tip { color: #475569 !important; }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item {
+    background: #cbd5e1 !important;
+    border-color: #0284c7 !important;
+    color: transparent !important;
+  }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: #d1fae5 !important;
+    border-color: #059669 !important;
+    color: #065f46 !important;
+  }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+</style>
+</head>
+<body>
+  <div id="viewport-wrap"><div id="canvas-container" aria-label="01 · Inguinal Canal 6 Walls, Direct vs. Indirect Hernia & Rectus Sheath 3D"></div></div>
+  <div id="panel-scroll">
+    <div class="panel-inner">
+      <div class="header-bar">
+        <div>
+          <h1>01 · Inguinal Canal 6 Walls, Direct vs. Indirect Hernia & Rectus Sheath 3D</h1>
+          <div class="sub">腹股溝管六面壁 (MALT)、海氏三角、腹壁下動脈分界、直疝 vs. 斜疝動態路徑與弓狀線 (Arcuate Line)</div>
+        </div>
+        <div class="header-actions">
+          <button class="pill-btn" id="btn-theme-inline" type="button">🌙 黑底 (切白底)</button>
+          <button class="btn-download" id="btn-download-html" type="button">⬇ 下載 01_inguinal_canal_hernia_3d.html</button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="row-group">
+          <span class="row-label">Camera 視角</span>
+          <button class="pill-btn active" data-cam="ant_oblique" type="button">前外側總覽 (Ant-Oblique)</button>
+          <button class="pill-btn" data-cam="posterior_inside" type="button">腹腔內面觀 (Laparoscopic View)</button>
+          <button class="pill-btn" data-cam="hesselbach" type="button">🎯 海氏三角特寫 (Hesselbach)</button>
+          <button class="pill-btn" data-cam="arcuate" type="button">📐 腹直肌鞘與弓狀線</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Focus 聚焦</span>
+          <button class="pill-btn active" data-preset="all" type="button">All 全部顯示</button>
+          <button class="pill-btn" data-preset="indirect" type="button">🟣 斜疝路徑 (Indirect: 外側進深環)</button>
+          <button class="pill-btn" data-preset="direct" type="button">🔴 直疝路徑 (Direct: 內側海氏三角)</button>
+          <button class="pill-btn" data-preset="walls" type="button">🧱 MALT 六壁結構拆解</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Display 顯示</span>
+          <button class="pill-btn" id="btn-solo" type="button">🎯 Solo 獨顯: OFF</button>
+          <button class="pill-btn active-emerald" id="btn-shell-trans" type="button">🔍 透視外殼／筋膜: ON</button>
+          <button class="pill-btn active-emerald" id="btn-pulse" type="button">⚡ 動態脈衝: ON</button>
+          <button class="pill-btn" id="btn-axes" type="button">Axes 軸向: OFF</button>
+          <button class="pill-btn" id="btn-grid" type="button">Grid 網格: OFF</button>
+        </div>
+      </div>
+
+      <div class="detail-card" id="detail-card">
+        <div class="detail-head">
+          <span class="detail-title" id="det-en">Inguinal Canal & Hernia Pathways (腹股溝管與直／斜疝立體解剖)</span>
+          <span class="detail-zh" id="det-zh">觀察 Inferior Epigastric Vessels (紅藍分界線) 外側＝Indirect Hernia、內側＝Direct Hernia！</span>
+        </div>
+        <div class="detail-box"><strong>Anatomical Wall / Boundary 構造與邊界</strong><span id="det-b1">四面壁口訣 2M-2A-2L-2T：Roof (上) 腹內斜+腹橫肌弓；Anterior (前) 腹外斜+腹內斜；Floor (下) 腹股溝韌帶+腔隙韌帶；Posterior (後) 腹橫筋膜+聯合腱。</span></div>
+        <div class="detail-box"><strong>Contents & Fascial Layer 內容物與層次</strong><span id="det-b2">男性走 Spermatic Cord (精索：輸精管、睪丸動脈、蔓狀靜脈叢) ＋ Ilioinguinal Nerve；女性走 Round Ligament of Uterus (子宮圓韌帶)。</span></div>
+        <div class="detail-box"><strong>High-Yield Exam Pearl 歷屆考點</strong><span id="det-b3">斜疝 (Indirect) 走 Deep Ring (腹壁下動脈外側) → 穿三層精索筋膜入陰囊；直疝 (Direct) 從 Hesselbach's Triangle (內側) 直接頂出！</span></div>
+      </div>
+
+      <div class="atlas-usearch-bar" id="search-bar">
+        <input type="text" class="atlas-usearch-input" id="search-input" placeholder="🔍 搜尋本頁中英文結構、邊界、神經血管（空白可多條件）..." />
+        <span class="atlas-usearch-cnt" id="search-cnt"></span>
+        <button type="button" class="atlas-usearch-btn" data-act="only">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+        <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+      </div>
+
+      <div class="groups-wrap" id="groups-wrap"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const GROUPS = [{"id": "walls", "title": "1. Four Walls & Two Rings of Inguinal Canal (MALT 四壁與兩環)"}, {"id": "hernia", "title": "2. Inferior Epigastric Vessels, Hesselbach's Triangle & Hernias (直／斜疝分界)"}, {"id": "cord", "title": "3. Spermatic Cord, Nerves & Rectus Sheath (精索、神經與弓狀線)"}];
+    const ITEMS = [{"id": "wall_anterior", "group": "walls", "color": "#94a3b8", "en": "Anterior Wall (External Oblique Aponeurosis)", "zh": "前壁：腹外斜肌腱膜（外側加腹內斜肌）", "b1": "External Oblique Aponeurosis throughout + Internal Oblique laterally.", "b2": "Forms Superficial Inguinal Ring (triangular split medial/superior to Pubic Tubercle).", "b3": "External Oblique 衍生出精索最外層的 External Spermatic Fascia！"}, {"id": "wall_posterior", "group": "walls", "color": "#64748b", "en": "Posterior Wall (Transversalis Fascia + Conjoint Tendon)", "zh": "後壁：腹橫筋膜（內側加聯合腱加強）", "b1": "Transversalis Fascia throughout + Conjoint Tendon (Falx Inguinalis) medially.", "b2": "Weakness of Transversalis Fascia in Hesselbach's Triangle causes Direct Inguinal Hernia.", "b3": "Transversalis Fascia 衍生出 Internal Spermatic Fascia（精索最內層筋膜）。"}, {"id": "wall_roof", "group": "walls", "color": "#f59e0b", "en": "Roof (Arching Internal Oblique & Transversus Abdominis)", "zh": "上壁（頂）：腹內斜肌與腹橫肌弓狀纖維", "b1": "Arching fibers of Internal Oblique & Transversus Abdominis (M = Muscles).", "b2": "Internal Oblique contributes Cremaster Muscle & Fascia (提睪肌，由生殖股神經生殖支支配).", "b3": "MALT 的 M = 2 Muscles (Roof)!"}, {"id": "wall_floor", "group": "walls", "color": "#eab308", "en": "Floor (Inguinal Ligament & Lacunar Ligament)", "zh": "下壁（底）：腹股溝韌帶 (ASIS→恥骨結節) ＆ 腔隙韌帶", "b1": "Folded inferior border of External Oblique Aponeurosis (ASIS to Pubic Tubercle) + Lacunar Ligament medially.", "b2": "Forms the rolled gutter supporting the spermatic cord; medial floor = Lacunar Ligament.", "b3": "MALT 的 L = 2 Ligaments (Floor)！下方即為 Retro-inguinal Space (NAVEL)。"}, {"id": "deep_ring", "group": "walls", "color": "#38bdf8", "en": "Deep Inguinal Ring (Lateral to Inf. Epigastric Vessels)", "zh": "腹股溝深環（腹橫筋膜開口・腹壁下動脈外側）", "b1": "Evagination of Transversalis Fascia midpoint between ASIS and Pubic Symphysis.", "b2": "Entrance for Spermatic Cord / Round Ligament and Indirect Inguinal Hernia.", "b3": "深環在腹壁下動脈「外側」，斜疝由此鑽進腹股溝管！"}, {"id": "sup_ring", "group": "walls", "color": "#22d3ee", "en": "Superficial Inguinal Ring (Medial/Sup. to Pubic Tubercle)", "zh": "腹股溝淺環（腹外斜肌腱膜三角裂口）", "b1": "Triangular aperture in External Oblique Aponeurosis just superolateral to Pubic Tubercle.", "b2": "Exit of Spermatic Cord, Ilioinguinal Nerve, and both Indirect & Direct Hernias.", "b3": "直疝與斜疝最後都可能由淺環膨出，但直疝極少掉入陰囊！"}, {"id": "inf_epigastric", "group": "hernia", "color": "#ef4444", "en": "Inferior Epigastric Artery & Vein (Key Landmark!)", "zh": "腹壁下動靜脈（區分直疝／斜疝黃金分界線！）", "b1": "Branch of External Iliac Artery ascending superomedially on posterior wall toward Rectus Abdominis.", "b2": "Forms Lateral Border of Hesselbach's Triangle; Lateral Umbilical Fold of peritoneum.", "b3": "國考必殺：斜疝在它「外側 (Lateral)」；直疝在它「內側 (Medial)」！"}, {"id": "hesselbach_tri", "group": "hernia", "color": "#fb7185", "en": "Hesselbach's (Inguinal) Triangle", "zh": "海氏三角（直疝發源弱點區）", "b1": "Medial: Lateral border of Rectus Abdominis; Lateral: Inferior Epigastric Vessels; Inferior: Inguinal Ligament.", "b2": "Floor is thin Transversalis Fascia.", "b3": "Direct Inguinal Hernia (後天直疝) 直接從此三角頂破腹壁！"}, {"id": "indirect_hernia", "group": "hernia", "color": "#a855f7", "en": "Indirect Inguinal Hernia Path (Lateral → Deep Ring → Scrotum)", "zh": "間接型／斜疝氣路徑（先天鞘突未閉・入陰囊）", "b1": "Enters LATERAL to Inferior Epigastric Vessels via Deep Inguinal Ring → traverses entire canal → Superficial Ring → Scrotum.", "b2": "Covered by ALL 3 spermatic fasciae (Internal, Cremasteric, External) because of persistent Processus Vaginalis.", "b3": "最常見類型（尤其年輕男性）；先走深環、與精索同行。"}, {"id": "direct_hernia", "group": "hernia", "color": "#f43f5e", "en": "Direct Inguinal Hernia Path (Medial → Hesselbach's Triangle)", "zh": "直接型／直疝氣路徑（腹壁下動脈內側直頂出）", "b1": "Protrudes MEDIAL to Inferior Epigastric Vessels directly through Hesselbach's Triangle (posterior wall).", "b2": "Acquired weakness in older men; does NOT pass through Deep Inguinal Ring; rarely enters scrotum.", "b3": "記法：Direct = Doesn't use Deep ring, Direct through Hesselbach (Medial)！"}, {"id": "spermatic_cord", "group": "cord", "color": "#10b981", "en": "Spermatic Cord (Vas Deferens, Testicular a., Pampiniform Plexus)", "zh": "精索（輸精管、睪丸動脈、蔓狀靜脈叢與三層筋膜）", "b1": "Runs obliquely inferomedially from Deep Ring to Superficial Ring into scrotum.", "b2": "3 Arteries (Testicular, Cremasteric, Artery to Vas), 3 Nerves (Genital branch of Genitofemoral, Sympathetics; ⚠️ Ilioinguinal runs ON cord not inside internal spermatic fascia), Vas Deferens & Pampiniform Plexus.", "b3": "精索三層膜來源：外←腹外斜、中提睪←腹內斜、內←腹橫筋膜（腹橫肌不貢獻精索膜！）。"}, {"id": "ilioinguinal_n", "group": "cord", "color": "#fde047", "en": "Ilioinguinal Nerve (L1 — Enters Mid-Canal, Exits Sup. Ring)", "zh": "髂腹股溝神經（L1・不穿深環・穿淺環！）", "b1": "Pierces Internal Oblique to enter the canal midway and exits through Superficial Inguinal Ring.", "b2": "Sensory to anterior scrotum / labium majus & medial femoral triangle skin (二中期考配合題！).", "b3": "必考陷阱：Ilioinguinal Nerve「不穿過 Deep Ring」，只穿過 Superficial Ring！"}, {"id": "rectus_sheath", "group": "cord", "color": "#cbd5e1", "en": "Rectus Abdominis & Arcuate Line (弓狀線)", "zh": "腹直肌鞘與弓狀線（臍下 1/3 處後鞘消失！）", "b1": "Above Arcuate Line: Internal Oblique aponeurosis splits around Rectus; Below Arcuate Line: ALL 3 aponeuroses pass ANTERIOR to Rectus!", "b2": "Below Arcuate Line, posterior surface of Rectus contacts ONLY Transversalis Fascia & Peritoneum (where Inferior Epigastric Vessels enter!).", "b3": "二中期考必考：弓狀線以下「沒有」腹直肌後鞘，只剩 Transversalis Fascia！"}];
+    const CAM_PRESETS = {"ant_oblique": {"pos": [5.5, 3.2, 11.5], "target": [0.5, 0.2, 0.2]}, "posterior_inside": {"pos": [-1.5, 2.2, -11.0], "target": [0.6, 0.2, 0.0]}, "hesselbach": {"pos": [1.8, 1.5, 7.6], "target": [0.5, 0.3, 0.2]}, "arcuate": {"pos": [-4.5, 3.8, 8.8], "target": [-2.8, 1.6, 0.2]}};
+    const FOCUS_PRESETS = {"all": {"ids": ["wall_anterior", "wall_posterior", "wall_roof", "wall_floor", "deep_ring", "sup_ring", "inf_epigastric", "hesselbach_tri", "spermatic_cord", "ilioinguinal_n", "indirect_hernia", "direct_hernia", "rectus_sheath"], "cam": null}, "indirect": {"ids": ["wall_anterior", "wall_posterior", "wall_floor", "deep_ring", "sup_ring", "inf_epigastric", "spermatic_cord", "indirect_hernia"], "cam": "ant_oblique"}, "direct": {"ids": ["wall_posterior", "wall_floor", "sup_ring", "inf_epigastric", "hesselbach_tri", "direct_hernia", "rectus_sheath"], "cam": "hesselbach"}, "walls": {"ids": ["wall_anterior", "wall_posterior", "wall_roof", "wall_floor", "deep_ring", "sup_ring", "rectus_sheath"], "cam": "ant_oblique"}};
+    const SHELL_IDS = new Set(["wall_anterior", "wall_posterior", "rectus_sheath"]);
+    const INITIAL_PRESET = "all";
+    const ITEM_MAP = {}; ITEMS.forEach(it => { ITEM_MAP[it.id] = it; });
+
+    const wrap = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070b);
+    window.__atlasSetBg = isLight => { scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x05070b); };
+
+    const initCam = CAM_PRESETS[Object.keys(CAM_PRESETS)[0]];
+    const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 160);
+    camera.position.set(...initCam.pos);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.target.set(...initCam.target);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dl1 = new THREE.DirectionalLight(0xffffff, 0.85); dl1.position.set(10, 14, 12); scene.add(dl1);
+    const dl2 = new THREE.DirectionalLight(0x93c5fd, 0.48); dl2.position.set(-10, -8, -10); scene.add(dl2);
+
+    const axesHelper = new THREE.AxesHelper(6); axesHelper.visible = false; scene.add(axesHelper);
+    const gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b); gridHelper.position.y = -4.2; gridHelper.visible = false; scene.add(gridHelper);
+
+    const registry = {}; ITEMS.forEach(it => { registry[it.id] = []; });
+    const clickables = [];
+    const pulseDots = [];
+
+    function reg(id, mesh) {
+      mesh.userData.itemId = id;
+      mesh.userData.baseOpacity = mesh.material.opacity !== undefined ? mesh.material.opacity : 1.0;
+      mesh.userData.baseEmissive = mesh.material.emissiveIntensity !== undefined ? mesh.material.emissiveIntensity : 0.22;
+      registry[id].push(mesh);
+      clickables.push(mesh);
+      scene.add(mesh);
+      return mesh;
+    }
+
+    function addTube(id, rawPts, r, hex, withPulse, op) {
+      const pts = rawPts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.26, roughness: 0.36, transparent: true, opacity: op || 0.96 });
+      const m = reg(id, new THREE.Mesh(new THREE.TubeGeometry(curve, 28, r, 12, false), mat));
+      if (withPulse) {
+        for (let k = 0; k < 2; k++) {
+          const dm = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.08, r * 1.55), 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          dm.userData.pulseOwner = id; dm.userData.curve = curve; dm.userData.offset = k * 0.5;
+          scene.add(dm); pulseDots.push(dm);
+        }
+      }
+      return m;
+    }
+
+    function addBox(id, pos, sz, rot, hex, op) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.14, roughness: 0.58, transparent: true, opacity: op || 0.42, side: THREE.DoubleSide, depthWrite: (op || 0.42) > 0.78 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sz[0], sz[1], sz[2]), mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg(id, m);
+    }
+
+    function addEllipsoid(id, pos, sc, rot, hex, op) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.18, roughness: 0.45, transparent: true, opacity: op || 0.85, depthWrite: (op || 0.85) > 0.78 });
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      m.scale.set(sc[0], sc[1], sc[2]);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg(id, m);
+    }
+
+    function addCyl(id, pos, rt, rb, h, rot, hex, op, openEnded) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.16, roughness: 0.52, transparent: true, opacity: op || 0.75, side: THREE.DoubleSide, depthWrite: (op || 0.75) > 0.78 });
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 24, 1, !!openEnded), mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg(id, m);
+    }
+
+    function addRing(id, pos, R, r, rot, hex, op) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.48, roughness: 0.3, transparent: true, opacity: op || 0.94 });
+      const m = new THREE.Mesh(new THREE.TorusGeometry(R, r, 12, 32), mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg(id, m);
+    }
+
+    // === MODULE-SPECIFIC 3D ANATOMICAL GEOMETRY ===
+    
+          // Right Inguinal Canal: +X = Lateral (ASIS), -X = Medial (Midline / Rectus / Pubic Symphysis), +Z = Anterior, +Y = Superior
+          addBox('wall_posterior', [1.4, 0.4, -0.85], [7.6, 4.4, 0.14], [0, 0, 0], 0x64748b, 0.34);
+          addBox('wall_anterior',  [1.4, 0.4,  1.25], [7.6, 4.4, 0.14], [0, 0, 0], 0x94a3b8, 0.24);
+          // Roof arching muscle fibers
+          addTube('wall_roof', [[4.2, 1.9, 0.2], [2.2, 2.35, 0.2], [0.2, 2.05, 0.1], [-1.2, 0.9, -0.5]], 0.32, 0xf59e0b, false, 0.85);
+          // Floor: Inguinal Ligament (ASIS at x=5.0,y=1.2 to Pubic Tubercle at x=-1.4,y=-1.4) + Lacunar Ligament
+          addTube('wall_floor', [[5.1, 1.25, 0.2], [2.2, 0.05, 0.2], [-1.45, -1.45, 0.2]], 0.26, 0xeab308, false, 0.94);
+          addBox('wall_floor', [-1.15, -1.35, -0.25], [1.1, 0.16, 0.95], [0, 0.2, -0.35], 0xfacc15, 0.82);
+
+          // Deep Ring (Lateral at x=2.8, y=0.65, z=-0.80) & Superficial Ring (Medial at x=-1.15, y=-0.95, z=1.28)
+          addRing('deep_ring', [2.85, 0.65, -0.78], 0.56, 0.09, [0, 0, 0], 0x38bdf8, 0.96);
+          addRing('sup_ring', [-1.15, -0.95, 1.28], 0.54, 0.09, [0, 0, 0], 0x22d3ee, 0.96);
+
+          // Rectus Abdominis & Arcuate Line (Medial side x=-2.8)
+          addBox('rectus_sheath', [-2.85, 1.0, 0.15], [1.9, 5.8, 0.72], [0, 0, 0], 0x94a3b8, 0.45);
+          addTube('rectus_sheath', [[-3.85, 1.65, -0.35], [-2.85, 1.85, -0.35], [-1.85, 1.65, -0.35]], 0.11, 0x38bdf8, false, 0.95);
+
+          // Inferior Epigastric Artery & Vein ascending MEDIAL to Deep Ring (from x=1.7, y=-1.6 -> x=1.0, y=0.2 -> x=-1.7, y=2.6)
+          addTube('inf_epigastric', [[1.75, -1.9, -0.62], [1.25, -0.2, -0.60], [0.25, 1.2, -0.58], [-1.85, 2.35, -0.25]], 0.14, 0xef4444, true, 0.98);
+          addTube('inf_epigastric', [[1.95, -1.9, -0.68], [1.45, -0.2, -0.66], [0.45, 1.2, -0.64], [-1.65, 2.35, -0.30]], 0.12, 0x3b82f6, false, 0.90);
+
+          // Hesselbach's Triangle translucent red triangle patch (medial to Inf. Epigastric, lateral to Rectus, superior to Inguinal Lig.)
+          const hGeo = new THREE.BufferGeometry();
+          hGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+            -1.85, -1.35, -0.52,
+             1.35, -0.18, -0.52,
+            -1.85,  1.85, -0.52
+          ]), 3));
+          hGeo.computeVertexNormals();
+          reg('hesselbach_tri', new THREE.Mesh(hGeo, new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0xe11d48, emissiveIntensity: 0.42, transparent: true, opacity: 0.45, side: THREE.DoubleSide })));
+
+          // Spermatic Cord traversing Deep -> Superficial Ring into Scrotum
+          addTube('spermatic_cord', [[2.85, 0.65, -1.9], [2.85, 0.65, -0.75], [0.85, -0.15, 0.25], [-1.15, -0.95, 1.32], [-1.45, -2.85, 1.95]], 0.22, 0x10b981, true, 0.92);
+
+          // Ilioinguinal Nerve (Enters mid-canal, does NOT pierce Deep Ring, exits Sup Ring!)
+          addTube('ilioinguinal_n', [[4.2, 1.35, -0.3], [1.55, 0.35, 0.45], [-0.95, -0.82, 1.35], [-1.85, -1.85, 2.15]], 0.085, 0xfde047, true, 0.98);
+
+          // Indirect Inguinal Hernia (Purple — lateral to Inf. Epigastric, enters Deep Ring, runs ENTIRE canal into scrotum!)
+          addTube('indirect_hernia', [[3.35, 1.05, -2.55], [2.85, 0.72, -0.78], [0.95, 0.05, 0.38], [-1.05, -0.85, 1.48], [-1.35, -2.65, 2.28]], 0.28, 0xa855f7, true, 0.94);
+          addEllipsoid('indirect_hernia', [-1.35, -2.95, 2.35], [0.58, 0.65, 0.55], null, 0xa855f7, 0.78);
+
+          // Direct Inguinal Hernia (Crimson — MEDIAL to Inf. Epigastric, bulges straight forward through Hesselbach's Triangle!)
+          addTube('direct_hernia', [[-0.45, -0.15, -2.45], [-0.45, -0.25, -0.52], [-0.55, -0.55, 1.45], [-0.58, -0.72, 2.35]], 0.32, 0xf43f5e, true, 0.94);
+          addEllipsoid('direct_hernia', [-0.58, -0.75, 2.55], [0.62, 0.56, 0.52], null, 0xf43f5e, 0.80);
+        
+
+    // === STATE & CONTROLS ===
+    const state = { selectedId: null, solo: false, shellTrans: true, pulse: true, hiddenIds: new Set() };
+    let camAnim = null;
+    function goCam(k) {
+      const p = CAM_PRESETS[k]; if (!p) return;
+      camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(...p.pos), st: controls.target.clone(), et: new THREE.Vector3(...p.target), t0: performance.now(), dur: 650 };
+      document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === k));
+    }
+
+    function applyPreset(k) {
+      const keep = FOCUS_PRESETS[k]; if (!keep) return;
+      const keepSet = new Set(keep.ids);
+      state.hiddenIds.clear();
+      ITEMS.forEach(it => { if (!keepSet.has(it.id)) state.hiddenIds.add(it.id); });
+      if (keep.cam) goCam(keep.cam);
+      document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+      refreshVisuals(); syncChips();
+    }
+
+    function selectItem(id) {
+      state.selectedId = (state.selectedId === id) ? null : id;
+      const it = state.selectedId ? ITEM_MAP[state.selectedId] : null;
+      if (it) {
+        document.getElementById('det-en').textContent = it.en;
+        document.getElementById('det-zh').textContent = it.zh;
+        document.getElementById('det-b1').textContent = it.b1;
+        document.getElementById('det-b2').textContent = it.b2;
+        document.getElementById('det-b3').textContent = it.b3;
+      }
+      refreshVisuals(); syncChips();
+    }
+
+    function refreshVisuals() {
+      ITEMS.forEach(it => {
+        const isHidden = state.hiddenIds.has(it.id);
+        const isSel = (state.selectedId === it.id);
+        const keepSolo = !state.solo || !state.selectedId || isSel || SHELL_IDS.has(it.id);
+        const show = !isHidden && keepSolo;
+        registry[it.id].forEach(m => {
+          m.visible = show;
+          if (!show) return;
+          if (SHELL_IDS.has(it.id)) {
+            m.material.opacity = isSel ? 0.85 : (state.shellTrans ? Math.min(0.28, m.userData.baseOpacity) : Math.max(0.75, m.userData.baseOpacity));
+            m.material.depthWrite = !state.shellTrans || isSel;
+            m.material.emissiveIntensity = isSel ? 0.45 : m.userData.baseEmissive;
+            return;
+          }
+          if (!state.selectedId) {
+            m.material.opacity = m.userData.baseOpacity;
+            m.material.emissiveIntensity = m.userData.baseEmissive;
+          } else if (isSel) {
+            m.material.opacity = Math.min(1.0, m.userData.baseOpacity + 0.25);
+            m.material.emissiveIntensity = 0.82;
+          } else {
+            m.material.opacity = Math.min(0.16, m.userData.baseOpacity);
+            m.material.emissiveIntensity = 0.04;
+          }
+        });
+      });
+    }
+
+    // Build Grouped Chips
+    const gWrap = document.getElementById('groups-wrap');
+    GROUPS.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'group-card';
+      card.innerHTML = `<div class="group-title">${g.title}</div><div class="chip-grid"></div>`;
+      const grid = card.querySelector('.chip-grid');
+      ITEMS.filter(it => it.group === g.id).forEach(it => {
+        const ch = document.createElement('div');
+        ch.className = 'struct-chip';
+        ch.dataset.id = it.id;
+        ch.dataset.search = (it.en + ' ' + it.zh + ' ' + it.b1 + ' ' + it.b2 + ' ' + it.b3).toLowerCase();
+        ch.innerHTML = `
+          <button type="button" class="chip-main">
+            <span class="chip-dot" style="background:${it.color};"></span>
+            <div><div class="chip-en">${it.en}</div><div class="chip-zh">${it.zh}</div></div>
+          </button>
+          <button type="button" class="chip-eye" title="顯示／隱藏">👁</button>
+        `;
+        ch.querySelector('.chip-main').addEventListener('click', () => selectItem(it.id));
+        ch.querySelector('.chip-eye').addEventListener('click', e => {
+          e.stopPropagation();
+          if (state.hiddenIds.has(it.id)) state.hiddenIds.delete(it.id);
+          else state.hiddenIds.add(it.id);
+          refreshVisuals(); syncChips();
+        });
+        grid.appendChild(ch);
+      });
+      gWrap.appendChild(card);
+    });
+
+    function syncChips() {
+      document.querySelectorAll('.struct-chip').forEach(ch => {
+        const id = ch.dataset.id, hid = state.hiddenIds.has(id);
+        ch.classList.toggle('selected', state.selectedId === id);
+        ch.classList.toggle('is-hidden', hid);
+        const eye = ch.querySelector('.chip-eye');
+        eye.classList.toggle('off', hid);
+        eye.textContent = hid ? '🙈' : '👁';
+      });
+    }
+
+    // Search & Batch
+    const sInput = document.getElementById('search-input'), sCnt = document.getElementById('search-cnt');
+    function applySearch() {
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const chips = Array.from(document.querySelectorAll('.struct-chip'));
+      let matched = 0;
+      chips.forEach(ch => {
+        const ok = !terms.length || terms.every(t => ch.dataset.search.includes(t));
+        ch.classList.toggle('filtered-out', !ok);
+        if (ok) matched++;
+      });
+      sCnt.textContent = `${matched} / ${chips.length}`;
+    }
+    sInput.addEventListener('input', applySearch);
+    document.getElementById('search-bar').addEventListener('click', e => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const act = b.dataset.act;
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (act === 'clear') { sInput.value = ''; applySearch(); return; }
+      ITEMS.forEach(it => {
+        const ch = document.querySelector(`.struct-chip[data-id="${it.id}"]`);
+        const match = !terms.length || terms.every(t => ch.dataset.search.includes(t));
+        if (act === 'only') { if (match || SHELL_IDS.has(it.id)) state.hiddenIds.delete(it.id); else state.hiddenIds.add(it.id); }
+        else if (act === 'add') { if (match) state.hiddenIds.delete(it.id); }
+        else if (act === 'hide') { if (match) state.hiddenIds.add(it.id); }
+        else if (act === 'allon') { state.hiddenIds.delete(it.id); }
+        else if (act === 'alloff') { if (!SHELL_IDS.has(it.id)) state.hiddenIds.add(it.id); }
+      });
+      refreshVisuals(); syncChips();
+    });
+
+    document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => goCam(b.dataset.cam)));
+    document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+    document.getElementById('btn-solo').addEventListener('click', function () {
+      state.solo = !state.solo; this.classList.toggle('active-rose', state.solo);
+      this.textContent = '🎯 Solo 獨顯: ' + (state.solo ? 'ON' : 'OFF'); refreshVisuals();
+    });
+    document.getElementById('btn-shell-trans').addEventListener('click', function () {
+      state.shellTrans = !state.shellTrans; this.classList.toggle('active-emerald', state.shellTrans);
+      this.textContent = '🔍 透視外殼／筋膜: ' + (state.shellTrans ? 'ON' : 'OFF'); refreshVisuals();
+    });
+    document.getElementById('btn-pulse').addEventListener('click', function () {
+      state.pulse = !state.pulse; this.classList.toggle('active-emerald', state.pulse);
+      this.textContent = '⚡ 動態脈衝: ' + (state.pulse ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-axes').addEventListener('click', function () {
+      axesHelper.visible = !axesHelper.visible; this.classList.toggle('active', axesHelper.visible);
+      this.textContent = 'Axes 軸向: ' + (axesHelper.visible ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-grid').addEventListener('click', function () {
+      gridHelper.visible = !gridHelper.visible; this.classList.toggle('active', gridHelper.visible);
+      this.textContent = 'Grid 網格: ' + (gridHelper.visible ? 'ON' : 'OFF');
+    });
+
+    // Raycast
+    const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+    wrap.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
+    wrap.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 6) return;
+      const r = wrap.getBoundingClientRect();
+      mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickables.filter(m => m.visible && !SHELL_IDS.has(m.userData.itemId)), false);
+      if (hits.length) selectItem(hits[0].object.userData.itemId);
+    });
+
+    document.getElementById('btn-download-html').addEventListener('click', () => {
+      const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+      const u = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = u; a.download = '01_inguinal_canal_hernia_3d.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    });
+
+    function onResize() {
+      const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || 320;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(onResize).observe(wrap);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const el = clock.getElapsedTime();
+      if (camAnim) {
+        const t = Math.min(1, (performance.now() - camAnim.t0) / camAnim.dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        controls.target.lerpVectors(camAnim.st, camAnim.et, e);
+        if (t >= 1) camAnim = null;
+      }
+      pulseDots.forEach(d => {
+        const id = d.userData.pulseOwner;
+        const vis = state.pulse && !state.hiddenIds.has(id) && (!state.solo || !state.selectedId || state.selectedId === id);
+        d.visible = vis;
+        if (vis) {
+          const u = (el * 0.40 + d.userData.offset) % 1.0;
+          d.userData.curve.getPointAt(u, d.position);
+        }
+      });
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    applySearch();
+    if (INITIAL_PRESET && FOCUS_PRESETS[INITIAL_PRESET]) applyPreset(INITIAL_PRESET);
+    else { syncChips(); refreshVisuals(); }
+    animate();
+  })();
+  </script>
+
+  <script>
+  (function initUnifiedThemeBridge() {
+    const THEME_KEY = 'atlas_theme_v1';
+    let curTheme = 'dark';
+    function applyTheme(theme, notify) {
+      curTheme = (theme === 'light') ? 'light' : 'dark';
+      document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+      if (typeof window.__atlasSetBg === 'function') window.__atlasSetBg(curTheme === 'light');
+      const btn = document.getElementById('btn-theme-inline');
+      if (btn) btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+      if (notify) {
+        try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+    window.addEventListener('message', e => { if (e.data && e.data.type === 'ATLAS_SET_THEME') applyTheme(e.data.theme, false); });
+    const btn = document.getElementById('btn-theme-inline');
+    if (btn) btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+    try { applyTheme(localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark', false); } catch (e) { applyTheme('dark', false); }
+  })();
+  </script>
+  <script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Midterm 2｜Abdominal Wall, Inguinal Canal & Hernia", "title": "📝 腹股溝管、海氏三角與直／斜疝氣｜二中期考高頻考點（中英全名＋口訣）", "body": "\n              <div class=\"atlas-exam-grid\">\n                <div class=\"atlas-exam-sec\">\n                  <h4>🎯 高頻考點 (High-Yield Points)</h4>\n                  <ul>\n                    <li><strong>腹股溝管四壁 (Walls of Inguinal Canal)</strong>：<strong>Roof (上壁)</strong>＝Internal Oblique &amp; Transversus Abdominis 弓狀纖維；<strong>Anterior (前壁)</strong>＝External Oblique Aponeurosis (外側＋Internal Oblique)；<strong>Floor (下壁)</strong>＝Inguinal Ligament &amp; Lacunar Ligament；<strong>Posterior (後壁)</strong>＝Transversalis Fascia (內側＋Conjoint Tendon 聯合腱)。</li>\n                    <li><strong>直疝 vs. 斜疝黃金分界</strong>：<strong>Inferior Epigastric Vessels (腹壁下動靜脈)</strong>！<strong>Indirect Inguinal Hernia (斜疝)</strong> 在其<strong>外側</strong>經 Deep Inguinal Ring 進入並常掉入陰囊；<strong>Direct Inguinal Hernia (直疝)</strong> 在其<strong>內側</strong>從 <strong>Hesselbach's Triangle (海氏三角)</strong> 直接頂破後壁。</li>\n                    <li><strong>Arcuate Line (弓狀線)</strong>：位於臍與恥骨聯合間上 1/3 處；<strong>弓狀線以下</strong>三層腹肌腱膜全部走 Rectus Abdominis 前方，後方只剩 <strong>Transversalis Fascia (腹橫筋膜)</strong> 與腹膜！</li>\n                    <li><strong>精索三層筋膜與提睪反射</strong>：External Spermatic Fascia ← External Oblique；Cremasteric Muscle &amp; Fascia ← Internal Oblique；Internal Spermatic Fascia ← Transversalis Fascia。<strong>Cremasteric Reflex (提睪反射)</strong>＝Ilioinguinal (感) ＋ Genital Branch of Genitofemoral Nerve (動)。</li>\n                  </ul>\n                </div>\n                <div class=\"atlas-exam-sec trap\">\n                  <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n                  <ul>\n                    <li><strong>Transversus Abdominis (腹橫肌) 不形成精索筋膜</strong>：最內層筋膜來自 <strong>Transversalis Fascia (腹橫筋膜)</strong>，不是腹橫肌本身！</li>\n                    <li><strong>Ilioinguinal Nerve (髂腹股溝神經) 不穿過 Deep Ring</strong>：它從腹內斜肌中途鑽進腹股溝管，只穿過 <strong>Superficial Inguinal Ring</strong>。</li>\n                    <li><strong>前外側腹壁屈軀幹陷阱 (M111A-17)</strong>：<strong>Transversus Abdominis (腹橫肌)</strong> 纖維水平走，只壓縮腹腔，<strong>不負責 Trunk Flexion (軀幹屈曲)</strong>！</li>\n                  </ul>\n                </div>\n              </div>\n              <div class=\"atlas-exam-mnemonic\">\n                <h4>💡 記憶口訣 (Mnemonics)</h4>\n                <ul>\n                  <li><strong>腹股溝管四壁「M-A-L-T (2M-2A-2L-2T)」</strong>（順時針：上→前→下→後）：<strong>M</strong>uscles (Roof: IO+TA) → <strong>A</strong>poneuroses (Ant: EO+IO) → <strong>L</strong>igaments (Floor: Inguinal+Lacunar) → <strong>T</strong>ransversalis fascia &amp; Conjoint <strong>T</strong>endon (Post)。</li>\n                  <li><strong>斜疝 vs. 直疝「MD-LI」</strong>：<strong>M</strong>edial = <strong>D</strong>irect (Hesselbach's triangle)；<strong>L</strong>ateral = <strong>I</strong>ndirect (Deep ring → Scrotum)！</li>\n                </ul>\n              </div>\n            "};
+
+  function jumpToExamCard(details) {
+    if (!details) return;
+    details.open = true;
+    const scroller = details.closest('main.deck, main.controls-wrapper, #control-panel, #panel-scroll, #bottom-panel, #bottom-scroll, #control-section, #panel-wrap, #mainScroll');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+      const cardRect = details.getBoundingClientRect();
+      const scrRect = scroller.getBoundingClientRect();
+      const targetTop = scroller.scrollTop + (cardRect.top - scrRect.top) - 10;
+      scroller.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    } else {
+      details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    details.classList.add('pulse-hl');
+    setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+  }
+
+  function makeJumpBtn(details, extraRole) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-exam-jump-btn';
+    btn.dataset.examJumpRole = extraRole;
+    btn.textContent = '📝 考點＆挖空自測';
+    btn.title = '快速跳轉本頁歷屆考古題重點提示（支援遮字挖空主動回想）';
+    btn.addEventListener('click', () => jumpToExamCard(details));
+    return btn;
+  }
+
+  function ensureJumpButtons(details) {
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+    if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
+      searchBar.appendChild(makeJumpBtn(details, 'search'));
+    } else if (!searchBar) {
+      const chipSearch = document.getElementById('chip-search-input');
+      if (chipSearch && chipSearch.parentNode && !chipSearch.parentNode.querySelector('.atlas-exam-jump-btn')) {
+        chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
+      }
+    }
+    const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
+    const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
+    if (!hasSearchBtn || isNeck3D) {
+      const hdr = document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+      if (hdr && !hdr.querySelector('.atlas-exam-jump-btn')) {
+        hdr.appendChild(makeJumpBtn(details, 'header'));
+      }
+    }
+  }
+
+  function initClozeMode(details) {
+    const body = details.querySelector('.atlas-exam-body');
+    if (!body || body.querySelector('.atlas-cloze-bar')) return;
+
+    const strongs = Array.from(body.querySelectorAll('.atlas-exam-sec li strong, .atlas-exam-mnemonic li strong, .atlas-exam-tbl td strong'));
+    strongs.forEach(st => {
+      st.classList.add('cloze-item');
+      st.title = '遮字模式下點擊可揭曉／重遮';
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'atlas-cloze-bar';
+    bar.innerHTML = `
+      <button type="button" class="atlas-cloze-btn" data-clz="toggle">🫣 遮字挖空自測 (Cloze): OFF</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="reveal" style="display:none;">👁 全部揭曉</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="hide" style="display:none;">🔄 全部重遮</button>
+      <span class="atlas-cloze-tip" data-clz="tip">開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！</span>
+      <span class="atlas-cloze-stat" data-clz="stat" style="display:none;"></span>
+    `;
+    body.insertBefore(bar, body.firstChild);
+
+    const toggleBtn = bar.querySelector('[data-clz="toggle"]');
+    const revBtn = bar.querySelector('[data-clz="reveal"]');
+    const hidBtn = bar.querySelector('[data-clz="hide"]');
+    const tipEl = bar.querySelector('[data-clz="tip"]');
+    const statEl = bar.querySelector('[data-clz="stat"]');
+    let isCloze = false;
+
+    function updateStat() {
+      const rev = strongs.filter(s => s.classList.contains('revealed')).length;
+      statEl.textContent = `已揭曉 ${rev} / ${strongs.length}`;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      isCloze = !isCloze;
+      details.classList.toggle('cloze-on', isCloze);
+      toggleBtn.classList.toggle('active', isCloze);
+      toggleBtn.textContent = isCloze ? '🫣 遮字挖空自測 (Cloze): ON' : '🫣 遮字挖空自測 (Cloze): OFF';
+      revBtn.style.display = isCloze ? '' : 'none';
+      hidBtn.style.display = isCloze ? '' : 'none';
+      statEl.style.display = isCloze ? '' : 'none';
+      tipEl.textContent = isCloze ? '點擊任意灰塊揭曉答案（再點一次可重新遮住）' : '開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！';
+      if (isCloze) {
+        strongs.forEach(s => s.classList.remove('revealed'));
+        updateStat();
+      }
+    });
+
+    revBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.add('revealed'));
+      updateStat();
+    });
+
+    hidBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.remove('revealed'));
+      updateStat();
+    });
+
+    body.addEventListener('click', e => {
+      if (!isCloze) return;
+      const item = e.target.closest('strong.cloze-item');
+      if (!item) return;
+      item.classList.toggle('revealed');
+      updateStat();
+    });
+  }
+
+  function buildAndMount() {
+    let details = document.getElementById('atlas-exam-hints');
+    if (!details) {
+      const candidates = [
+        '#panel-scroll > .max-w-7xl',
+        '#panel-scroll > .panel-inner',
+        '#panel-scroll',
+        '#control-panel > .panel-inner',
+        '#control-panel > .panel-container',
+        '#control-panel',
+        '#bottom-panel > .max-w-7xl',
+        '#bottom-panel',
+        '#bottom-scroll > .max-w-7xl',
+        '#bottom-scroll',
+        '#control-section > .max-w-7xl',
+        '#control-section',
+        '#panel-wrap > .panel-inner',
+        '#panel-wrap',
+        'main.controls-wrapper',
+        'main.deck',
+        '#mainScroll > .container',
+        '#mainScroll',
+        'main.main-wrap',
+        'main.container',
+        'main'
+      ];
+      let target = null;
+      for (const sel of candidates) {
+        const el = document.querySelector(sel);
+        if (el) { target = el; break; }
+      }
+      if (!target) target = document.body;
+
+      details = document.createElement('details');
+      details.id = 'atlas-exam-hints';
+      details.className = 'atlas-exam-card';
+      details.open = true;
+      details.innerHTML = `
+        <summary>
+          <span class="atlas-exam-sum-left">
+            <span>${EXAM_CFG.title}</span>
+            <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+          </span>
+          <span class="atlas-exam-chev"></span>
+        </summary>
+        <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+      `;
+      target.appendChild(details);
+    }
+
+    initClozeMode(details);
+    ensureJumpButtons(details);
+
+    if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
+      window.__atlasExamObserver = new MutationObserver(() => {
+        const d = document.getElementById('atlas-exam-hints');
+        if (d) ensureJumpButtons(d);
+      });
+      window.__atlasExamObserver.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => {
+        if (window.__atlasExamObserver) {
+          window.__atlasExamObserver.disconnect();
+          window.__atlasExamObserver = null;
+        }
+      }, 8000);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 250));
+})();
+</script>
+</body>
+</html>

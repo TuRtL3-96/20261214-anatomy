@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02_heart_pericardial_sinuses_coronary_3d — Pericardial Sinuses & Coronary Circulation 3D</title>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #080d16;
+      --bg-card: #0e1626;
+      --bg-chip: #121d30;
+      --border: #1e2d45;
+      --border-strong: #334a6e;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --violet: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
+      background: var(--bg-canvas); color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    }
+    #viewport-wrap {
+      flex: 0 0 52dvh; height: 52dvh; min-height: 220px; width: 100%;
+      position: relative; background: var(--bg-canvas); border-bottom: 1px solid var(--border);
+    }
+    #canvas-container { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #canvas-container:active { cursor: grabbing; }
+    #panel-scroll {
+      flex: 1 1 48dvh; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      background: var(--bg-panel); padding: 14px 16px 28px; -webkit-overflow-scrolling: touch;
+    }
+    .panel-inner { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .header-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 15px;
+    }
+    .header-bar h1 { font-size: 1.05rem; font-weight: 800; color: #fff; }
+    .header-bar .sub { font-size: 0.78rem; color: var(--text-sub); margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .control-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .row-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .row-label { font-size: 11px; font-weight: 800; color: var(--cyan); min-width: 92px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .pill-btn {
+      appearance: none; background: var(--bg-chip); border: 1px solid var(--border-strong);
+      color: #e2e8f0; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .pill-btn:hover { border-color: var(--cyan); color: #fff; }
+    .pill-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #fff; }
+    .pill-btn.active-amber { background: rgba(245, 158, 11, 0.22); border-color: var(--amber); color: #fef3c7; }
+    .pill-btn.active-emerald { background: rgba(16, 185, 129, 0.22); border-color: var(--emerald); color: #d1fae5; }
+    .pill-btn.active-rose { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #ffe4e6; }
+    .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488); border: 1px solid rgba(56, 189, 248, 0.6);
+      color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .detail-card {
+      background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 13px 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;
+    }
+    .detail-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+    .detail-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
+    .detail-zh { font-size: 0.82rem; color: var(--cyan); font-weight: 600; }
+    .detail-box { background: rgba(8, 13, 22, 0.72); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; line-height: 1.55; color: #cbd5e1; }
+    .detail-box strong { display: block; font-size: 11px; color: var(--amber); margin-bottom: 3px; }
+    .atlas-usearch-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 8px 10px; background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px; min-width: 150px; background: #050810; border: 1px solid var(--border-strong);
+      color: #f1f5f9; border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: var(--cyan); }
+    .atlas-usearch-cnt { font-size: 11px; color: var(--text-sub); font-weight: 700; padding: 0 4px; }
+    .atlas-usearch-btn {
+      appearance: none; background: #162238; border: 1px solid #334155; color: #e2e8f0;
+      border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .atlas-usearch-btn:hover { border-color: var(--cyan); color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #a7f3d0; }
+    .groups-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .group-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; }
+    .group-title { font-size: 12px; font-weight: 800; color: #e2e8f0; margin-bottom: 8px; }
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 7px; }
+    .struct-chip {
+      display: flex; align-items: stretch; background: var(--bg-chip); border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden; transition: all 0.14s ease;
+    }
+    .struct-chip.selected { border-color: var(--cyan); background: rgba(56, 189, 248, 0.16); }
+    .struct-chip.is-hidden { opacity: 0.45; }
+    .struct-chip.filtered-out { display: none !important; }
+    .chip-main {
+      flex: 1; display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px;
+      background: transparent; border: none; color: inherit; text-align: left; cursor: pointer;
+    }
+    .chip-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+    .chip-en { font-size: 11.5px; font-weight: 700; color: #f8fafc; line-height: 1.25; }
+    .chip-zh { font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
+    .chip-eye {
+      width: 32px; background: rgba(15, 23, 42, 0.55); border: none; border-left: 1px solid var(--border);
+      color: #cbd5e1; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center;
+    }
+    .chip-eye:hover { background: rgba(56, 189, 248, 0.2); color: #fff; }
+    .chip-eye.off { color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+    /* LIGHT MODE */
+    html.atlas-light, html.atlas-light body { background: #f1f5f9 !important; color: #0f172a !important; }
+    html.atlas-light #viewport-wrap { background: #e6ecf2 !important; border-bottom-color: #cbd5e1 !important; }
+    html.atlas-light #panel-scroll { background: #f1f5f9 !important; }
+    html.atlas-light .header-bar, html.atlas-light .control-card, html.atlas-light .detail-card, html.atlas-light .group-card, html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    html.atlas-light .header-bar h1, html.atlas-light .detail-title, html.atlas-light .group-title, html.atlas-light .chip-en { color: #0f172a !important; }
+    html.atlas-light .detail-box { background: #f8fafc !important; border-color: #cbd5e1 !important; color: #1e293b !important; }
+    html.atlas-light .detail-box strong { color: #b45309 !important; }
+    html.atlas-light .pill-btn, html.atlas-light .struct-chip, html.atlas-light .atlas-usearch-btn, html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    html.atlas-light .pill-btn.active, html.atlas-light .struct-chip.selected { background: #e0f2fe !important; border-color: #0284c7 !important; color: #0369a1 !important; }
+    html.atlas-light .chip-eye { background: #f1f5f9 !important; border-left-color: #cbd5e1 !important; color: #334155 !important; }
+    html.atlas-light .chip-eye.off { background: #fee2e2 !important; color: #b91c1c !important; }
+  </style>
+  <style id="atlas-exam-hints-css">
+  main.deck > *,
+  main.controls-wrapper > *,
+  #control-panel > * {
+    flex-shrink: 0 !important;
+  }
+  .atlas-exam-card {
+    display: block !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px 0 24px 0 !important;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: visible !important;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card[open] > summary {
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  /* V7 Cloze Active Recall Toolbar */
+  .atlas-cloze-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .atlas-cloze-btn {
+    appearance: none;
+    background: #132038;
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .atlas-cloze-btn:hover { background: rgba(56, 189, 248, 0.26); color: #fff; }
+  .atlas-cloze-btn.active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .atlas-cloze-subbtn {
+    appearance: none;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .atlas-cloze-subbtn:hover { border-color: #38bdf8; color: #fff; }
+  .atlas-cloze-stat {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7dd3fc;
+    margin-left: auto;
+  }
+  .atlas-cloze-tip {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  /* Masked Cloze Pill */
+  .atlas-exam-card.cloze-on strong.cloze-item {
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 0 5px;
+    margin: 0 1px;
+    background: #1e293b;
+    color: transparent !important;
+    border: 1px dashed #38bdf8;
+    user-select: none;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item:hover {
+    background: #273752;
+    border-color: #7dd3fc;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(16, 185, 129, 0.75);
+    color: #a7f3d0 !important;
+    user-select: text;
+  }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-cloze-bar {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+  }
+  html.atlas-light .atlas-cloze-btn {
+    background: #ffffff !important;
+    border-color: #0284c7 !important;
+    color: #0369a1 !important;
+  }
+  html.atlas-light .atlas-cloze-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+  }
+  html.atlas-light .atlas-cloze-subbtn {
+    background: #ffffff !important;
+    border-color: #94a3b8 !important;
+    color: #1e293b !important;
+  }
+  html.atlas-light .atlas-cloze-stat { color: #0369a1 !important; }
+  html.atlas-light .atlas-cloze-tip { color: #475569 !important; }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item {
+    background: #cbd5e1 !important;
+    border-color: #0284c7 !important;
+    color: transparent !important;
+  }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: #d1fae5 !important;
+    border-color: #059669 !important;
+    color: #065f46 !important;
+  }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+</style>
+</head>
+<body>
+  <div id="viewport-wrap"><div id="canvas-container" aria-label="02 · Heart, Transverse/Oblique Pericardial Sinuses & Coronary Flow 3D"></div></div>
+  <div id="panel-scroll">
+    <div class="panel-inner">
+      <div class="header-bar">
+        <div>
+          <h1>02 · Heart, Transverse/Oblique Pericardial Sinuses & Coronary Flow 3D</h1>
+          <div class="sub">心包膜兩大竇 (橫心包竇夾動靜脈／斜心包竇在左心房後)、冠狀動靜脈動態血流 (LAD / LCx / RCA / PDA / Coronary Sinus) 與心表四聽診瓣膜</div>
+        </div>
+        <div class="header-actions">
+          <button class="pill-btn" id="btn-theme-inline" type="button">🌙 黑底 (切白底)</button>
+          <button class="btn-download" id="btn-download-html" type="button">⬇ 下載 02_heart_pericardial_sinuses_coronary_3d.html</button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="row-group">
+          <span class="row-label">Camera 視角</span>
+          <button class="pill-btn active" data-cam="ant" type="button">心臟前面觀 (Sternocostal / LAD & RCA)</button>
+          <button class="pill-btn" data-cam="post_inf" type="button">🎯 背面看斜心包竇＋冠狀竇＋PDA</button>
+          <button class="pill-btn" data-cam="transverse" type="button">☝️ 上方俯視橫心包竇夾縫 (Transverse Sinus)</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Focus 聚焦</span>
+          <button class="pill-btn active" data-preset="all" type="button">All 全部顯示</button>
+          <button class="pill-btn" data-preset="sinuses" type="button">☝️ 僅看橫心包竇 vs. 斜心包竇（動脈前／靜脈後）</button>
+          <button class="pill-btn" data-preset="coronary" type="button">🩸 僅看冠狀動靜脈動態血流 (LAD/LCx/RCA/CS)</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Display 顯示</span>
+          <button class="pill-btn" id="btn-solo" type="button">🎯 Solo 獨顯: OFF</button>
+          <button class="pill-btn active-emerald" id="btn-shell-trans" type="button">🔍 透視外殼／筋膜: ON</button>
+          <button class="pill-btn active-emerald" id="btn-pulse" type="button">⚡ 動態脈衝: ON</button>
+          <button class="pill-btn" id="btn-axes" type="button">Axes 軸向: OFF</button>
+          <button class="pill-btn" id="btn-grid" type="button">Grid 網格: OFF</button>
+        </div>
+      </div>
+
+      <div class="detail-card" id="detail-card">
+        <div class="detail-head">
+          <span class="detail-title" id="det-en">Pericardial Sinuses & Coronary Circulation (橫／斜心包竇與冠狀動靜脈動態血流)</span>
+          <span class="detail-zh" id="det-zh">觀察外科手指如何穿過「橫心包竇 (前：主動脈＋肺動脈幹；後：SVC＋肺靜脈)」阻斷動脈，以及冠狀動脈 LAD / LCx / RCA 動態血流！</span>
+        </div>
+        <div class="detail-box"><strong>Pericardial / Vessel Course 路徑與解剖位置</strong><span id="det-b1">Transverse Pericardial Sinus (橫心包竇)：位於動脈流出道（Aorta + Pulmonary Trunk）與靜脈流入道（SVC + Pulmonary Veins）之間——心臟手術鉗夾大動脈關鍵！</span></div>
+        <div class="detail-box"><strong>Territory & Clinical 供應區與心肌梗塞考點</strong><span id="det-b2">Oblique Pericardial Sinus (斜心包竇)：位於 Left Atrium (左心房) 後方、4 條肺靜脈與 IVC 圍成的盲袋 (Cul-de-sac)！</span></div>
+        <div class="detail-box"><strong>High-Yield Exam Pearl 歷屆考點</strong><span id="det-b3">冠狀動脈優勢型 (Dominance) 取決於誰發出 Posterior Interventricular Artery (PDA)——約 85% 為 Right Coronary Artery (右優勢型)！</span></div>
+      </div>
+
+      <div class="atlas-usearch-bar" id="search-bar">
+        <input type="text" class="atlas-usearch-input" id="search-input" placeholder="🔍 搜尋本頁中英文結構、邊界、神經血管（空白可多條件）..." />
+        <span class="atlas-usearch-cnt" id="search-cnt"></span>
+        <button type="button" class="atlas-usearch-btn" data-act="only">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+        <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+      </div>
+
+      <div class="groups-wrap" id="groups-wrap"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const GROUPS = [{"id": "peri", "title": "1. Pericardium, Great Vessels & Transverse vs. Oblique Pericardial Sinuses"}, {"id": "coro", "title": "2. Coronary Arteries (LCA / LAD / LCx / RCA / PDA) & Coronary Sinus"}];
+    const ITEMS = [{"id": "pericardium_sac", "group": "peri", "color": "#94a3b8", "en": "Fibrous & Serous Pericardium (Parietal + Visceral/Epicardium)", "zh": "纖維心包膜與漿膜心包膜（壁層／臟層夾心包腔）", "b1": "Fibrous Pericardium fuses inferiorly with Central Tendon of Diaphragm & anteriorly via Sternopericardial Ligaments; innervated by Phrenic Nerve!", "b2": "Pericardial Cavity lies between Parietal & Visceral (Epicardium) layers of Serous Pericardium (fluid accumulation → Cardiac Tamponade!).", "b3": "Thorax 2026 講義重點：Epicardium ＝ Visceral Layer of Serous Pericardium！"}, {"id": "heart_chambers", "group": "peri", "color": "#be4b5a", "en": "4 Heart Chambers (Anterior = RV; Base/Posterior = LA!)", "zh": "心臟四腔室（前面主體＝右心室；心底正後方＝左心房！）", "b1": "Anterior (Sternocostal) surface = Right Ventricle; Right border = Right Atrium; Left border & Apex (Left 5th ICS MCL) = Left Ventricle; Base (Posterior, abuts Esophagus!) = Left Atrium!", "b2": "Left Atrial enlargement (mitral stenosis) compresses Esophagus posteriorly → Dysphagia!", "b3": "高頻考點：構成心底 (Base of Heart) 最靠近食道的是「Left Atrium (左心房)」！"}, {"id": "great_outflow", "group": "peri", "color": "#ef4444", "en": "Arterial Outflow: Ascending Aorta & Pulmonary Trunk (ANTERIOR to Transverse Sinus)", "zh": "動脈流出道：升主動脈與肺動脈幹（橫心包竇「前方」！）", "b1": "Enclosed together in a single serous pericardial sleeve anteriorly.", "b2": "Coronary arteries arise from Left & Right Aortic Sinuses just above Aortic Valve cusps!", "b3": "記：動脈 (Aorta + Pulmonary Trunk) 都在橫心包竇前面！"}, {"id": "great_inflow", "group": "peri", "color": "#3b82f6", "en": "Venous Inflow: SVC, IVC & 4 Pulmonary Veins (POSTERIOR to Transverse Sinus)", "zh": "靜脈流入道：上下腔靜脈與四條肺靜脈（橫心包竇「後方」！）", "b1": "SVC enters RA superiorly; IVC enters RA inferiorly; 4 Pulmonary Veins enter LA posteriorly.", "b2": "Serous pericardium reflects around these 6 veins forming an inverted J-shape enclosing Oblique Sinus!", "b3": "口訣：手指從橫心包竇穿過，前面捏住兩大動脈、後面擋住上腔靜脈與肺靜脈！"}, {"id": "transverse_sinus", "group": "peri", "color": "#38bdf8", "en": "Transverse Pericardial Sinus (Separates Arteries Anteriorly from Veins Posteriorly!)", "zh": "橫心包竇（青色貫穿通道：心臟手術鉗夾阻斷主動脈＆肺動脈幹！）", "b1": "Passage posterior to Ascending Aorta & Pulmonary Trunk, anterior to SVC & Superior Pulmonary Veins.", "b2": "Surgeons pass a finger/clamp through Transverse Sinus to cross-clamp arterial outflow during bypass surgery!", "b3": "必考手術定位：穿過 Transverse Pericardial Sinus 可同時阻斷 Aorta 與 Pulmonary Trunk！"}, {"id": "oblique_sinus", "group": "peri", "color": "#a855f7", "en": "Oblique Pericardial Sinus (Blind Cul-de-sac Behind Left Atrium!)", "zh": "斜心包竇（紫色盲袋：位在左心房正後方、四肺靜脈與 IVC 之間）", "b1": "Blind-ending cul-de-sac posterior to Left Atrium, bounded by Pulmonary Veins & IVC; fingers CANNOT pass through superiorly!", "b2": "Separates posterior wall of Left Atrium from Esophagus & Descending Aorta.", "b3": "必考對比：橫心包竇「兩端相通」；斜心包竇是左心房後方的「盲袋 (Blind Pouch)」！"}, {"id": "lca_lad_lcx", "group": "coro", "color": "#f97316", "en": "Left Coronary Artery → LAD (Ant. IV) & Circumflex (LCx)", "zh": "左冠狀動脈 → 前降支 (LAD 寡婦製造者) ＆ 左迴旋支 (LCx)", "b1": "LAD (Anterior Interventricular Artery) descends anterior groove with Great Cardiac Vein → anterior 2/3 of IV septum, LV & RV anterior walls, Apex.", "b2": "LCx wraps left AV groove to lateral/posterior LV (gives Left Marginal a.).", "b3": "最常發生心肌梗塞阻塞的血管＝LAD (Left Anterior Descending Artery)！"}, {"id": "rca_pda", "group": "coro", "color": "#dc2626", "en": "Right Coronary Artery → SA/AV Nodal, Right Marginal & PDA (85%!)", "zh": "右冠狀動脈 → 竇房結／房室結支・右緣支・後室間動脈 (PDA, 85% 右優勢)", "b1": "Runs in Right Coronary Sulcus; supplies SA Node (~60%), AV Node (~80%), Right Ventricle, posterior 1/3 IV septum & inferior wall via PDA (Posterior Interventricular Artery).", "b2": "RCA occlusion → Inferior MI + Bradycardia / AV Block!", "b3": "AV Node 幾乎都靠 PDA (80% RCA) 供血，下壁心梗最易併發房室傳導阻滯！"}, {"id": "coronary_sinus", "group": "coro", "color": "#60a5fa", "en": "Coronary Sinus (Posterior AV Groove → Right Atrium!) & Cardiac Veins", "zh": "冠狀竇（後房室溝→開入右心房！收大／中／小心靜脈）", "b1": "Main venous collector in posterior coronary sulcus opening into Right Atrium (between IVC & Tricuspid valve).", "b2": "Tributaries: Great Cardiac Vein (with LAD), Middle Cardiac Vein (with PDA), Small Cardiac Vein (with Right Marginal a.). (⚠️ Anterior Cardiac Veins drain DIRECTLY into RA!)", "b3": "高頻陷阱：Anterior Cardiac Veins (心前靜脈) 直接注入右心房，不經冠狀竇！"}];
+    const CAM_PRESETS = {"ant": {"pos": [0.5, 1.2, 11.8], "target": [0.0, 0.0, 0.0]}, "post_inf": {"pos": [-0.5, 0.5, -11.5], "target": [0.0, 0.0, 0.0]}, "transverse": {"pos": [4.2, 7.8, 5.2], "target": [0.0, 1.8, 0.0]}};
+    const FOCUS_PRESETS = {"all": {"ids": ["pericardium_sac", "heart_chambers", "great_outflow", "great_inflow", "transverse_sinus", "oblique_sinus", "lca_lad_lcx", "rca_pda", "coronary_sinus"], "cam": null}, "sinuses": {"ids": ["pericardium_sac", "great_outflow", "great_inflow", "transverse_sinus", "oblique_sinus"], "cam": "transverse"}, "coronary": {"ids": ["heart_chambers", "great_outflow", "lca_lad_lcx", "rca_pda", "coronary_sinus"], "cam": "ant"}};
+    const SHELL_IDS = new Set(["pericardium_sac", "heart_chambers"]);
+    const INITIAL_PRESET = "all";
+    const ITEM_MAP = {}; ITEMS.forEach(it => { ITEM_MAP[it.id] = it; });
+
+    const wrap = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070b);
+    window.__atlasSetBg = isLight => { scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x05070b); };
+
+    const initCam = CAM_PRESETS[Object.keys(CAM_PRESETS)[0]];
+    const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 160);
+    camera.position.set(...initCam.pos);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.target.set(...initCam.target);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dl1 = new THREE.DirectionalLight(0xffffff, 0.85); dl1.position.set(10, 14, 12); scene.add(dl1);
+    const dl2 = new THREE.DirectionalLight(0x93c5fd, 0.48); dl2.position.set(-10, -8, -10); scene.add(dl2);
+
+    const axesHelper = new THREE.AxesHelper(6); axesHelper.visible = false; scene.add(axesHelper);
+    const gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b); gridHelper.position.y = -4.2; gridHelper.visible = false; scene.add(gridHelper);
+
+    const registry = {}; ITEMS.forEach(it => { registry[it.id] = []; });
+    const clickables = [];
+    const pulseDots = [];
+
+    function reg(id, mesh) {
+      mesh.userData.itemId = id;
+      mesh.userData.baseOpacity = mesh.material.opacity !== undefined ? mesh.material.opacity : 1.0;
+      mesh.userData.baseEmissive = mesh.material.emissiveIntensity !== undefined ? mesh.material.emissiveIntensity : 0.22;
+      registry[id].push(mesh);
+      clickables.push(mesh);
+      scene.add(mesh);
+      return mesh;
+    }
+
+    function addTube(id, rawPts, r, hex, withPulse, op) {
+      const pts = rawPts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.26, roughness: 0.36, transparent: true, opacity: op || 0.96 });
+      const m = reg(id, new THREE.Mesh(new THREE.TubeGeometry(curve, 28, r, 12, false), mat));
+      if (withPulse) {
+        for (let k = 0; k < 2; k++) {
+          const dm = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.08, r * 1.55), 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          dm.userData.pulseOwner = id; dm.userData.curve = curve; dm.userData.offset = k * 0.5;
+          scene.add(dm); pulseDots.push(dm);
+        }
+      }
+      return m;
+    }
+
+    function addBox(id, pos, sz, rot, hex, op) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.14, roughness: 0.58, transparent: true, opacity: op || 0.42, side: THREE.DoubleSide, depthWrite: (op || 0.42) > 0.78 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sz[0], sz[1], sz[2]), mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg(id, m);
+    }
+
+    function addEllipsoid(id, pos, sc, rot, hex, op) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.18, roughness: 0.45, transparent: true, opacity: op || 0.85, depthWrite: (op || 0.85) > 0.78 });
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      m.scale.set(sc[0], sc[1], sc[2]);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg(id, m);
+    }
+
+    function addCyl(id, pos, rt, rb, h, rot, hex, op, openEnded) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.16, roughness: 0.52, transparent: true, opacity: op || 0.75, side: THREE.DoubleSide, depthWrite: (op || 0.75) > 0.78 });
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 24, 1, !!openEnded), mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg(id, m);
+    }
+
+    function addRing(id, pos, R, r, rot, hex, op) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.48, roughness: 0.3, transparent: true, opacity: op || 0.94 });
+      const m = new THREE.Mesh(new THREE.TorusGeometry(R, r, 12, 32), mat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg(id, m);
+    }
+
+    // === MODULE-SPECIFIC 3D ANATOMICAL GEOMETRY ===
+    
+          // Right side = -X (RA/SVC/RCA), Left side = +X (LV/Apex/LAD/LCx), +Z = Anterior, -Z = Posterior (LA/Oblique Sinus/Coronary Sinus)
+          // Translucent Pericardial Sac
+          addEllipsoid('pericardium_sac', [0.25, -0.35, 0.0], [3.55, 3.65, 3.15], null, 0x94a3b8, 0.16);
+          // 4 Heart Chambers stylized realistically
+          addEllipsoid('heart_chambers', [-1.25, 0.35, 0.35], [1.05, 1.25, 1.05], null, 0x9f4a5a, 0.62); // RA
+          addEllipsoid('heart_chambers', [-0.25, -0.85, 0.95], [1.25, 1.55, 1.15], [0, 0, -0.35], 0xbe4b5a, 0.68); // RV (Anterior!)
+          addEllipsoid('heart_chambers', [ 1.15, -1.15, 0.25], [1.25, 1.75, 1.25], [0, 0, -0.45], 0xe11d48, 0.72); // LV + Apex!
+          addEllipsoid('heart_chambers', [ 0.45, 0.65, -0.95], [1.25, 1.05, 0.95], null, 0xf43f5e, 0.65); // LA (Base/Posterior!)
+
+          // Arterial Outflow (ANTERIOR): Ascending Aorta + Pulmonary Trunk
+          addTube('great_outflow', [[0.15, 0.35, 0.35], [-0.15, 2.35, 0.55], [0.65, 3.55, -0.15]], 0.48, 0xef4444, true, 0.90);
+          addTube('great_outflow', [[-0.25, 0.15, 1.05], [0.45, 1.85, 0.95], [1.65, 2.15, 0.35]], 0.44, 0x818cf8, true, 0.88);
+          addTube('great_outflow', [[0.45, 1.85, 0.95], [-1.55, 1.95, 0.15]], 0.32, 0x818cf8, false, 0.86);
+
+          // Venous Inflow (POSTERIOR): SVC, IVC & 4 Pulmonary Veins
+          addTube('great_inflow', [[-1.55, 3.65, -0.15], [-1.45, 1.15, 0.15]], 0.38, 0x3b82f6, true, 0.86); // SVC
+          addTube('great_inflow', [[-1.45, -3.25, -0.55], [-1.35, -0.85, -0.15]], 0.42, 0x2563eb, true, 0.86); // IVC
+          [[-1, 1.05], [-1, 0.35], [1, 1.05], [1, 0.35]].forEach(([s, y]) => {
+            addTube('great_inflow', [[s*2.35, y, -1.15], [0.45 + s*0.65, y, -1.05]], 0.18, 0xfb7185, false, 0.88);
+          });
+
+          // Transverse Pericardial Sinus (Glowing Cyan Tunnel passing BETWEEN Outflow Anteriorly & Inflow Posteriorly!)
+          addTube('transverse_sinus', [[-2.75, 1.45, -0.05], [0.0, 1.55, 0.02], [2.45, 1.45, 0.12]], 0.24, 0x38bdf8, true, 0.96);
+          addRing('transverse_sinus', [-1.85, 1.48, -0.02], 0.45, 0.06, [0, Math.PI/2, 0], 0x22d3ee, 0.95);
+          addRing('transverse_sinus', [ 1.85, 1.48,  0.08], 0.45, 0.06, [0, Math.PI/2, 0], 0x22d3ee, 0.95);
+
+          // Oblique Pericardial Sinus (Glowing Purple Cul-de-sac BEHIND Left Atrium!)
+          addEllipsoid('oblique_sinus', [0.35, 0.25, -1.85], [1.15, 1.25, 0.45], null, 0xa855f7, 0.48);
+
+          // Coronary Arteries: LCA -> LAD (anterior groove) & LCx (left groove); RCA -> Right Marginal & PDA (posterior groove)
+          addTube('lca_lad_lcx', [[0.25, 0.85, 0.55], [0.85, 0.55, 0.95], [0.65, -0.75, 1.75], [1.35, -2.55, 1.15]], 0.12, 0xf97316, true, 0.98); // LCA -> LAD
+          addTube('lca_lad_lcx', [[0.85, 0.55, 0.95], [2.05, 0.15, 0.35], [1.85, -0.45, -0.95]], 0.11, 0xfb923c, true, 0.96); // LCx
+          addTube('rca_pda', [[-0.25, 0.75, 0.65], [-1.45, 0.15, 1.15], [-1.75, -0.95, 0.45], [-0.55, -1.15, -1.25], [0.65, -2.45, -0.65]], 0.12, 0xdc2626, true, 0.98); // RCA -> PDA!
+          addTube('rca_pda', [[-1.55, -0.65, 0.95], [0.15, -1.95, 1.45]], 0.085, 0xef4444, false, 0.94); // Right Marginal
+
+          // Coronary Sinus (Posterior AV Groove -> RA!) + Great & Middle Cardiac Veins
+          addTube('coronary_sinus', [[1.55, -0.55, -1.18], [0.25, -0.75, -1.45], [-0.95, -0.45, -0.75]], 0.20, 0x60a5fa, true, 0.98);
+          addTube('coronary_sinus', [[1.25, -2.35, 1.25], [0.82, -0.65, 1.82], [1.95, 0.05, 0.45], [1.55, -0.55, -1.18]], 0.09, 0x3b82f6, true, 0.94); // Great Cardiac Vein
+          addTube('coronary_sinus', [[0.55, -2.35, -0.75], [-0.35, -0.85, -1.42]], 0.09, 0x3b82f6, true, 0.94); // Middle Cardiac Vein
+        
+
+    // === STATE & CONTROLS ===
+    const state = { selectedId: null, solo: false, shellTrans: true, pulse: true, hiddenIds: new Set() };
+    let camAnim = null;
+    function goCam(k) {
+      const p = CAM_PRESETS[k]; if (!p) return;
+      camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(...p.pos), st: controls.target.clone(), et: new THREE.Vector3(...p.target), t0: performance.now(), dur: 650 };
+      document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === k));
+    }
+
+    function applyPreset(k) {
+      const keep = FOCUS_PRESETS[k]; if (!keep) return;
+      const keepSet = new Set(keep.ids);
+      state.hiddenIds.clear();
+      ITEMS.forEach(it => { if (!keepSet.has(it.id)) state.hiddenIds.add(it.id); });
+      if (keep.cam) goCam(keep.cam);
+      document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+      refreshVisuals(); syncChips();
+    }
+
+    function selectItem(id) {
+      state.selectedId = (state.selectedId === id) ? null : id;
+      const it = state.selectedId ? ITEM_MAP[state.selectedId] : null;
+      if (it) {
+        document.getElementById('det-en').textContent = it.en;
+        document.getElementById('det-zh').textContent = it.zh;
+        document.getElementById('det-b1').textContent = it.b1;
+        document.getElementById('det-b2').textContent = it.b2;
+        document.getElementById('det-b3').textContent = it.b3;
+      }
+      refreshVisuals(); syncChips();
+    }
+
+    function refreshVisuals() {
+      ITEMS.forEach(it => {
+        const isHidden = state.hiddenIds.has(it.id);
+        const isSel = (state.selectedId === it.id);
+        const keepSolo = !state.solo || !state.selectedId || isSel || SHELL_IDS.has(it.id);
+        const show = !isHidden && keepSolo;
+        registry[it.id].forEach(m => {
+          m.visible = show;
+          if (!show) return;
+          if (SHELL_IDS.has(it.id)) {
+            m.material.opacity = isSel ? 0.85 : (state.shellTrans ? Math.min(0.28, m.userData.baseOpacity) : Math.max(0.75, m.userData.baseOpacity));
+            m.material.depthWrite = !state.shellTrans || isSel;
+            m.material.emissiveIntensity = isSel ? 0.45 : m.userData.baseEmissive;
+            return;
+          }
+          if (!state.selectedId) {
+            m.material.opacity = m.userData.baseOpacity;
+            m.material.emissiveIntensity = m.userData.baseEmissive;
+          } else if (isSel) {
+            m.material.opacity = Math.min(1.0, m.userData.baseOpacity + 0.25);
+            m.material.emissiveIntensity = 0.82;
+          } else {
+            m.material.opacity = Math.min(0.16, m.userData.baseOpacity);
+            m.material.emissiveIntensity = 0.04;
+          }
+        });
+      });
+    }
+
+    // Build Grouped Chips
+    const gWrap = document.getElementById('groups-wrap');
+    GROUPS.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'group-card';
+      card.innerHTML = `<div class="group-title">${g.title}</div><div class="chip-grid"></div>`;
+      const grid = card.querySelector('.chip-grid');
+      ITEMS.filter(it => it.group === g.id).forEach(it => {
+        const ch = document.createElement('div');
+        ch.className = 'struct-chip';
+        ch.dataset.id = it.id;
+        ch.dataset.search = (it.en + ' ' + it.zh + ' ' + it.b1 + ' ' + it.b2 + ' ' + it.b3).toLowerCase();
+        ch.innerHTML = `
+          <button type="button" class="chip-main">
+            <span class="chip-dot" style="background:${it.color};"></span>
+            <div><div class="chip-en">${it.en}</div><div class="chip-zh">${it.zh}</div></div>
+          </button>
+          <button type="button" class="chip-eye" title="顯示／隱藏">👁</button>
+        `;
+        ch.querySelector('.chip-main').addEventListener('click', () => selectItem(it.id));
+        ch.querySelector('.chip-eye').addEventListener('click', e => {
+          e.stopPropagation();
+          if (state.hiddenIds.has(it.id)) state.hiddenIds.delete(it.id);
+          else state.hiddenIds.add(it.id);
+          refreshVisuals(); syncChips();
+        });
+        grid.appendChild(ch);
+      });
+      gWrap.appendChild(card);
+    });
+
+    function syncChips() {
+      document.querySelectorAll('.struct-chip').forEach(ch => {
+        const id = ch.dataset.id, hid = state.hiddenIds.has(id);
+        ch.classList.toggle('selected', state.selectedId === id);
+        ch.classList.toggle('is-hidden', hid);
+        const eye = ch.querySelector('.chip-eye');
+        eye.classList.toggle('off', hid);
+        eye.textContent = hid ? '🙈' : '👁';
+      });
+    }
+
+    // Search & Batch
+    const sInput = document.getElementById('search-input'), sCnt = document.getElementById('search-cnt');
+    function applySearch() {
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const chips = Array.from(document.querySelectorAll('.struct-chip'));
+      let matched = 0;
+      chips.forEach(ch => {
+        const ok = !terms.length || terms.every(t => ch.dataset.search.includes(t));
+        ch.classList.toggle('filtered-out', !ok);
+        if (ok) matched++;
+      });
+      sCnt.textContent = `${matched} / ${chips.length}`;
+    }
+    sInput.addEventListener('input', applySearch);
+    document.getElementById('search-bar').addEventListener('click', e => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const act = b.dataset.act;
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (act === 'clear') { sInput.value = ''; applySearch(); return; }
+      ITEMS.forEach(it => {
+        const ch = document.querySelector(`.struct-chip[data-id="${it.id}"]`);
+        const match = !terms.length || terms.every(t => ch.dataset.search.includes(t));
+        if (act === 'only') { if (match || SHELL_IDS.has(it.id)) state.hiddenIds.delete(it.id); else state.hiddenIds.add(it.id); }
+        else if (act === 'add') { if (match) state.hiddenIds.delete(it.id); }
+        else if (act === 'hide') { if (match) state.hiddenIds.add(it.id); }
+        else if (act === 'allon') { state.hiddenIds.delete(it.id); }
+        else if (act === 'alloff') { if (!SHELL_IDS.has(it.id)) state.hiddenIds.add(it.id); }
+      });
+      refreshVisuals(); syncChips();
+    });
+
+    document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => goCam(b.dataset.cam)));
+    document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+    document.getElementById('btn-solo').addEventListener('click', function () {
+      state.solo = !state.solo; this.classList.toggle('active-rose', state.solo);
+      this.textContent = '🎯 Solo 獨顯: ' + (state.solo ? 'ON' : 'OFF'); refreshVisuals();
+    });
+    document.getElementById('btn-shell-trans').addEventListener('click', function () {
+      state.shellTrans = !state.shellTrans; this.classList.toggle('active-emerald', state.shellTrans);
+      this.textContent = '🔍 透視外殼／筋膜: ' + (state.shellTrans ? 'ON' : 'OFF'); refreshVisuals();
+    });
+    document.getElementById('btn-pulse').addEventListener('click', function () {
+      state.pulse = !state.pulse; this.classList.toggle('active-emerald', state.pulse);
+      this.textContent = '⚡ 動態脈衝: ' + (state.pulse ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-axes').addEventListener('click', function () {
+      axesHelper.visible = !axesHelper.visible; this.classList.toggle('active', axesHelper.visible);
+      this.textContent = 'Axes 軸向: ' + (axesHelper.visible ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-grid').addEventListener('click', function () {
+      gridHelper.visible = !gridHelper.visible; this.classList.toggle('active', gridHelper.visible);
+      this.textContent = 'Grid 網格: ' + (gridHelper.visible ? 'ON' : 'OFF');
+    });
+
+    // Raycast
+    const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+    wrap.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
+    wrap.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 6) return;
+      const r = wrap.getBoundingClientRect();
+      mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickables.filter(m => m.visible && !SHELL_IDS.has(m.userData.itemId)), false);
+      if (hits.length) selectItem(hits[0].object.userData.itemId);
+    });
+
+    document.getElementById('btn-download-html').addEventListener('click', () => {
+      const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+      const u = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = u; a.download = '02_heart_pericardial_sinuses_coronary_3d.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    });
+
+    function onResize() {
+      const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || 320;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(onResize).observe(wrap);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const el = clock.getElapsedTime();
+      if (camAnim) {
+        const t = Math.min(1, (performance.now() - camAnim.t0) / camAnim.dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        controls.target.lerpVectors(camAnim.st, camAnim.et, e);
+        if (t >= 1) camAnim = null;
+      }
+      pulseDots.forEach(d => {
+        const id = d.userData.pulseOwner;
+        const vis = state.pulse && !state.hiddenIds.has(id) && (!state.solo || !state.selectedId || state.selectedId === id);
+        d.visible = vis;
+        if (vis) {
+          const u = (el * 0.40 + d.userData.offset) % 1.0;
+          d.userData.curve.getPointAt(u, d.position);
+        }
+      });
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    applySearch();
+    if (INITIAL_PRESET && FOCUS_PRESETS[INITIAL_PRESET]) applyPreset(INITIAL_PRESET);
+    else { syncChips(); refreshVisuals(); }
+    animate();
+  })();
+  </script>
+
+  <script>
+  (function initUnifiedThemeBridge() {
+    const THEME_KEY = 'atlas_theme_v1';
+    let curTheme = 'dark';
+    function applyTheme(theme, notify) {
+      curTheme = (theme === 'light') ? 'light' : 'dark';
+      document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+      if (typeof window.__atlasSetBg === 'function') window.__atlasSetBg(curTheme === 'light');
+      const btn = document.getElementById('btn-theme-inline');
+      if (btn) btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+      if (notify) {
+        try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+    window.addEventListener('message', e => { if (e.data && e.data.type === 'ATLAS_SET_THEME') applyTheme(e.data.theme, false); });
+    const btn = document.getElementById('btn-theme-inline');
+    if (btn) btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+    try { applyTheme(localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark', false); } catch (e) { applyTheme('dark', false); }
+  })();
+  </script>
+  <script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Thorax｜Pericardial Sinuses & Coronary Circulation", "title": "📝 橫／斜心包竇與冠狀動靜脈血流｜高頻考點（中英全名＋口訣）", "body": "\n              <div class=\"atlas-exam-grid\">\n                <div class=\"atlas-exam-sec\">\n                  <h4>🎯 高頻考點 (High-Yield Points)</h4>\n                  <ul>\n                    <li><strong>Transverse Pericardial Sinus (橫心包竇)</strong>：位於<strong>動脈流出道（Ascending Aorta &amp; Pulmonary Trunk）後方</strong>、<strong>靜脈流入道（SVC &amp; Pulmonary Veins）前方</strong>；心臟手術可穿指鉗夾阻斷大動脈！</li>\n                    <li><strong>Oblique Pericardial Sinus (斜心包竇)</strong>：位於 <strong>Left Atrium (左心房) 正後方</strong>的盲袋 (Cul-de-sac)，隔開左心房與食道。</li>\n                    <li><strong>冠狀動脈與伴行靜脈配對</strong>：<strong>LAD (前室間支) ↔ Great Cardiac Vein</strong>；<strong>PDA (後室間支, 85% RCA) ↔ Middle Cardiac Vein</strong>；<strong>Right Marginal a. ↔ Small Cardiac Vein</strong> → 全數匯入後房室溝的 <strong>Coronary Sinus → Right Atrium</strong>。</li>\n                  </ul>\n                </div>\n                <div class=\"atlas-exam-sec trap\">\n                  <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n                  <ul>\n                    <li><strong>不匯入 Coronary Sinus 的心臟靜脈</strong>：<strong>Anterior Cardiac Veins (心前靜脈)</strong> 與 Thebesian Veins 直接注入 Right Atrium！</li>\n                    <li><strong>心底 (Base of Heart) 是哪一腔？</strong>：<strong>Left Atrium (左心房)</strong> 構成主要心底並緊貼食道；前面主體是 Right Ventricle！</li>\n                  </ul>\n                </div>\n              </div>\n              <div class=\"atlas-exam-mnemonic\">\n                <h4>💡 記憶口訣 (Mnemonics)</h4>\n                <ul>\n                  <li><strong>心臟四瓣膜聽診點「APTM (All Physicians Take Money)」</strong>：<strong>A</strong>ortic (右 2 肋間)、<strong>P</strong>ulmonary (左 2 肋間)、<strong>T</strong>ricuspid (左胸骨緣 4–5 肋間)、<strong>M</strong>itral (左 5 肋間鎖骨中線心尖)。</li>\n                  <li><strong>橫心包竇「前動 (Aorta/PT) 後靜 (SVC/PV)」；斜心包竇「左房後盲袋」</strong>。</li>\n                </ul>\n              </div>\n            "};
+
+  function jumpToExamCard(details) {
+    if (!details) return;
+    details.open = true;
+    const scroller = details.closest('main.deck, main.controls-wrapper, #control-panel, #panel-scroll, #bottom-panel, #bottom-scroll, #control-section, #panel-wrap, #mainScroll');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+      const cardRect = details.getBoundingClientRect();
+      const scrRect = scroller.getBoundingClientRect();
+      const targetTop = scroller.scrollTop + (cardRect.top - scrRect.top) - 10;
+      scroller.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    } else {
+      details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    details.classList.add('pulse-hl');
+    setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+  }
+
+  function makeJumpBtn(details, extraRole) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-exam-jump-btn';
+    btn.dataset.examJumpRole = extraRole;
+    btn.textContent = '📝 考點＆挖空自測';
+    btn.title = '快速跳轉本頁歷屆考古題重點提示（支援遮字挖空主動回想）';
+    btn.addEventListener('click', () => jumpToExamCard(details));
+    return btn;
+  }
+
+  function ensureJumpButtons(details) {
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+    if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
+      searchBar.appendChild(makeJumpBtn(details, 'search'));
+    } else if (!searchBar) {
+      const chipSearch = document.getElementById('chip-search-input');
+      if (chipSearch && chipSearch.parentNode && !chipSearch.parentNode.querySelector('.atlas-exam-jump-btn')) {
+        chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
+      }
+    }
+    const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
+    const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
+    if (!hasSearchBtn || isNeck3D) {
+      const hdr = document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+      if (hdr && !hdr.querySelector('.atlas-exam-jump-btn')) {
+        hdr.appendChild(makeJumpBtn(details, 'header'));
+      }
+    }
+  }
+
+  function initClozeMode(details) {
+    const body = details.querySelector('.atlas-exam-body');
+    if (!body || body.querySelector('.atlas-cloze-bar')) return;
+
+    const strongs = Array.from(body.querySelectorAll('.atlas-exam-sec li strong, .atlas-exam-mnemonic li strong, .atlas-exam-tbl td strong'));
+    strongs.forEach(st => {
+      st.classList.add('cloze-item');
+      st.title = '遮字模式下點擊可揭曉／重遮';
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'atlas-cloze-bar';
+    bar.innerHTML = `
+      <button type="button" class="atlas-cloze-btn" data-clz="toggle">🫣 遮字挖空自測 (Cloze): OFF</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="reveal" style="display:none;">👁 全部揭曉</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="hide" style="display:none;">🔄 全部重遮</button>
+      <span class="atlas-cloze-tip" data-clz="tip">開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！</span>
+      <span class="atlas-cloze-stat" data-clz="stat" style="display:none;"></span>
+    `;
+    body.insertBefore(bar, body.firstChild);
+
+    const toggleBtn = bar.querySelector('[data-clz="toggle"]');
+    const revBtn = bar.querySelector('[data-clz="reveal"]');
+    const hidBtn = bar.querySelector('[data-clz="hide"]');
+    const tipEl = bar.querySelector('[data-clz="tip"]');
+    const statEl = bar.querySelector('[data-clz="stat"]');
+    let isCloze = false;
+
+    function updateStat() {
+      const rev = strongs.filter(s => s.classList.contains('revealed')).length;
+      statEl.textContent = `已揭曉 ${rev} / ${strongs.length}`;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      isCloze = !isCloze;
+      details.classList.toggle('cloze-on', isCloze);
+      toggleBtn.classList.toggle('active', isCloze);
+      toggleBtn.textContent = isCloze ? '🫣 遮字挖空自測 (Cloze): ON' : '🫣 遮字挖空自測 (Cloze): OFF';
+      revBtn.style.display = isCloze ? '' : 'none';
+      hidBtn.style.display = isCloze ? '' : 'none';
+      statEl.style.display = isCloze ? '' : 'none';
+      tipEl.textContent = isCloze ? '點擊任意灰塊揭曉答案（再點一次可重新遮住）' : '開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！';
+      if (isCloze) {
+        strongs.forEach(s => s.classList.remove('revealed'));
+        updateStat();
+      }
+    });
+
+    revBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.add('revealed'));
+      updateStat();
+    });
+
+    hidBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.remove('revealed'));
+      updateStat();
+    });
+
+    body.addEventListener('click', e => {
+      if (!isCloze) return;
+      const item = e.target.closest('strong.cloze-item');
+      if (!item) return;
+      item.classList.toggle('revealed');
+      updateStat();
+    });
+  }
+
+  function buildAndMount() {
+    let details = document.getElementById('atlas-exam-hints');
+    if (!details) {
+      const candidates = [
+        '#panel-scroll > .max-w-7xl',
+        '#panel-scroll > .panel-inner',
+        '#panel-scroll',
+        '#control-panel > .panel-inner',
+        '#control-panel > .panel-container',
+        '#control-panel',
+        '#bottom-panel > .max-w-7xl',
+        '#bottom-panel',
+        '#bottom-scroll > .max-w-7xl',
+        '#bottom-scroll',
+        '#control-section > .max-w-7xl',
+        '#control-section',
+        '#panel-wrap > .panel-inner',
+        '#panel-wrap',
+        'main.controls-wrapper',
+        'main.deck',
+        '#mainScroll > .container',
+        '#mainScroll',
+        'main.main-wrap',
+        'main.container',
+        'main'
+      ];
+      let target = null;
+      for (const sel of candidates) {
+        const el = document.querySelector(sel);
+        if (el) { target = el; break; }
+      }
+      if (!target) target = document.body;
+
+      details = document.createElement('details');
+      details.id = 'atlas-exam-hints';
+      details.className = 'atlas-exam-card';
+      details.open = true;
+      details.innerHTML = `
+        <summary>
+          <span class="atlas-exam-sum-left">
+            <span>${EXAM_CFG.title}</span>
+            <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+          </span>
+          <span class="atlas-exam-chev"></span>
+        </summary>
+        <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+      `;
+      target.appendChild(details);
+    }
+
+    initClozeMode(details);
+    ensureJumpButtons(details);
+
+    if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
+      window.__atlasExamObserver = new MutationObserver(() => {
+        const d = document.getElementById('atlas-exam-hints');
+        if (d) ensureJumpButtons(d);
+      });
+      window.__atlasExamObserver.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => {
+        if (window.__atlasExamObserver) {
+          window.__atlasExamObserver.disconnect();
+          window.__atlasExamObserver = null;
+        }
+      }, 8000);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 250));
+})();
+</script>
+</body>
+</html>

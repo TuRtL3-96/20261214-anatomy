@@ -771,6 +771,81 @@
     html.atlas-light .exam-hub-go { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
     html.atlas-light .exam-hub-go:hover { background: #0284c7; color: #fff; }
 
+  
+    /* ==================== V8 LAYER-3 DUAL VIEW SWITCHER ==================== */
+    .hub-view-switch {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 14px 0;
+    }
+    .hub-tabs {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+    .hub-tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-sub);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hub-tab-btn:hover { color: var(--text-main); }
+    .hub-tab-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+    }
+    html.atlas-light .hub-tab-btn.active {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #ffffff;
+    }
+    .scope-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .scope-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .scope-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .scope-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .scope-badge { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
+    .scope-desc { font-size: 12.2px; color: var(--text-sub); line-height: 1.55; }
+    .scope-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .scope-chip {
+      appearance: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .scope-chip:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.14); }
+
   </style>
 </head>
 <body>
@@ -798,7 +873,7 @@
             <button class="theme-opt active" data-set-theme="dark" type="button" title="黑底模式（預設）">🌙<span class="th-lbl"> 黑底</span></button>
             <button class="theme-opt" data-set-theme="light" type="button" title="白底模式">☀️<span class="th-lbl"> 白底</span></button>
           </div>
-          <button class="btn exam-btn" id="btn-open-exam-home" type="button">📝 考古題 14 章速查</button>
+          <button class="btn exam-btn" id="btn-open-exam-home" type="button">📝 全學期考古題速查</button>
           <button class="btn primary" id="btn-open-guide" type="button">➕ 如何擴充新部位</button>
         </div>
       </div>
@@ -806,7 +881,7 @@
       <!-- GLOBAL INSTANT SEARCH -->
       <div class="search-panel">
         <div class="search-row">
-          <input type="text" id="global-search" class="search-input" placeholder="🔍 跨全站快速搜尋模型（輸入：耳蝸、海綿竇、喉返、胸管、Virchow、Kiesselbach、斜角肌...）" />
+          <input type="text" id="global-search" class="search-input" placeholder="🔍 跨全身 40 模組即時搜尋（輸入：眼球、腕隧道、NAVEL、腹股溝、水在橋下流、心包竇、胸管、耳蝸、海綿竇...）" />
           <button class="btn btn-sm" id="btn-clear-search" type="button">清除</button>
         </div>
         <div class="search-results" id="search-results"></div>
@@ -817,6 +892,14 @@
         <h2>選擇解剖部位 · SELECT ANATOMICAL REGION</h2>
         <span style="font-size:12px;color:var(--text-muted);">點「進入部位」切換完整分頁，或點下方快捷標籤直達指定 3D 模型</span>
       </div>
+      <div class="hub-view-switch">
+        <div class="hub-tabs" role="tablist" aria-label="瀏覽視角切換">
+          <button type="button" class="hub-tab-btn active" id="hub-tab-region">🗺️ 依解剖部位瀏覽（7 大部位・40 模組）</button>
+          <button type="button" class="hub-tab-btn" id="hub-tab-exam">🎯 依考試範圍瀏覽（期末／二中／一中）</button>
+        </div>
+        <span style="font-size:12px;color:var(--text-sub);">💡 全站 40 頁皆內建中英全名考點提示＋「🫣 遮字挖空自測」</span>
+      </div>
+      <div class="scope-grid" id="scopes-grid" style="display:none;"></div>
       <div class="regions-grid" id="regions-grid"></div>
 
       <!-- FUTURE EXPANSION SLOTS -->
@@ -918,7 +1001,7 @@
   <div class="modal-backdrop" id="exam-modal" aria-hidden="true">
     <div class="modal-card" style="max-width: 920px;">
       <div class="modal-head">
-        <h2>📝 頭頸部・腦神經期末考古題 14 章總覽（M105–M114）</h2>
+        <h2>📝 全學期解剖學考古題高頻速查（期末 14 章 ＋ 二中期考 ＋ 一中基礎）</h2>
         <button class="btn" id="btn-close-exam" type="button">✕ 關閉</button>
       </div>
       <div class="modal-body">
@@ -1413,7 +1496,11 @@
         { ch: 'Ch 11｜Hyoid Muscles, Root of Neck & Cervical Plexus', desc: 'Geniohyoid & Thyrohyoid＝C1 via CN XII；頸根部由後往前 7 層排隊；Longus Capitis 在 Longus Colli 上外側；Lesser Supraclavicular Fossa CVC→IJV；Greater Occipital n. (C2 後支) 非頸叢；Phrenic→Supraclavicular 肩膀痛。', links: [['neck','03','neck/03 頸叢與副神經'], ['neck','04','neck/04 舌骨肌與CVC'], ['neck','05','neck/05 頸根部排隊']] },
         { ch: 'Ch 12｜Head & Neck Arteries & Lymphatics', desc: 'ECA 口訣 Some Anatomists Like Freaking Out Poor Medical Students；冒牌 ECA（Inferior Thyroid / Ascending & Deep Cervical / Ophthalmic a.）；Omohyoid 分上下深頸；二腹結扁桃腺／肩胛結舌尖。', links: [['vascular_lymph','01','血流 01 頭腦動靜脈'], ['vascular_lymph','02','淋巴 02 Level I-VI'], ['neck','05','neck/05 鎖骨下三段']] },
         { ch: 'Ch 13｜Thyroid, Pharynx & Larynx (甲狀腺・咽・喉)', desc: 'Thyroid True Capsule vs False Sheath、TSH 調控、Inferior Thyroid v. 入 Brachiocephalic v.；咽四間隙（Tensor Veli Palatini 不穿第 1 隙）；Piriform Recess 在 Laryngopharynx；PCA 開聲門、Cricothyroid 外喉拉高音。', links: [['neck','06','neck/06 甲狀腺'], ['neck','07','neck/07 喉與聲帶'], ['neck','08','neck/08 咽四間隙']] },
-        { ch: 'Ch 14｜3-Column Matching Review (三欄配合題 15 題)', desc: 'Skull Base Foramina × 7 Functional Components × Cranial Nerves（Part C 口訣：八舌九舌下、十嗅十一聽、十二是迷走），含 Dry Mouth / Analgesia of Auricle / Mouth Retraction 三大高難題。', links: [['head','03','head/03 完整 15 題速查表'], ['head','02','head/02 12對腦神經3D']] }
+        { ch: 'Ch 14｜3-Column Matching Review (三欄配合題 15 題)', desc: 'Skull Base Foramina × 7 Functional Components × Cranial Nerves（Part C 口訣：八舌九舌下、十嗅十一聽、十二是迷走），含 Dry Mouth / Analgesia of Auricle / Mouth Retraction 三大高難題。', links: [['head','03','head/03 完整 15 題速查表'], ['head','02','head/02 12對腦神經3D']] },
+        { ch: '🔥 二中｜Abdomen 腹腔四大高頻 (腹股溝／網膜囊／門脈／腎筋膜)', desc: 'M-A-L-T 腹股溝管與 Inferior Epigastric 分直／斜疝；Hepatoduodenal Ligament 肝門三合體 (DAV)；腹主動脈 T12/L1/L3/L4 與四大門腔吻合；腎筋膜連 Psoas + Transversalis 與腰神經叢穿腰大肌三面。', links: [['abdomen','01','腹01 腹股溝疝'], ['abdomen','02','腹02 網膜囊三合體'], ['abdomen','03','腹03 腹主動脈門脈'], ['abdomen','04','腹04 腎筋膜腰叢']] },
+        { ch: '🔥 二中｜Pelvis & Perineum 骨盆會陰 (界線／水在橋下流／深淺隙)', desc: 'Linea Terminalis 不含 Ischium 與 Iliopubic Eminence；Prostate 完全無腹膜；男女 Water Under the Bridge；Deep Pouch (Cowper\'s) vs Superficial Pouch (Bartholin\'s/前庭球/Colles\' 擴散) 與 Alcock\'s 陰部管。', links: [['pelvis_perineum','01','骨盆01 入口與陷凹'], ['pelvis_perineum','02','骨盆02 會陰深淺隙']] },
+        { ch: '🔥 二中｜Lower Limb 下肢通道 (NAVEL／內收肌管／膕窩／踝隧道)', desc: 'Iliopectineal Arch 分肌腔隙與股鞘（股神經不在股鞘內！）；Adductor Canal 三壁與 Saphenous n.；梨狀肌上只有上臀神經；膕窩淺→深 N-V-A；Unhappy Triad＋Popliteus 解鎖；踝隧道 Tom, Dick And Very Nervous Harry。', links: [['limbs','04','下肢04 NAVEL內收肌管'], ['limbs','05','下肢05 膝膕窩踝隧道']] },
+        { ch: '🦴 一中｜Back, Thorax & Upper Limb (枕下／縱膈／心包／臂叢腕隧道)', desc: '枕下三角 (椎動脈 V3+C1) 與腰穿 SIFEDA；Sternal Angle T4–T5、膈前迷後、胸管 T5 跨線、橫/斜心包竇、肺根 RALS 與橫膈 T8/T10/T12；臂叢 M-A-R-M-U 與四邊/三邊孔、肘窩 MBBR、腕隧道 10 項 vs Guyon\'s Canal。', links: [['limbs','01','背01 脊柱枕下'], ['thorax','01','胸01 縱膈胸管'], ['thorax','02','胸02 心包冠狀'], ['thorax','03','胸03 肺根橫膈'], ['limbs','02','上肢02 臂叢三洞'], ['limbs','03','上肢03 肘窩腕隧道']] }
       ];
       const examModal = document.getElementById('exam-modal');
       const examList = document.getElementById('exam-hub-list');
@@ -1443,7 +1530,63 @@
       if (bEC) bEC.addEventListener('click', () => examModal.classList.remove('open'));
       if (examModal) examModal.addEventListener('click', e => { if (e.target === examModal) examModal.classList.remove('open'); });
 
-            window.addEventListener('hashchange', handleHashRoute);
+            
+      // -------------------- V8 LAYER-3 DUAL VIEW SWITCHER --------------------
+      const scopesGrid = document.getElementById('scopes-grid');
+      const hubTabRegion = document.getElementById('hub-tab-region');
+      const hubTabExam = document.getElementById('hub-tab-exam');
+
+      function renderExamScopes() {
+        if (!scopesGrid || !REG.examScopes) return;
+        scopesGrid.innerHTML = REG.examScopes.map(sc => {
+          let modPairs = [];
+          if (sc.regionIds) {
+            sc.regionIds.forEach(rid => {
+              const r = REG.regions.find(x => x.id === rid);
+              if (r) r.modules.forEach(m => modPairs.push([r, m]));
+            });
+          } else if (sc.picks) {
+            sc.picks.forEach(([rid, mid]) => {
+              const r = REG.regions.find(x => x.id === rid);
+              const m = r && r.modules.find(x => x.id === mid);
+              if (r && m) modPairs.push([r, m]);
+            });
+          }
+          return `
+            <article class="scope-card" style="border-color:${sc.accentBorder};">
+              <div class="scope-head">
+                <div class="scope-title">${sc.icon} ${sc.title}</div>
+                <span class="scope-badge" style="color:${sc.accent};border-color:${sc.accentBorder};">${sc.badge}</span>
+              </div>
+              <div class="scope-desc">${sc.desc}</div>
+              <div class="scope-chips">
+                ${modPairs.map(([r, m]) => `<button type="button" class="scope-chip" data-sr="${r.id}" data-sm="${m.id}">${r.icon} ${m.id} ${m.title.replace(/^🆕 |^🔥 /,'')}</button>`).join('')}
+              </div>
+            </article>
+          `;
+        }).join('');
+        scopesGrid.querySelectorAll('.scope-chip').forEach(btn => {
+          btn.addEventListener('click', () => openModule(btn.dataset.sr, btn.dataset.sm));
+        });
+      }
+
+      if (hubTabRegion && hubTabExam && scopesGrid) {
+        renderExamScopes();
+        hubTabRegion.addEventListener('click', () => {
+          hubTabRegion.classList.add('active');
+          hubTabExam.classList.remove('active');
+          regionsGrid.style.display = '';
+          scopesGrid.style.display = 'none';
+        });
+        hubTabExam.addEventListener('click', () => {
+          hubTabExam.classList.add('active');
+          hubTabRegion.classList.remove('active');
+          regionsGrid.style.display = 'none';
+          scopesGrid.style.display = 'grid';
+        });
+      }
+
+      window.addEventListener('hashchange', handleHashRoute);
       handleHashRoute();
     })();
   </script>
