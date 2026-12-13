@@ -1,0 +1,3326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02_cranial_nerves_hitchhiking_3d — 12 Cranial Nerves, 4 Parasympathetic Nuclei &amp; Hitchhiking 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Standard Three.js r128 & OrbitControls (High Compatibility — No importmap) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background-color: #05070b;
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    /* 1. PINNED TOP 3D VIEWPORT — 100% UNOBSTRUCTED (ZERO OVERLAYS / ZERO HUDS) */
+    #viewport-wrap {
+      flex: 0 0 auto;
+      height: 48%;
+      min-height: 24%;
+      max-height: 76%;
+      position: relative;
+      overflow: hidden;
+      background-color: #05070b;
+      touch-action: none;
+    }
+    #viewport-wrap canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* 2. MIDDLE TACTILE DRAGGABLE SPLITTER */
+    #splitter {
+      height: 14px;
+      flex: 0 0 auto;
+      cursor: row-resize;
+      touch-action: none;
+      background: #0d1424;
+      border-top: 1px solid #1e293b;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: background-color 0.15s ease;
+    }
+    #splitter:hover,
+    #splitter.dragging {
+      background: #17233b;
+    }
+    #splitter .grip-pill {
+      width: 56px;
+      height: 4px;
+      border-radius: 9999px;
+      background: #334155;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #splitter:hover .grip-pill,
+    #splitter.dragging .grip-pill {
+      background: #c084fc;
+      box-shadow: 0 0 10px rgba(192, 132, 252, 0.85);
+    }
+
+    /* 3. BOTTOM INDEPENDENTLY SCROLLABLE LEARNING & CONTROL PANEL */
+    #panel-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      background-color: #080c14;
+    }
+    #panel-scroll::-webkit-scrollbar { width: 8px; }
+    #panel-scroll::-webkit-scrollbar-track { background: #070b13; }
+    #panel-scroll::-webkit-scrollbar-thumb { background: #263349; border-radius: 4px; }
+    #panel-scroll::-webkit-scrollbar-thumb:hover { background: #3b4f70; }
+
+    .panel-card {
+      background-color: #101727;
+      border: 1px solid #1e293b;
+      border-radius: 0.75rem;
+    }
+    .ui-btn {
+      transition: all 0.15s ease;
+      border: 1px solid #1e293b;
+      background-color: #0f172a;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .ui-btn:hover {
+      border-color: #475569;
+      background-color: #1e293b;
+      color: #f8fafc;
+    }
+    .ui-btn.active {
+      background-color: #1d4ed8;
+      border-color: #60a5fa;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+    }
+    .ui-btn.active-cyan {
+      background-color: #0e7490;
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.38);
+    }
+    .ui-btn.active-violet {
+      background-color: #6b21a8;
+      border-color: #c084fc;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.48);
+    }
+    .ui-btn.active-slate {
+      background-color: #334155;
+      border-color: #94a3b8;
+      color: #f8fafc;
+    }
+    .ui-btn.active-amber {
+      background-color: #9a3412;
+      border-color: #fb923c;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(251, 146, 60, 0.35);
+    }
+    .ui-btn.active-emerald {
+      background-color: #065f46;
+      border-color: #34d399;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.35);
+    }
+    .ui-btn.active-rose {
+      background-color: #9f1239;
+      border-color: #f43f5e;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.4);
+    }
+
+    /* Main 4 Learning Tabs */
+    .main-tab {
+      transition: all 0.16s ease;
+      border: 1px solid #1e293b;
+      background-color: #0f172a;
+      color: #94a3b8;
+      cursor: pointer;
+      border-radius: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+    }
+    .main-tab:hover {
+      border-color: #475569;
+      color: #f8fafc;
+    }
+    .main-tab.active {
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.45), rgba(107, 33, 168, 0.42));
+      border-color: #c084fc;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(192, 132, 252, 0.25);
+    }
+
+    /* Walkthrough Station Pills */
+    .station-pill {
+      transition: all 0.15s ease;
+      border: 1px solid #1e293b;
+      background: #0f172a;
+      color: #94a3b8;
+      border-radius: 0.5rem;
+      padding: 0.42rem 0.55rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .station-pill:hover { border-color: #475569; color: #f8fafc; }
+    .station-pill.passed { border-color: #334155; background: #132036; color: #e2e8f0; }
+    .station-pill.current {
+      border-color: #38bdf8;
+      background: #164e63;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+    .station-pill.current-violet {
+      border-color: #c084fc;
+      background: #581c87;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(192, 132, 252, 0.5);
+    }
+
+    /* Clickable Structure Chips with Individual Eye Toggle */
+    .struct-chip-wrap {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid #1e293b;
+      background: #0f172a;
+      border-radius: 0.55rem;
+      overflow: hidden;
+      transition: all 0.14s ease;
+    }
+    .struct-chip-wrap:hover { border-color: #475569; background: #162138; }
+    .struct-chip-wrap.selected {
+      border-color: #38bdf8;
+      background: #172554;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .struct-chip-wrap.selected-violet {
+      border-color: #c084fc;
+      background: #3b0764;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.45);
+    }
+    .struct-chip-wrap.selected-slate {
+      border-color: #94a3b8;
+      background: #1e293b;
+    }
+    .struct-chip-wrap.is-hidden {
+      opacity: 0.42;
+    }
+    .struct-chip-main {
+      flex: 1;
+      padding: 0.45rem 0.65rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+    .struct-chip-eye {
+      padding: 0 0.55rem;
+      border-left: 1px solid #1e293b;
+      background: rgba(15, 23, 42, 0.65);
+      color: #94a3b8;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .struct-chip-eye:hover {
+      color: #ffffff;
+      background: #1e293b;
+    }
+
+    .struct-chip {
+      border: 1px solid #1e293b;
+      background: #0f172a;
+      border-radius: 0.55rem;
+      padding: 0.45rem 0.65rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      transition: all 0.14s ease;
+    }
+    .struct-chip:hover { border-color: #475569; background: #162138; }
+    .struct-chip.selected {
+      border-color: #38bdf8;
+      background: #172554;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .struct-chip.selected-violet {
+      border-color: #c084fc;
+      background: #3b0764;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.45);
+    }
+    .struct-chip.selected-slate {
+      border-color: #94a3b8;
+      background: #1e293b;
+    }
+
+    .tbl-row { cursor: pointer; transition: background-color 0.14s ease; }
+    .tbl-row:hover { background-color: rgba(30, 41, 59, 0.78); }
+    .tbl-row.active-row { background-color: rgba(107, 33, 168, 0.34); }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+
+<style id="atlas-exam-hints-css">
+  .atlas-exam-card {
+    margin: 14px 0 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+
+</style>
+
+</head>
+<body class="antialiased selection:bg-purple-500/30 selection:text-purple-200">
+
+  <!-- ======================================================================= -->
+  <!-- 1. TOP PINNED 3D VIEWPORT (100% UNOBSTRUCTED — ZERO FLOATING LABELS)    -->
+  <!-- ======================================================================= -->
+  <div id="viewport-wrap" aria-label="Pinned 3D Neuroanatomy Viewport"></div>
+
+  <!-- ======================================================================= -->
+  <!-- 2. MIDDLE DRAGGABLE SPLITTER BAR                                        -->
+  <!-- ======================================================================= -->
+  <div id="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize 3D Viewport" title="Drag to resize 3D viewport (拖曳調整上方 3D 視窗高度)">
+    <div class="grip-pill"></div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 3. BOTTOM INDEPENDENTLY SCROLLABLE LEARNING & CONTROL PANEL             -->
+  <!-- ======================================================================= -->
+  <div id="panel-scroll">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-3.5">
+
+      <!-- WebGL / Three.js Error Banner -->
+      <div id="error-banner" class="hidden panel-card px-4 py-3 text-sm border-amber-500/60 bg-amber-950/40 text-amber-200"></div>
+
+      <!-- ===================================================================== -->
+      <!-- TOP COMPACT UTILITY BAR                                               -->
+      <!-- ===================================================================== -->
+      <section class="panel-card p-3.5 space-y-3">
+        <!-- Title + Header Badge + Viewport Height Presets -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-purple-950/90 border border-purple-500/60 text-purple-200">
+                02_cranial_nerves_hitchhiking_3d
+              </span>
+              <h1 class="text-sm sm:text-base font-bold text-slate-100 tracking-tight">
+                12 Cranial Nerves, 4 Parasympathetic Nuclei &amp; Hitchhiking 3D
+              </h1>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">
+              12 對腦神經、4 大副交感換元神經節（💎 亮紫鑽石）vs. 路過感覺神經節（⚪ 霧灰扁橢球）與從頭到尾借道導覽
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] text-purple-300/90">Viewport 視窗比例:</span>
+            <div class="inline-flex rounded-lg overflow-hidden border border-slate-800" id="height-preset-bar">
+              <button type="button" data-pct="35" class="ui-btn px-2 py-1 text-[11px] border-0 rounded-none">Compact 35%</button>
+              <button type="button" data-pct="48" class="ui-btn active px-2 py-1 text-[11px] border-0 border-l border-slate-800 rounded-none">Balanced 48%</button>
+              <button type="button" data-pct="62" class="ui-btn px-2 py-1 text-[11px] border-0 border-l border-slate-800 rounded-none">Tall 62%</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- DEDICATED GANGLIA PITFALL HIGHLIGHT BAR -->
+        <div class="p-2.5 rounded-xl bg-gradient-to-r from-purple-950/50 via-slate-900/90 to-slate-900 border border-purple-700/50 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Ganglia Pitfall Controls 避坑開關:</span>
+            <button type="button" id="toggle-synapse-ganglia" class="ui-btn active-violet rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+              💎 4 Synapse Ganglia (4 大換元節): ON
+            </button>
+            <button type="button" id="toggle-sensory-ganglia" class="ui-btn active-slate rounded-lg px-2.5 py-1.5 text-xs font-medium">
+              ⚪ Pass-Through Sensory Ganglia (路過感覺節): ON
+            </button>
+          </div>
+          <button type="button" id="btn-isolate-4-synapse" class="ui-btn rounded-lg px-3 py-1.5 text-xs font-bold border-purple-500/70 text-purple-200 hover:bg-purple-900/60">
+            💎 Isolate 4 Synapse Ganglia Only (單獨亮出 4 顆換元節)
+          </button>
+        </div>
+
+        <!-- 6 Camera Presets -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5" id="camera-preset-bar">
+          <button type="button" data-cam="anterolateral" class="ui-btn active rounded-lg px-2 py-1.5 text-left">
+            <div class="text-[11px] font-semibold">Anterior-Lateral</div>
+            <div class="text-[10px] opacity-75">前外側總覽</div>
+          </button>
+          <button type="button" data-cam="superior" class="ui-btn rounded-lg px-2 py-1.5 text-left">
+            <div class="text-[11px] font-semibold">Superior Skull Base</div>
+            <div class="text-[10px] opacity-75">顱底俯視</div>
+          </button>
+          <button type="button" data-cam="orbit" class="ui-btn rounded-lg px-2 py-1.5 text-left">
+            <div class="text-[11px] font-semibold">Orbit &amp; V1/CN III</div>
+            <div class="text-[10px] opacity-75">眼眶與睫狀節</div>
+          </button>
+          <button type="button" data-cam="ppg" class="ui-btn rounded-lg px-2 py-1.5 text-left">
+            <div class="text-[11px] font-semibold">PPG &amp; V2</div>
+            <div class="text-[10px] opacity-75">翼腭窩與 V2</div>
+          </button>
+          <button type="button" data-cam="itf" class="ui-btn rounded-lg px-2 py-1.5 text-left">
+            <div class="text-[11px] font-semibold">ITF, V3 &amp; Otic/Submand</div>
+            <div class="text-[10px] opacity-75">顳下窩與耳/下頷節</div>
+          </button>
+          <button type="button" data-cam="brainstem" class="ui-btn rounded-lg px-2 py-1.5 text-left">
+            <div class="text-[11px] font-semibold">Posterior Brainstem</div>
+            <div class="text-[10px] opacity-75">後外側腦幹</div>
+          </button>
+        </div>
+
+        <!-- Side Filter + Standard Toggles + Inline Axes Legend -->
+        <div class="pt-2 border-t border-slate-800/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="inline-flex rounded-lg overflow-hidden border border-slate-800" id="side-filter-bar">
+              <button type="button" data-side="both" class="ui-btn active px-2 py-1 text-[11px] border-0 rounded-none">Both Sides 雙側</button>
+              <button type="button" data-side="right" class="ui-btn px-2 py-1 text-[11px] border-0 border-l border-slate-800 rounded-none">Right Only 僅右側</button>
+              <button type="button" data-side="left" class="ui-btn px-2 py-1 text-[11px] border-0 border-l border-slate-800 rounded-none">Left Only 僅左側</button>
+            </div>
+            <button type="button" id="toggle-axes" class="ui-btn rounded-lg px-2 py-1 text-[11px]">Axes 軸向: OFF</button>
+            <button type="button" id="toggle-grid" class="ui-btn rounded-lg px-2 py-1 text-[11px]">Grid 網格: OFF</button>
+            <button type="button" id="toggle-pulse" class="ui-btn active-cyan rounded-lg px-2 py-1 text-[11px]">Pulse Flow 脈衝流: ON</button>
+            <button type="button" id="toggle-bs-targets" class="ui-btn active rounded-lg px-2 py-1 text-[11px]">Brainstem &amp; Targets 腦幹與器官: ON</button>
+          </div>
+          <!-- Inline Anatomical Axes Legend -->
+          <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-400">
+            <span class="font-semibold text-slate-300">Axes Legend:</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-red-500"></span>+X Left 左 / -X Right 右</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-green-500"></span>+Y Superior 上 / -Y Inferior 下</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-blue-500"></span>+Z Anterior 前 / -Z Posterior 後</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- ALWAYS-VISIBLE BILINGUAL CLINICAL DETAIL CARD                         -->
+      <!-- ===================================================================== -->
+      <section id="detail-card" class="panel-card p-3.5 border-sky-900/60 space-y-2">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+          <div class="flex items-start gap-2.5">
+            <span id="detail-swatch" class="w-3.5 h-3.5 rounded-full mt-0.5 shrink-0" style="background:#c084fc; box-shadow:0 0 8px #c084fc;"></span>
+            <div>
+              <h2 id="detail-en" class="text-xs sm:text-sm font-bold text-slate-100">Visual Hierarchy: 4 Parasympathetic Relay Ganglia (💎) vs. Pass-Through Sensory Ganglia (⚪)</h2>
+              <p id="detail-zh" class="text-[11px] sm:text-xs text-slate-400">視覺分層總覽：亮紫八面體鑽石（在此換元）vs. 霧灰扁橢球（純路過不換元）</p>
+            </div>
+          </div>
+          <span id="detail-category-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-purple-950/80 border border-purple-500/60 text-purple-200 self-start">
+            💎 Click Any 3D Structure
+          </span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Pathway Role 路徑角色</span>
+            <span id="detail-role" class="text-slate-100 font-medium">點擊上方 3D 模型任一神經、洋紅核、電光紫換元節或霧灰感覺節，立即檢視所屬側別與考點。</span>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">High-Yield Exam Pearl 避坑與考點</span>
+            <span id="detail-pearl" class="text-cyan-200 font-medium">記住口訣：只有 4 顆「亮紫鑽石」（Ciliary, PPG, Submandibular, Otic）會進行副交感換元；三叉、膝狀、舌咽下、迷走下神經節全是「霧灰純路過」！</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- 4 CLEAN LEARNING TABS                                                 -->
+      <!-- ===================================================================== -->
+      <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2" id="main-tabs-bar">
+        <button type="button" data-tab="walkthrough" class="main-tab active">
+          <div class="text-xs font-bold">1. End-to-End Walkthrough</div>
+          <div class="text-[11px] opacity-80">從頭到尾借道導覽（含路過警告）</div>
+        </button>
+        <button type="button" data-tab="cn12" class="main-tab">
+          <div class="text-xs font-bold">2. 12 CNs &amp; Segments</div>
+          <div class="text-[11px] opacity-80">12 對腦神經全亮與分段（含眼睛開關）</div>
+        </button>
+        <button type="button" data-tab="ganglia" class="main-tab">
+          <div class="text-xs font-bold">3. Synapse vs. Pass-Through Ganglia</div>
+          <div class="text-[11px] opacity-80">4 大核・4 換元節 vs. 路過感覺節</div>
+        </button>
+        <button type="button" data-tab="layers" class="main-tab">
+          <div class="text-xs font-bold">4. Layers &amp; Master Table</div>
+          <div class="text-[11px] opacity-80">圖層自由開關與總表</div>
+        </button>
+      </nav>
+
+      <!-- ===================================================================== -->
+      <!-- TAB 1 (DEFAULT): END-TO-END WALKTHROUGH                               -->
+      <!-- ===================================================================== -->
+      <section id="tab-walkthrough" class="panel-card p-4 space-y-3.5 border-cyan-900/60">
+        <!-- Route Selector Pills -->
+        <div class="space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <h2 class="text-xs sm:text-sm font-bold text-slate-100">
+              Select Parasympathetic Pathway <span class="font-normal text-cyan-300">選擇任一借道路徑（自動淡化無關神經至 7% 殘影）</span>
+            </h2>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-1.5" id="route-pills-bar">
+            <button type="button" data-route="all5" class="ui-btn active-cyan rounded-lg p-2 text-left">
+              <div class="text-xs font-bold">All 5 Overview</div>
+              <div class="text-[10px] opacity-85">5 路徑＋4 鑽石總覽</div>
+            </button>
+            <button type="button" data-route="cn3" class="ui-btn rounded-lg p-2 text-left">
+              <div class="text-xs font-bold text-amber-300">CN III → Ciliary</div>
+              <div class="text-[10px] opacity-85">瞳孔 / 睫狀肌</div>
+            </button>
+            <button type="button" data-route="cn7_up" class="ui-btn rounded-lg p-2 text-left">
+              <div class="text-xs font-bold text-amber-300">CN VII Upper → PPG</div>
+              <div class="text-[10px] opacity-85">V2→V1 淚腺 / 鼻腭</div>
+            </button>
+            <button type="button" data-route="cn7_low" class="ui-btn rounded-lg p-2 text-left">
+              <div class="text-xs font-bold text-amber-300">CN VII Lower → Submand.</div>
+              <div class="text-[10px] opacity-85">鼓索→V3 下頷/舌下腺</div>
+            </button>
+            <button type="button" data-route="cn9" class="ui-btn rounded-lg p-2 text-left">
+              <div class="text-xs font-bold text-amber-300">CN IX → Otic → V3</div>
+              <div class="text-[10px] opacity-85">鼓室/小岩→腮腺</div>
+            </button>
+            <button type="button" data-route="cn10" class="ui-btn rounded-lg p-2 text-left">
+              <div class="text-xs font-bold text-amber-300">CN X → Direct Visceral</div>
+              <div class="text-[10px] opacity-85">胸腹直達，不借道</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5-Station Interactive Controller -->
+        <div id="walkthrough-stepper-box" class="hidden pt-3 border-t border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-200">
+              5-Station Step-by-Step Controller <span class="font-normal text-slate-400">從頭走到尾 5 站逐步點亮</span>
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="wt-prev-btn" class="ui-btn rounded-md px-2.5 py-1 text-xs">◀ Prev 上一站</button>
+              <button type="button" id="wt-next-btn" class="ui-btn rounded-md px-2.5 py-1 text-xs">Next 下一站 ▶</button>
+              <button type="button" id="wt-autoplay-btn" class="ui-btn active-emerald rounded-md px-2.5 py-1 text-xs font-semibold">▶ Auto-Play 自動導覽</button>
+              <button type="button" id="wt-full-btn" class="ui-btn active-cyan rounded-md px-2.5 py-1 text-xs">Show Full Route 全程亮起</button>
+            </div>
+          </div>
+
+          <!-- Clickable 5 Stations -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-1.5" id="station-bar">
+            <button type="button" data-st="1" class="station-pill">
+              <div class="text-[11px] font-bold text-rose-300">1. Nucleus 核</div>
+              <div class="text-[10px] opacity-80">腦幹副交感核發車</div>
+            </button>
+            <button type="button" data-st="2" class="station-pill">
+              <div class="text-[11px] font-bold text-sky-300">2. Preganglionic 節前</div>
+              <div class="text-[10px] opacity-80">+ Pass-Through Check 路過檢查</div>
+            </button>
+            <button type="button" data-st="3" class="station-pill">
+              <div class="text-[11px] font-bold text-purple-300">3. Synapse Ganglion 💎</div>
+              <div class="text-[10px] opacity-80">電光紫鑽石換元點</div>
+            </button>
+            <button type="button" data-st="4" id="st4-btn" class="station-pill">
+              <div class="text-[11px] font-bold text-emerald-300">4. Hitchhike on CN V</div>
+              <div class="text-[10px] opacity-80">翡翠綠借道三叉分支</div>
+            </button>
+            <button type="button" data-st="5" class="station-pill">
+              <div class="text-[11px] font-bold text-pink-200">5. Target 終點器官</div>
+              <div class="text-[10px] opacity-80">目標腺體／平滑肌</div>
+            </button>
+          </div>
+
+          <!-- Station Narrative Card with Crucial Pitfall Callout -->
+          <div class="bg-slate-900/95 border border-slate-700/80 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="wt-story-title" class="text-sm font-bold text-sky-200">Route Overview</h3>
+              <span id="wt-story-tag" class="text-[11px] font-bold px-2.5 py-0.5 rounded bg-slate-800 text-cyan-300">Full Route</span>
+            </div>
+
+            <!-- Crucial Pitfall Banner (Shown prominently on Step 2 pass-through or Step 3 synapse!) -->
+            <div id="wt-pitfall-alert" class="hidden rounded-lg px-3 py-2 text-xs font-semibold flex items-start gap-2"></div>
+
+            <p id="wt-story-en" class="text-xs text-slate-200 leading-relaxed"></p>
+            <p id="wt-story-zh" class="text-xs text-slate-400 leading-relaxed"></p>
+            <div id="wt-crumbs" class="pt-2 border-t border-slate-800 flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- Overview Welcome Box (when All 5 Overview is active) -->
+        <div id="walkthrough-overview-box" class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 leading-relaxed space-y-1.5">
+          <div class="font-bold text-purple-300">All 5 Parasympathetic Pathways Overview (5 條路徑與雙層神經節總覽)：</div>
+          <p>
+            目前上方 3D 畫面同時呈現 <strong>4 個霓虹洋紅腦幹核</strong>、<strong>4 顆發光電光紫鑽石（💎 真正副交感換元神經節）</strong>，以及 <strong>4 個霧面灰扁橢球／月牙（⚪ 純路過感覺神經節）</strong>。
+            請點選上方任一條單一路徑（例如 <strong>CN VII Upper</strong> 或 <strong>CN IX</strong>），即可開啟「5 站從頭走到尾導覽」，親眼看見電光青脈衝如何<strong>直接穿過霧灰感覺神經節不換元</strong>，直到撞進<strong>亮紫鑽石神經節</strong>才換成翡翠綠節後纖維搭上 CN V 便車！
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- TAB 2: 12 CNs & SEGMENTS (WITH INDIVIDUAL EYE TOGGLES)                -->
+      <!-- ===================================================================== -->
+      <section id="tab-cn12" class="hidden panel-card p-4 space-y-3.5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <div>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-100">
+              12 Cranial Nerves — Whole-Nerve Highlight &amp; Segments <span class="font-normal text-sky-300">點選任一對腦神經：主幹、全部分支與相關神經節一起亮</span>
+            </h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="toggle-partner-glow" class="ui-btn active-amber rounded-lg px-2.5 py-1 text-[11px] font-medium">
+              Hitchhike Partner Glow (借道對象同步微亮: ON)
+            </button>
+            <button type="button" id="toggle-click-mode" class="ui-btn active rounded-lg px-2.5 py-1 text-[11px] font-medium">
+              3D Click Mode: Whole CN (點選亮整條)
+            </button>
+            <button type="button" id="toggle-cn-solo" class="ui-btn rounded-lg px-2.5 py-1 text-[11px] font-medium" title="開啟後真正隱藏非選取神經（不留淡化殘影），支援整條神經或單段獨顯">
+              🎯 Solo 獨顯（其餘真隱藏）: OFF
+            </button>
+            <button type="button" id="toggle-cn-mix" class="ui-btn rounded-lg px-2.5 py-1 text-[11px] font-medium" title="切換「單選亮整條（預設）」或「多對複選疊加（同時顯示多條指定腦神經）」">
+              ✨ 模式: 單選亮整條 (切多對複選)
+            </button>
+            <button type="button" id="cn12-blank-canvas" class="ui-btn rounded-lg px-2.5 py-1 text-[11px] font-medium" title="清空畫面，只由下方眼睛或上方腦神經按鈕逐條開啟">
+              🧹 空白畫布 (全隱自選)
+            </button>
+            <button type="button" id="cn12-show-all-eyes" class="ui-btn rounded-lg px-2.5 py-1 text-[11px] font-medium">
+              👁 Show All Segments 全部顯示
+            </button>
+          </div>
+        </div>
+
+        <!-- 14 Quick Whole-Nerve Highlight Buttons -->
+        <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-1.5" id="cn14-bar">
+          <button type="button" data-cn="ALL" class="ui-btn active rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold">Show All</div><div class="text-[10px] opacity-80">全部顯示</div></button>
+          <button type="button" data-cn="NUCLEI" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold text-rose-300">4 Nuclei</div><div class="text-[10px] opacity-80">4 大核</div></button>
+          <button type="button" data-cn="CN1" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold">CN I</div><div class="text-[10px] opacity-80">嗅神經</div></button>
+          <button type="button" data-cn="CN2" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold">CN II</div><div class="text-[10px] opacity-80">視神經</div></button>
+          <button type="button" data-cn="CN3" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold text-sky-300">CN III ★</div><div class="text-[10px] opacity-80">動眼</div></button>
+          <button type="button" data-cn="CN4" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold">CN IV</div><div class="text-[10px] opacity-80">滑車</div></button>
+          <button type="button" data-cn="CN5" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold text-orange-300">CN V</div><div class="text-[10px] opacity-80">三叉幹道</div></button>
+          <button type="button" data-cn="CN6" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold">CN VI</div><div class="text-[10px] opacity-80">外展</div></button>
+          <button type="button" data-cn="CN7" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold text-sky-300">CN VII ★</div><div class="text-[10px] opacity-80">顏面</div></button>
+          <button type="button" data-cn="CN8" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold">CN VIII</div><div class="text-[10px] opacity-80">前庭耳蝸</div></button>
+          <button type="button" data-cn="CN9" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold text-sky-300">CN IX ★</div><div class="text-[10px] opacity-80">舌咽</div></button>
+          <button type="button" data-cn="CN10" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold text-sky-300">CN X ★</div><div class="text-[10px] opacity-80">迷走</div></button>
+          <button type="button" data-cn="CN11" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold">CN XI</div><div class="text-[10px] opacity-80">副神經</div></button>
+          <button type="button" data-cn="CN12" class="ui-btn rounded-lg py-1.5 px-2 text-center"><div class="text-xs font-bold">CN XII</div><div class="text-[10px] opacity-80">舌下</div></button>
+        </div>
+
+        <!-- Filterable Segment Chips Grid (Each chip has individual show/hide eye button) -->
+        <div id="cn12-chips-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- TAB 3: SYNAPSE VS. PASS-THROUGH GANGLIA (CORE PITFALL DISTINCTION)    -->
+      <!-- ===================================================================== -->
+      <section id="tab-ganglia" class="hidden panel-card p-4 space-y-4 border-purple-900/60">
+        <!-- Top One-Click Comparison Mode Toggle -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-100">
+              Synapse vs. Pass-Through Ganglia Comparison <span class="font-normal text-purple-300">4 大核・4 換元節 vs. 路過感覺節對照</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">神經纖維已自動柔化為透明殘影，讓您一眼比較「💎 電光紫鑽石換元節」與「⚪ 霧灰純路過感覺節」的空間位置！</p>
+          </div>
+          <div class="inline-flex rounded-lg overflow-hidden border border-slate-700 self-start" id="ganglia-compare-mode-bar">
+            <button type="button" data-gmode="both" class="ui-btn active-violet px-2.5 py-1.5 text-xs border-0 rounded-none font-semibold">
+              Compare Both Side-by-Side (對照換元節 vs. 路過感覺節)
+            </button>
+            <button type="button" data-gmode="synapse_only" class="ui-btn px-2.5 py-1.5 text-xs border-0 border-l border-slate-700 rounded-none">
+              Hide Pass-Through (只看 4 核 + 4 換元節)
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Cleanly Grouped Clickable Chip Sections -->
+        <div class="space-y-4">
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-rose-300">1. 4 Brainstem Parasympathetic Nuclei (4 大腦幹副交感核 — 發車總站)</h3>
+            <div id="tab3-nuclei-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-purple-300">2. 4 Parasympathetic Relay Ganglia (4 大副交感換元節 — 💎 亮紫鑽石：在此換元)</h3>
+            <div id="tab3-synapse-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-slate-300">3. 4 Pass-Through Sensory Ganglia (4 個常見路過感覺節 — ⚪ 霧灰扁橢球：純路過不換元)</h3>
+            <div id="tab3-sensory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Embedded Bilingual Pitfall Cheat Sheet Table -->
+        <div class="pt-2 space-y-2">
+          <h3 class="text-xs sm:text-sm font-bold text-slate-100">
+            Pitfall Cheat Sheet Table <span class="font-normal text-amber-300">避坑對照表：到底哪顆會換元？哪顆只是路過？</span>
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 bg-slate-900/90 text-slate-400">
+                  <th class="py-2 px-2.5">Ganglion Name 神經節名稱</th>
+                  <th class="py-2 px-2.5">3D Visual 視覺符號</th>
+                  <th class="py-2 px-2.5">Parasympathetic Synapse? 副交感換元？</th>
+                  <th class="py-2 px-2.5">Anatomical Location / Host 解剖位置或掛靠</th>
+                  <th class="py-2 px-2.5">Functional Role / Exam Pitfall 功能歸屬與避坑要點</th>
+                </tr>
+              </thead>
+              <tbody id="pitfall-table-body" class="divide-y divide-slate-800/80 text-slate-200">
+                <tr class="tbl-row" data-focus-id="gang_cil">
+                  <td class="py-2 px-2.5 font-bold text-purple-300">Ciliary Ganglion<br><span class="text-[10px] font-normal text-slate-400">睫狀神經節</span></td>
+                  <td class="py-2 px-2.5">💎 Electric Violet Diamond</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-purple-900/80 text-purple-200 font-bold">YES — SYNAPSE</span></td>
+                  <td class="py-2 px-2.5 text-orange-300">Orbit (V1 Nasociliary region)</td>
+                  <td class="py-2 px-2.5">功能屬 <strong>CN III</strong>（瞳孔／睫狀肌）；V1 感覺纖維只是路過此節不換元。</td>
+                </tr>
+                <tr class="tbl-row" data-focus-id="gang_ppg">
+                  <td class="py-2 px-2.5 font-bold text-purple-300">Pterygopalatine (PPG)<br><span class="text-[10px] font-normal text-slate-400">翼腭神經節</span></td>
+                  <td class="py-2 px-2.5">💎 Electric Violet Diamond</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-purple-900/80 text-purple-200 font-bold">YES — SYNAPSE</span></td>
+                  <td class="py-2 px-2.5 text-orange-300">Pterygopalatine Fossa (under V2)</td>
+                  <td class="py-2 px-2.5">功能屬 <strong>CN VII 上路</strong>（大岩神經換元 → 借道 V2/V1 至淚腺與鼻腭）。</td>
+                </tr>
+                <tr class="tbl-row" data-focus-id="gang_subm">
+                  <td class="py-2 px-2.5 font-bold text-purple-300">Submandibular Ganglion<br><span class="text-[10px] font-normal text-slate-400">下頷下神經節</span></td>
+                  <td class="py-2 px-2.5">💎 Electric Violet Diamond</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-purple-900/80 text-purple-200 font-bold">YES — SYNAPSE</span></td>
+                  <td class="py-2 px-2.5 text-orange-300">Suspended from V3 Lingual n.</td>
+                  <td class="py-2 px-2.5">功能屬 <strong>CN VII 下路</strong>（鼓索神經先搭 V3 再到此換元 → 頷下／舌下腺）。</td>
+                </tr>
+                <tr class="tbl-row" data-focus-id="gang_otic">
+                  <td class="py-2 px-2.5 font-bold text-purple-300">Otic Ganglion<br><span class="text-[10px] font-normal text-slate-400">耳神經節</span></td>
+                  <td class="py-2 px-2.5">💎 Electric Violet Diamond</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-purple-900/80 text-purple-200 font-bold">YES — SYNAPSE</span></td>
+                  <td class="py-2 px-2.5 text-orange-300">Strictly medial to V3 (below Foramen Ovale)</td>
+                  <td class="py-2 px-2.5">功能屬 <strong>CN IX</strong>（小岩神經換元 → 借道 V3 耳顳神經至腮腺）。</td>
+                </tr>
+                <tr class="tbl-row" data-focus-id="sens_trig">
+                  <td class="py-2 px-2.5 font-bold text-slate-300">Trigeminal (Semilunar) Ganglion<br><span class="text-[10px] font-normal text-slate-400">三叉神經節 (CN V)</span></td>
+                  <td class="py-2 px-2.5 text-slate-400">⚪ Frosted Slate Crescent</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">NO — SENSORY ONLY</span></td>
+                  <td class="py-2 px-2.5">Meckel's Cave (splits into V1/V2/V3)</td>
+                  <td class="py-2 px-2.5"><strong>純一般感覺細胞體（GSA）！</strong>不含副交感神經元，無副交感換元。</td>
+                </tr>
+                <tr class="tbl-row" data-focus-id="sens_gen">
+                  <td class="py-2 px-2.5 font-bold text-slate-300">Geniculate Ganglion<br><span class="text-[10px] font-normal text-slate-400">膝狀神經節 (CN VII)</span></td>
+                  <td class="py-2 px-2.5 text-slate-400">⚪ Frosted Slate Fusiform</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">NO — PASS-THROUGH</span></td>
+                  <td class="py-2 px-2.5">Genu of Facial Canal (CN VII)</td>
+                  <td class="py-2 px-2.5"><strong>味覺感覺細胞體（SVA）！</strong>大岩神經與鼓索神經的副交感纖維直接穿過不換元。</td>
+                </tr>
+                <tr class="tbl-row" data-focus-id="sens_ix_inf">
+                  <td class="py-2 px-2.5 font-bold text-slate-300">Inferior (Petrosal) Ganglion of IX<br><span class="text-[10px] font-normal text-slate-400">舌咽神經下神經節 (CN IX)</span></td>
+                  <td class="py-2 px-2.5 text-slate-400">⚪ Frosted Slate Fusiform</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">NO — PASS-THROUGH</span></td>
+                  <td class="py-2 px-2.5">Below Jugular Foramen (CN IX)</td>
+                  <td class="py-2 px-2.5"><strong>內臟感覺與味覺細胞體！</strong>CN IX 副交感纖維由此分出鼓室神經，完全不換元。</td>
+                </tr>
+                <tr class="tbl-row" data-focus-id="sens_x_nod">
+                  <td class="py-2 px-2.5 font-bold text-slate-300">Inferior (Nodose) Ganglion of X<br><span class="text-[10px] font-normal text-slate-400">迷走神經下神經節 (CN X)</span></td>
+                  <td class="py-2 px-2.5 text-slate-400">⚪ Frosted Slate Fusiform</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">NO — PASS-THROUGH</span></td>
+                  <td class="py-2 px-2.5">Below Jugular Foramen (CN X)</td>
+                  <td class="py-2 px-2.5"><strong>內臟感覺細胞體（GVA）！</strong>CN X 副交感節前纖維直接穿過直下胸腹內臟不換元。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- TAB 4: LAYERS & MASTER TABLE                                          -->
+      <!-- ===================================================================== -->
+      <section id="tab-layers" class="hidden panel-card p-4 space-y-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs sm:text-sm font-bold text-slate-100">
+              Independent Functional Layer Switches <span class="font-normal text-slate-400">9 大功能圖層獨立開關</span>
+            </h2>
+            <button type="button" id="layers-reset-btn" class="ui-btn rounded-md px-2.5 py-1 text-[11px]">Reset All ON 全部開啟</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs" id="layer-switches-grid">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-600">
+              <input type="checkbox" data-layer="cn_gold" checked class="accent-yellow-400 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#facc15;"></span>
+              <span><strong>CN I–XII Gold</strong> <span class="text-slate-400">一般腦神經主幹</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-600">
+              <input type="checkbox" data-layer="cn_v" checked class="accent-orange-400 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#fb923c;"></span>
+              <span><strong>CN V Orange</strong> <span class="text-slate-400">三叉神經借道幹道</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-600">
+              <input type="checkbox" data-layer="nuclei" checked class="accent-rose-500 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#f43f5e;"></span>
+              <span><strong>4 Nuclei Magenta</strong> <span class="text-slate-400">腦幹 4 副交感核</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-600">
+              <input type="checkbox" data-layer="pre" checked class="accent-sky-400 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#38bdf8;"></span>
+              <span><strong>Preganglionic Cyan</strong> <span class="text-slate-400">節前專車纖維</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-purple-700/60 cursor-pointer hover:border-purple-500">
+              <input type="checkbox" data-layer="synapse" checked class="accent-purple-400 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#c084fc; box-shadow:0 0 6px #c084fc;"></span>
+              <span><strong>💎 4 Synapse Ganglia Violet</strong> <span class="text-purple-300">副交感換元節</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer hover:border-slate-500">
+              <input type="checkbox" data-layer="sensory" checked class="accent-slate-400 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#94a3b8;"></span>
+              <span><strong>⚪ Pass-Through Sensory</strong> <span class="text-slate-400">霧灰路過感覺節</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-600">
+              <input type="checkbox" data-layer="post" checked class="accent-emerald-400 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#34d399;"></span>
+              <span><strong>Postganglionic Emerald</strong> <span class="text-slate-400">借道節後纖維</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-600">
+              <input type="checkbox" data-layer="targets" checked class="accent-pink-400 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#fb7185;"></span>
+              <span><strong>Target Glands</strong> <span class="text-slate-400">終點腺體與器官</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-600">
+              <input type="checkbox" data-layer="brainstem" checked class="accent-slate-500 w-4 h-4" />
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:#64748b;"></span>
+              <span><strong>Brainstem &amp; Reference</strong> <span class="text-slate-400">半透明腦幹</span></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Master Comparison Table (Clickable to Jump Straight to Route in 3D) -->
+        <div class="space-y-2 pt-2 border-t border-slate-800">
+          <h3 class="text-xs sm:text-sm font-bold text-slate-100">
+            Master 5-Pathway Comparison Table <span class="font-normal text-cyan-300">副交感 5 大路徑總整理（點擊任一列直接跳轉 3D 導覽）</span>
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 bg-slate-900/90 text-slate-400">
+                  <th class="py-2 px-2.5">Nucleus 核 (Magenta)</th>
+                  <th class="py-2 px-2.5">Preganglionic + ⚪ Pass-Through Sensory</th>
+                  <th class="py-2 px-2.5">💎 Synapse Ganglion (Violet)</th>
+                  <th class="py-2 px-2.5">CN V Hitchhike Branch 借道 (Emerald/Amber)</th>
+                  <th class="py-2 px-2.5">Target 終點</th>
+                </tr>
+              </thead>
+              <tbody id="master-table-body" class="divide-y divide-slate-800/80 text-slate-200">
+                <tr class="tbl-row" data-jump="cn3">
+                  <td class="py-2 px-2.5 font-semibold text-rose-300">Edinger-Westphal<br><span class="text-[10px] text-slate-400">Midbrain (CN III)</span></td>
+                  <td class="py-2 px-2.5 text-sky-300">CN III Inferior Div.<br><span class="text-[10px] text-slate-400">⚪ 無路過感覺節</span></td>
+                  <td class="py-2 px-2.5 font-bold text-purple-300">💎 Ciliary Ganglion<br><span class="text-[10px] font-normal text-slate-400">睫狀神經節</span></td>
+                  <td class="py-2 px-2.5 text-emerald-300">Short Ciliary (with V1 Nasociliary)<br><span class="text-[10px] text-slate-400">伴 V1 鼻睫</span></td>
+                  <td class="py-2 px-2.5">Sphincter Pupillae &amp; Ciliary m.<br><span class="text-[10px] text-slate-400">瞳孔／睫狀肌</span></td>
+                </tr>
+                <tr class="tbl-row" data-jump="cn7_up">
+                  <td class="py-2 px-2.5 font-semibold text-rose-300">Superior Salivatory<br><span class="text-[10px] text-slate-400">Pons (CN VII Up)</span></td>
+                  <td class="py-2 px-2.5 text-sky-300">Greater Petrosal → Vidian<br><span class="text-[10px] text-amber-300">⚪ 路過 Geniculate (不換元!)</span></td>
+                  <td class="py-2 px-2.5 font-bold text-purple-300">💎 Pterygopalatine (PPG)<br><span class="text-[10px] font-normal text-slate-400">翼腭神經節</span></td>
+                  <td class="py-2 px-2.5 text-emerald-300">V2 Zygomaticotemporal → V1 Lacrimal; V2 Palatine<br><span class="text-[10px] text-slate-400">雙重轉乘</span></td>
+                  <td class="py-2 px-2.5">Lacrimal, Nasal &amp; Palatal Glands<br><span class="text-[10px] text-slate-400">淚腺、鼻腭腺</span></td>
+                </tr>
+                <tr class="tbl-row" data-jump="cn7_low">
+                  <td class="py-2 px-2.5 font-semibold text-rose-300">Superior Salivatory<br><span class="text-[10px] text-slate-400">Pons (CN VII Low)</span></td>
+                  <td class="py-2 px-2.5 text-sky-300">Chorda Tympani (先上 V3!)<br><span class="text-[10px] text-amber-300">⚪ 路過 Geniculate (不換元!)</span></td>
+                  <td class="py-2 px-2.5 font-bold text-purple-300">💎 Submandibular Ganglion<br><span class="text-[10px] font-normal text-slate-400">下頷下神經節</span></td>
+                  <td class="py-2 px-2.5 text-emerald-300">V3 Lingual Nerve<br><span class="text-[10px] text-slate-400">V3 舌神經</span></td>
+                  <td class="py-2 px-2.5">Submandibular &amp; Sublingual Glands<br><span class="text-[10px] text-slate-400">下頷／舌下腺</span></td>
+                </tr>
+                <tr class="tbl-row" data-jump="cn9">
+                  <td class="py-2 px-2.5 font-semibold text-rose-300">Inferior Salivatory<br><span class="text-[10px] text-slate-400">Medulla (CN IX)</span></td>
+                  <td class="py-2 px-2.5 text-sky-300">Tympanic → Lesser Petrosal<br><span class="text-[10px] text-amber-300">⚪ 路過 Inferior IX (不換元!)</span></td>
+                  <td class="py-2 px-2.5 font-bold text-purple-300">💎 Otic Ganglion<br><span class="text-[10px] font-normal text-slate-400">耳神經節 (V3 內側)</span></td>
+                  <td class="py-2 px-2.5 text-emerald-300">V3 Auriculotemporal n.<br><span class="text-[10px] text-slate-400">V3 耳顳神經</span></td>
+                  <td class="py-2 px-2.5">Parotid Gland<br><span class="text-[10px] text-slate-400">腮腺</span></td>
+                </tr>
+                <tr class="tbl-row" data-jump="cn10">
+                  <td class="py-2 px-2.5 font-semibold text-rose-300">Dorsal Motor X<br><span class="text-[10px] text-slate-400">Medulla (CN X)</span></td>
+                  <td class="py-2 px-2.5 text-sky-300">Direct Long Vagus Trunk<br><span class="text-[10px] text-amber-300">⚪ 路過 Nodose X (不換元!)</span></td>
+                  <td class="py-2 px-2.5 text-slate-300">Intramural Ganglia<br><span class="text-[10px] text-slate-400">器官壁內終末節</span></td>
+                  <td class="py-2 px-2.5 text-slate-400">NONE (Direct — 不借道 CN V)</td>
+                  <td class="py-2 px-2.5">Heart, Lungs &amp; GI Tract<br><span class="text-[10px] text-slate-400">心、肺、消化道</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- FOOTER & STANDALONE HTML DOWNLOAD BUTTON                              -->
+      <!-- ===================================================================== -->
+      <footer class="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-1 pb-6">
+        <p class="text-[11px] text-slate-500">
+          02_cranial_nerves_hitchhiking_3d — 4 Parasympathetic Relay Ganglia vs. Pass-Through Sensory Ganglia • Bilateral Symmetry • Three.js r128
+        </p>
+        <button type="button" id="download-html-btn" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-lg shadow-purple-950/50 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"></path>
+          </svg>
+          Download 02_cranial_nerves_hitchhiking_3d.html (下載離線版 HTML)
+        </button>
+      </footer>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. COLOR SYSTEM CONSTANTS
+      // =========================================================================
+      var COL = {
+        bg: 0x05070b,
+        gold1: 0xfacc15,
+        gold2: 0xeab308,
+        amber1: 0xfb923c,
+        amber2: 0xf97316,
+        amber3: 0xea580c,
+        magenta: 0xf43f5e,
+        cyan: 0x38bdf8,
+        violet: 0xc084fc,
+        violetDeep: 0xa855f7,
+        lavenderHalo: 0xf3e8ff,
+        sensorySlate: 0x94a3b8,
+        emerald: 0x34d399,
+        targetIdle: 0x64748b,
+        targetActive: 0xfb7185
+      };
+
+      // =========================================================================
+      // 2. COMPLETE ANATOMICAL ITEMS DATABASE
+      // =========================================================================
+      var ITEMS = [
+        // --- 4 PARASYMPATHETIC NUCLEI (Magenta) ---
+        { id: 'nuc_ew',   cn: 'CN3',  layer: 'nuclei', colorHex: COL.magenta, css: '#f43f5e', badge: 'NUCLEUS · CN III', en: 'Edinger-Westphal Nucleus', zh: '愛丁格-韋斯特法爾核 (中腦)', role: 'Preganglionic parasympathetic origin for CN III (Midbrain, Superior Colliculus level).', pearl: '控制瞳孔對光收縮（Miosis）與水晶體看近調焦（Accommodation）。' },
+        { id: 'nuc_ssn',  cn: 'CN7',  layer: 'nuclei', colorHex: COL.magenta, css: '#f43f5e', badge: 'NUCLEUS · CN VII', en: 'Superior Salivatory Nucleus', zh: '上唾液核 (橋腦)', role: 'Preganglionic origin for BOTH CN VII pathways (Greater Petrosal & Chorda Tympani).', pearl: '4 大核中最忙碌：同時管流淚／鼻水（PPG）與下頷下／舌下唾液腺（Submandibular）。' },
+        { id: 'nuc_isn',  cn: 'CN9',  layer: 'nuclei', colorHex: COL.magenta, css: '#f43f5e', badge: 'NUCLEUS · CN IX', en: 'Inferior Salivatory Nucleus', zh: '下唾液核 (上延腦)', role: 'Preganglionic parasympathetic origin for CN IX → Otic Ganglion → Parotid Gland.', pearl: '專責腮腺分泌，纖維經鼓室神經與小岩神經前往耳神經節。' },
+        { id: 'nuc_dmnx', cn: 'CN10', layer: 'nuclei', colorHex: COL.magenta, css: '#f43f5e', badge: 'NUCLEUS · CN X', en: 'Dorsal Motor Nucleus of Vagus', zh: '迷走神經背側運動核 (延腦)', role: 'Elongated dorsal medullary nucleus driving direct thoracoabdominal parasympathetic outflow.', pearl: '供應全身 >75% 副交感輸出，直走 CN X 不借道三叉神經。' },
+
+        // --- 4 PARASYMPATHETIC RELAY GANGLIA (💎 Electric Violet Diamond + Pulsing Lavender Halo) ---
+        { id: 'gang_cil',  cn: 'CN3',  layer: 'synapse', colorHex: COL.violet, css: '#c084fc', badge: '💎 PARASYMPATHETIC SYNAPSE', en: 'Ciliary Ganglion', zh: '睫狀神經節 (解剖掛 V1 · 功能屬 CN III)', role: 'Synaptic relay station for CN III preganglionic fibers in posterior orbit (lateral to CN II).', pearl: '在此換元！CN III 副交感纖維換成短睫狀神經；V1 鼻睫感覺纖維則是純路過此節不換元。' },
+        { id: 'gang_ppg',  cn: 'CN7',  layer: 'synapse', colorHex: COL.violet, css: '#c084fc', badge: '💎 PARASYMPATHETIC SYNAPSE', en: 'Pterygopalatine Ganglion (PPG)', zh: '翼腭神經節 (解剖掛 V2 · 功能屬 CN VII 上路)', role: 'Synaptic relay station suspended beneath V2 Maxillary trunk in pterygopalatine fossa.', pearl: '在此換元！大岩神經換元後交棒給 V2 顴顳神經（轉乘 V1 淚腺）與 V2 腭鼻分支。' },
+        { id: 'gang_subm', cn: 'CN7',  layer: 'synapse', colorHex: COL.violet, css: '#c084fc', badge: '💎 PARASYMPATHETIC SYNAPSE', en: 'Submandibular Ganglion', zh: '下頷下神經節 (解剖掛 V3 舌神經 · 功能屬 CN VII 下路)', role: 'Synaptic relay station suspended from V3 Lingual Nerve on hyoglossus.', pearl: '在此換元！特別考點：鼓索神經先搭上 V3 舌神經才抵達此節換元，再支配頷下／舌下腺。' },
+        { id: 'gang_otic', cn: 'CN9',  layer: 'synapse', colorHex: COL.violet, css: '#c084fc', badge: '💎 PARASYMPATHETIC SYNAPSE', en: 'Otic Ganglion', zh: '耳神經節 (緊貼 V3 內側 · 功能屬 CN IX)', role: 'Synaptic relay station tucked strictly medial to V3 trunk right below Foramen Ovale.', pearl: '在此換元！小岩神經換元後立刻搭 V3 耳顳神經便車直達腮腺。' },
+        { id: 'gang_x',    cn: 'CN10', layer: 'synapse', colorHex: COL.violetDeep, css: '#a855f7', badge: '💎 INTRAMURAL SYNAPSE (CN X)', en: 'Intramural / Terminal Ganglia (CN X)', zh: '器官壁內終末神經節 (CN X)', role: 'Microscopic terminal ganglia embedded directly inside walls of heart, lungs, and GI tract.', pearl: 'CN X 沒有頭部大型獨立神經節，節前纖維一路直達器官壁內才換元。' },
+
+        // --- 4 PASS-THROUGH SENSORY GANGLIA (⚪ Muted Frosted Slate-Gray, Matte, ZERO Glow, ZERO Halo) ---
+        { id: 'sens_trig',   cn: 'CN5',  layer: 'sensory', colorHex: COL.sensorySlate, css: '#94a3b8', badge: '⚪ SENSORY PASS-THROUGH — NO SYNAPSE', en: 'Trigeminal (Semilunar) Ganglion', zh: '三叉神經節 (CN V · 純感覺不換元)', role: 'Flattened translucent crescent in Meckel\'s cave containing GSA sensory cell bodies for V1, V2, V3.', pearl: '避坑重點：三叉神經節只有一般感覺細胞體，完全沒有副交感神經元或副交感換元！' },
+        { id: 'sens_gen',    cn: 'CN7',  layer: 'sensory', colorHex: COL.sensorySlate, css: '#94a3b8', badge: '⚪ SENSORY PASS-THROUGH — NO SYNAPSE', en: 'Geniculate Ganglion', zh: '膝狀神經節 (CN VII · 副交感純路過不換元)', role: 'Smooth frosted fusiform swelling at the bend of Facial Canal containing taste (SVA) sensory cell bodies.', pearl: '經典考試陷阱！CN VII 的大岩神經與鼓索神經副交感纖維都是「直接穿過」膝狀神經節不換元！' },
+        { id: 'sens_ix_inf', cn: 'CN9',  layer: 'sensory', colorHex: COL.sensorySlate, css: '#94a3b8', badge: '⚪ SENSORY PASS-THROUGH — NO SYNAPSE', en: 'Inferior (Petrosal) Ganglion of CN IX', zh: '舌咽神經下神經節 (CN IX · 副交感純路過不換元)', role: 'Smooth frosted fusiform swelling just below Jugular Foramen where Tympanic nerve arises.', pearl: '避坑重點：內含舌後 1/3 味覺與內臟感覺細胞體；副交感纖維直接穿過分出鼓室神經，完全不在此換元！' },
+        { id: 'sens_x_nod',  cn: 'CN10', layer: 'sensory', colorHex: COL.sensorySlate, css: '#94a3b8', badge: '⚪ SENSORY PASS-THROUGH — NO SYNAPSE', en: 'Inferior (Nodose) Ganglion of CN X', zh: '迷走神經下神經節 (CN X · 副交感純路過不換元)', role: 'Smooth frosted fusiform swelling on CN X below Jugular Foramen containing visceral sensory (GVA) cell bodies.', pearl: '避坑重點：迷走神經背核發出的副交感節前纖維直接穿過此節一路下達胸腹，絕不在此換元！' },
+
+        // --- PREGANGLIONIC FIBERS (Electric Cyan) ---
+        { id: 'pre_cn3',     cn: 'CN3',  layer: 'pre', colorHex: COL.cyan, css: '#38bdf8', badge: '[Preganglionic · CN III]', en: 'CN III Preganglionic (Inferior Div.)', zh: 'CN III 節前纖維（下支 → 睫狀節）', role: 'Carries EW nucleus preganglionic axons via CN III Inferior Division into Ciliary Ganglion.', pearl: '不經過任何感覺神經節，直接從腦幹專車開進睫狀神經節。' },
+        { id: 'pre_cn7_up',  cn: 'CN7',  layer: 'pre', colorHex: COL.cyan, css: '#38bdf8', badge: '[Preganglionic · CN VII-Up]', en: 'Greater Petrosal → Vidian Nerve', zh: '大岩神經 → 翼管神經 (CN VII 上路節前)', role: 'Passes straight through Geniculate Ganglion (NO synapse) → Pterygoid Canal → PPG.', pearl: '在破裂孔匯合交感深岩神經形成翼管神經進入翼腭窩。' },
+        { id: 'pre_cn7_low', cn: 'CN7',  layer: 'pre', colorHex: COL.cyan, css: '#38bdf8', badge: '[Preganglionic · CN VII-Low]', en: 'Chorda Tympani (joins V3 Lingual)', zh: '鼓索神經 (過中耳先併入 V3 舌神經)', role: 'Passes through Geniculate Ganglion (NO synapse) → lateral middle ear → Petrotympanic fissure → boards V3 Lingual.', pearl: '唯一在「換元前」就先搭上 V3 舌神經便車的節前纖維！' },
+        { id: 'pre_cn9',     cn: 'CN9',  layer: 'pre', colorHex: COL.cyan, css: '#38bdf8', badge: '[Preganglionic · CN IX]', en: 'Tympanic → Tympanic Plexus → Lesser Petrosal', zh: '鼓室神經 → 鼓室叢 → 小岩神經 (CN IX 節前)', role: 'Passes straight through Inferior Ganglion of IX (NO synapse) → middle ear medial wall → Lesser Petrosal → Otic Ganglion.', pearl: '鼓室神經鋪在中耳內側壁鼓岬成鼓室叢，但副交感纖維直接穿過不換元收束成小岩神經。' },
+        { id: 'pre_cn10',    cn: 'CN10', layer: 'pre', colorHex: COL.cyan, css: '#38bdf8', badge: '[Direct Preganglionic · CN X]', en: 'CN X Long Visceral Preganglionic', zh: '迷走神經長距內臟節前纖維 (不借道)', role: 'Passes straight through Nodose Ganglion (NO synapse) → neck & thorax → Intramural ganglia.', pearl: '對照組：超長節前專車直達胸腹器官壁內，完全不借道三叉神經。' },
+
+        // --- POSTGANGLIONIC HITCHHIKING FIBERS (Neon Emerald Green) ---
+        { id: 'post_cn3',     cn: 'CN3',  layer: 'post', colorHex: COL.emerald, css: '#34d399', badge: '[Hitchhike · on V1]', en: 'Short Ciliary Nerves (with V1 Nasociliary)', zh: '短睫狀神經 (伴 V1 鼻睫入眼球)', role: 'Postganglionic CN III fibers co-traveling with V1 Nasociliary axons into posterior sclera.', pearl: '支配瞳孔括約肌（縮瞳）與睫狀肌（調焦）。' },
+        { id: 'post_cn7_up',  cn: 'CN7',  layer: 'post', colorHex: COL.emerald, css: '#34d399', badge: '[Hitchhike · V2→V1]', en: 'CN VII → V2 Zygomaticotemporal → V1 Lacrimal & V2 Palatine', zh: 'CN VII 上路借道 (V2 轉 V1 淚腺；V2 腭鼻)', role: 'Postganglionic PPG fibers hitchhiking V2 Zygomaticotemporal → jumping to V1 Lacrimal, plus V2 Palatine/Nasal.', pearl: '經典雙重轉乘：先搭 V2 再跳槽上 V1 淚腺神經！' },
+        { id: 'post_cn7_low', cn: 'CN7',  layer: 'post', colorHex: COL.emerald, css: '#34d399', badge: '[Hitchhike · on V3]', en: 'CN VII Postganglionic (V3 Lingual → Glands)', zh: 'CN VII 下路節後 (至下頷下／舌下腺)', role: 'Postganglionic fibers from Submandibular Ganglion directly to Submandibular gland and via V3 Lingual to Sublingual gland.', pearl: '負責下頷下腺與舌下腺唾液分泌。' },
+        { id: 'post_cn9',     cn: 'CN9',  layer: 'post', colorHex: COL.emerald, css: '#34d399', badge: '[Hitchhike · on V3]', en: 'CN IX → V3 Auriculotemporal (Parotid)', zh: 'CN IX 節後借道 V3 耳顳神經至腮腺', role: 'Postganglionic fibers from Otic Ganglion riding Amber V3 Auriculotemporal Nerve to Parotid Gland.', pearl: '口訣：CN VII 只是穿過腮腺，真正支配腮腺分泌的是借道 V3 耳顳神經的 CN IX！' },
+        { id: 'post_cn10',    cn: 'CN10', layer: 'post', colorHex: COL.emerald, css: '#34d399', badge: '[Direct · No CN V]', en: 'CN X Short Intramural Postganglionic', zh: 'CN X 極短器官壁內節後纖維 (不借道)', role: 'Very short postganglionic fibers inside visceral organ walls.', pearl: '零借道，直接在心肺與腸胃壁內作用。' },
+
+        // --- 12 CN MAIN BRANCHES (Bright Gold) ---
+        { id: 'cn1_main',  cn: 'CN1',  layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN I: Olfactory Bulb & Tract', zh: '嗅球與嗅束', role: 'Pure special sensory (SVA) for smell.', pearl: '唯一直接連至大腦端腦、不經腦幹與視丘的腦神經。' },
+        { id: 'cn2_nerve', cn: 'CN2',  layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN II: Optic Nerve', zh: '視神經 (視神經管)', role: 'Pure special sensory (SSA) from retina to optic chiasm.', pearl: '屬於中樞白質束延伸，外包腦膜。' },
+        { id: 'cn2_tract', cn: 'CN2',  layer: 'cn_gold', colorHex: COL.gold2, css: '#eab308', badge: '[Continuation]', en: 'CN II: Optic Chiasm & Optic Tract', zh: '視交叉與視徑', role: 'Midline decussation of nasal retinal fibers continuing to LGN.', pearl: '垂體腫瘤壓迫視交叉會導致雙顳側偏盲。' },
+        { id: 'cn3_trunk', cn: 'CN3',  layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN III: Oculomotor Main Trunk', zh: '動眼神經主幹', role: 'Ventral midbrain → cavernous sinus lateral wall → SOF.', pearl: '副交感纖維走在外層，動脈瘤壓迫最先引起瞳孔散大。' },
+        { id: 'cn3_divs',  cn: 'CN3',  layer: 'cn_gold', colorHex: COL.gold2, css: '#eab308', badge: '[Branches]', en: 'CN III: Superior & Inferior Divisions', zh: '動眼神經上支與下支', role: 'Extraocular motor branches; Inferior div. carries parasympathetic root.', pearl: '上支純運動；下支分出副交感根至睫狀神經節。' },
+        { id: 'cn4_main',  cn: 'CN4',  layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN IV: Trochlear Nerve (Dorsal Exit)', zh: '滑車神經 (唯一背側出腦幹)', role: 'Exits dorsal midbrain → tentorial free edge → Superior Oblique.', pearl: '12 對中唯一從腦幹背面穿出的腦神經。' },
+
+        // --- CN V TRIGEMINAL HIGHWAYS (Amber Orange) ---
+        { id: 'cn5_root',  cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host Trunk]', en: 'CN V: Trigeminal Sensory & Motor Root', zh: '三叉神經根 (進入三叉神經節)', role: 'Exits mid-lateral pons into Meckel\'s cave.', pearl: '分出 V1、V2、V3 三條頭部借道幹道。' },
+        { id: 'cn5_v1_fn', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber2, css: '#f97316', badge: '[Host V1]', en: 'V1: Frontal & Nasociliary Nerve', zh: '眼神經：額神經與鼻睫神經', role: 'Via Superior Orbital Fissure; Nasociliary co-travels with CN III Short Ciliary.', pearl: '鼻睫神經感覺纖維穿過睫狀神經節不換元。' },
+        { id: 'cn5_v1_lac',cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host V1 · CN VII]', en: 'V1: Lacrimal Nerve [Host for CN VII]', zh: '淚腺神經 [CN VII 借道終點]', role: 'Lateral SOF → Lacrimal Gland; final carrier for CN VII secretomotor fibers.', pearl: '接收來自 V2 顴顳神經轉交的催淚纖維。' },
+        { id: 'cn5_v2_tr', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber2, css: '#f97316', badge: '[Host V2]', en: 'V2: Maxillary Trunk & Infraorbital', zh: '上頷神經主幹與眶下神經 (圓孔)', role: 'Foramen Rotundum → roof of PPG fossa → Infraorbital canal.', pearl: '翼腭神經節直接懸掛在 V2 主幹下方。' },
+        { id: 'cn5_v2_zyg',cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host V2 · CN VII]', en: 'V2: Zygomatic → Zygomaticotemporal [Host for CN VII]', zh: '顴神經→顴顳神經 [CN VII 借道橋樑]', role: 'Inferior orbital fissure → lateral orbit → communicating branch to V1 Lacrimal.', pearl: '負責將 CN VII 節後纖維由 V2 轉乘至 V1 的關鍵橋樑。' },
+        { id: 'cn5_v2_pal',cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host V2 · CN VII]', en: 'V2: Palatine & Nasal Branches [Host for CN VII]', zh: '腭與鼻神經分支 [CN VII 借道]', role: 'Greater/Lesser palatine canals & sphenopalatine foramen.', pearl: '搭載 CN VII PPG 節後纖維至鼻腔與硬／軟腭腺體。' },
+        { id: 'cn5_v3_tr', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber2, css: '#f97316', badge: '[Host V3]', en: 'V3: Mandibular Trunk (Foramen Ovale)', zh: '下頷神經主幹 (經卵圓孔)', role: 'Drops through Foramen Ovale into infratemporal fossa.', pearl: '耳神經節（Otic）緊貼在 V3 主幹的內側面。' },
+        { id: 'cn5_v3_at', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host V3 · CN IX]', en: 'V3: Auriculotemporal Nerve [Host for CN IX]', zh: '耳顳神經 [CN IX 借道至腮腺]', role: 'Encircles middle meningeal artery → posterior to TMJ → Parotid & temple.', pearl: '搭載 CN IX 節後纖維進入腮腺。' },
+        { id: 'cn5_v3_lin',cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host V3 · CN VII]', en: 'V3: Lingual Nerve [Host for CN VII]', zh: '舌神經 [CN VII 借道至頷下/舌下腺]', role: 'Infratemporal fossa → floor of mouth → anterior 2/3 tongue.', pearl: '先接收鼓索神經節前纖維，再懸掛下頷下神經節。' },
+        { id: 'cn5_v3_ia', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber3, css: '#ea580c', badge: '[Non-Host V3]', en: 'V3: Inferior Alveolar Nerve', zh: '下齒槽神經 (不參與借道)', role: 'Mandibular foramen → lower teeth → mental foramen.', pearl: '牙科麻醉目標，不攜帶副交感借道纖維。' },
+
+        { id: 'cn6_main',  cn: 'CN6',  layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN VI: Abducens Nerve', zh: '外展神經 (Dorello 管 → 海綿竇內)', role: 'Pontomedullary junction → inside cavernous sinus → Lateral Rectus.', pearl: '緊貼內頸動脈外側泡在海綿竇靜脈腔內。' },
+        { id: 'cn7_trunk', cn: 'CN7',  layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN VII: Facial Canal Main Trunk', zh: '顏面神經主幹 (經內聽道與膝狀彎)', role: 'CPA → Internal Acoustic Meatus → passes Geniculate Ganglion → Stylomastoid foramen.', pearl: '副交感纖維於此主幹內經過膝狀神經節但不換元。' },
+        { id: 'cn7_motor', cn: 'CN7',  layer: 'cn_gold', colorHex: COL.gold2, css: '#eab308', badge: '[Motor Branches]', en: 'CN VII: Facial Expression Motor Branches', zh: '顏面表情肌五大分支', role: 'Traverses parotid gland (without innervating it) to muscles of facial expression.', pearl: '穿過腮腺但不支配腮腺分泌！' },
+        { id: 'cn8_main',  cn: 'CN8',  layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN VIII: Vestibulocochlear Nerve', zh: '前庭耳蝸神經', role: 'CPA → Internal Acoustic Meatus → Vestibular & Cochlear divisions.', pearl: '純特殊感覺（聽覺與平衡）。' },
+        { id: 'cn9_trunk', cn: 'CN9',  layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN IX: Glossopharyngeal Trunk', zh: '舌咽神經主幹 (經頸靜脈孔)', role: 'Upper lateral medulla → Jugular Foramen → passes Inferior Ganglion.', pearl: '與 CN X, XI 同出頸靜脈孔。' },
+        { id: 'cn9_dist',  cn: 'CN9',  layer: 'cn_gold', colorHex: COL.gold2, css: '#eab308', badge: '[Branches]', en: 'CN IX: Pharyngeal & Posterior Tongue', zh: '咽支與舌後 1/3 分支', role: 'Stylopharyngeus, pharyngeal plexus, carotid sinus, posterior 1/3 tongue.', pearl: '咽反射（Gag reflex）的傳入支。' },
+        { id: 'cn10_trunk',cn: 'CN10', layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN X: Vagus Carotid-Sheath Trunk', zh: '迷走神經主幹 (經頸靜脈孔)', role: 'Medulla → Jugular Foramen → passes Nodose Ganglion → Carotid Sheath.', pearl: '位於內頸靜脈與頸動脈之間的後方溝槽。' },
+        { id: 'cn10_rln',  cn: 'CN10', layer: 'cn_gold', colorHex: COL.gold2, css: '#eab308', badge: '[Branch]', en: 'CN X: Recurrent Laryngeal Nerve', zh: '喉返神經', role: 'Loops under subclavian/aortic arch back to intrinsic laryngeal muscles.', pearl: '受損會導致聲音沙啞。' },
+        { id: 'cn11_main', cn: 'CN11', layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN XI: Accessory Nerve', zh: '副神經 (胸鎖乳突肌／斜方肌)', role: 'Spinal C1–C5 → Foramen Magnum → Jugular Foramen → SCM & Trapezius.', pearl: '純運動神經，跨過頸後三角。' },
+        { id: 'cn12_main', cn: 'CN12', layer: 'cn_gold', colorHex: COL.gold1, css: '#facc15', badge: '[Main Trunk]', en: 'CN XII: Hypoglossal Nerve', zh: '舌下神經 (經舌下神經管)', role: 'Preolivary sulcus → Hypoglossal Canal → tongue muscles.', pearl: '單側受損時伸舌偏向患側。' },
+
+        // --- TARGET ORGANS ---
+        { id: 'tgt_eye',     cn: 'CN3',  layer: 'targets', colorHex: COL.targetIdle, css: '#fb7185', badge: '[Target · CN III]', en: 'Eyeball (Pupil & Ciliary Body)', zh: '眼球（瞳孔括約肌與睫狀肌）', role: 'CN III parasympathetic effector.', pearl: '負責縮瞳與水晶體調焦。' },
+        { id: 'tgt_lac',     cn: 'CN7',  layer: 'targets', colorHex: COL.targetIdle, css: '#fb7185', badge: '[Target · CN VII-Up]', en: 'Lacrimal Gland', zh: '淚腺', role: 'CN VII upper route effector via V2→V1 hitchhike.', pearl: '副交感促進淚液分泌。' },
+        { id: 'tgt_nasal',   cn: 'CN7',  layer: 'targets', colorHex: COL.targetIdle, css: '#fb7185', badge: '[Target · CN VII-Up]', en: 'Nasal & Palatal Mucosa', zh: '鼻腔與腭黏膜腺體', role: 'CN VII upper route effector via V2 nasal/palatine branches.', pearl: '促進鼻腔與腭黏液分泌。' },
+        { id: 'tgt_subm',    cn: 'CN7',  layer: 'targets', colorHex: COL.targetIdle, css: '#fb7185', badge: '[Target · CN VII-Low]', en: 'Submandibular & Sublingual Glands', zh: '下頷下腺與舌下腺', role: 'CN VII lower route effector via Chorda Tympani & V3 Lingual.', pearl: '促進下頷下腺與舌下腺唾液分泌。' },
+        { id: 'tgt_parotid', cn: 'CN9',  layer: 'targets', colorHex: COL.targetIdle, css: '#fb7185', badge: '[Target · CN IX]', en: 'Parotid Gland', zh: '腮腺', role: 'CN IX effector via Otic Ganglion & V3 Auriculotemporal.', pearl: '由 CN IX 支配分泌（非 CN VII）。' },
+        { id: 'tgt_viscera', cn: 'CN10', layer: 'targets', colorHex: COL.targetIdle, css: '#fb7185', badge: '[Target · CN X]', en: 'Heart, Lungs & Upper GI Viscera', zh: '心、肺與胸腹內臟', role: 'CN X direct parasympathetic effector.', pearl: '迷走神經直接支配，不借道 CN V。' }
+      ];
+
+      var ITEM_MAP = {};
+      var itemVisibleMap = {};
+      ITEMS.forEach(function (it) {
+        ITEM_MAP[it.id] = it;
+        itemVisibleMap[it.id] = true;
+      });
+
+      // =========================================================================
+      // 3. 5-STATION WALKTHROUGH ROUTES (WITH PASS-THROUGH SENSORY CHECKS!)
+      // =========================================================================
+      var ROUTES = {
+        cn3: {
+          name: 'CN III → Ciliary (Pupil / Ciliary m.)',
+          s4En: '4. Short Ciliary (V1)', s4Zh: '伴 V1 短睫狀入眼球',
+          stations: [
+            { ids: ['nuc_ew'], cam: 'brainstem', title: '1. Nucleus: Edinger-Westphal Nucleus (Midbrain)', en: 'Parasympathetic command starts in the Neon Magenta Edinger-Westphal (EW) nucleus in the rostral midbrain.', zh: '第 1 站：訊號從中腦的「EW 核（洋紅）」發車，決定功能歸屬 CN III。' },
+            { ids: ['pre_cn3', 'cn3_trunk'], cam: 'orbit', title: '2. Preganglionic: CN III Inferior Division', pitfallType: 'none', pitfallMsg: '✅ No Pass-Through Sensory Ganglion along CN III preganglionic path (CN III 為純運動＋副交感神經，沿途無感覺神經節)。', en: 'Electric cyan preganglionic axons travel along the CN III trunk and branch via its Inferior Division straight toward the orbit.', zh: '第 2 站：電光青節前纖維沿 CN III 主幹與下支直奔眼眶深處。' },
+            { ids: ['gang_cil'], cam: 'orbit', title: '3. Synapse Station: 💎 Ciliary Ganglion (Electric Violet)', pitfallType: 'synapse', pitfallMsg: '💎 SYNAPSE HERE (真正換元點)：Ciliary Ganglion (睫狀神經節) — 解剖掛靠 V1 區域，功能專屬 CN III 副交感換元！', en: 'The preganglionic fiber synapses inside the glowing Electric Violet Ciliary Ganglion diamond (V1 sensory fibers simply pass through it without synapsing).', zh: '第 3 站：抵達電光紫鑽石「睫狀神經節」換元交棒！' },
+            { ids: ['post_cn3', 'cn5_v1_fn'], cam: 'orbit', title: '4. Hitchhike / Co-travel: Short Ciliary Nerves (with V1 Nasociliary)', en: 'Neon emerald postganglionic fibers exit via Short Ciliary Nerves alongside Amber V1 Nasociliary sensory fibers.', zh: '第 4 站：翡翠綠節後纖維經短睫狀神經伴隨 V1 鼻睫感覺纖維進入鞏膜。' },
+            { ids: ['tgt_eye'], cam: 'orbit', title: '5. Target Organ: Sphincter Pupillae & Ciliary Muscle', en: 'Constricts the pupil (miosis) and contracts the ciliary muscle for near-vision lens accommodation.', zh: '第 5 站：抵達眼球終點，收縮瞳孔括約肌與睫狀肌。' }
+          ],
+          crumbs: ['EW Nucleus', 'CN III Inf. Div.', '💎 Ciliary Ganglion', 'Short Ciliary (V1)', 'Pupil / Ciliary m.']
+        },
+        cn7_up: {
+          name: 'CN VII Upper → PPG → V2→V1 (Lacrimal / Nasal)',
+          s4En: '4. V2→V1 Hitchhike', s4Zh: 'V2 轉乘 V1 借道',
+          stations: [
+            { ids: ['nuc_ssn'], cam: 'brainstem', title: '1. Nucleus: Superior Salivatory Nucleus (Pons)', en: 'Signals launch from the Neon Magenta Superior Salivatory Nucleus in the caudal pons.', zh: '第 1 站：訊號從橋腦的「上唾液核（洋紅）」發車。' },
+            { ids: ['pre_cn7_up', 'cn7_trunk', 'sens_gen'], cam: 'ppg', title: '2. Preganglionic: Greater Petrosal → Vidian Nerve', pitfallType: 'passthrough', pitfallMsg: '⚠️ Pass-Through ONLY (No Synapse) — 路過不換元：Geniculate Ganglion (膝狀神經節，⚪ 霧灰扁橢球) 僅含味覺感覺細胞體，電光青節前脈衝直接穿過不換元！', en: 'Cyan fibers stream straight through the muted frosted gray Geniculate Ganglion WITHOUT synapsing, exiting as Greater Petrosal → Vidian nerve into the pterygopalatine fossa.', zh: '第 2 站：注意看 3D 畫面！電光青大岩神經直接穿過霧灰色的「膝狀神經節」不停留不換元，經翼管直奔翼腭窩。' },
+            { ids: ['gang_ppg'], cam: 'ppg', title: '3. Synapse Station: 💎 Pterygopalatine Ganglion / PPG', pitfallType: 'synapse', pitfallMsg: '💎 SYNAPSE HERE (真正換元點)：Pterygopalatine Ganglion (翼腭神經節) — 懸掛於 V2 下方，功能專屬 CN VII 副交感換元！', en: 'First neuron finally synapses inside the glowing Electric Violet PPG diamond hanging beneath V2.', zh: '第 3 站：抵達電光紫鑽石「翼腭神經節（PPG）」才真正換元交棒！' },
+            { ids: ['post_cn7_up', 'cn5_v2_tr', 'cn5_v2_zyg', 'cn5_v2_pal', 'cn5_v1_lac'], cam: 'ppg', title: '4. Double-Transfer Hitchhike: V2 Zygomaticotemporal → V1 Lacrimal', en: 'Emerald postganglionic fibers board Amber V2 Zygomaticotemporal and jump onto V1 Lacrimal Nerve; others ride V2 Palatine/Nasal branches.', zh: '第 4 站：經典雙重轉乘！翡翠綠節後先搭 V2 顴顳神經，再跳槽上 V1 淚腺神經；另一路搭 V2 腭／鼻分支。' },
+            { ids: ['tgt_lac', 'tgt_nasal'], cam: 'orbit', title: '5. Target: Lacrimal, Nasal & Palatal Glands', en: 'Stimulates tear production and nasal/palatal mucosal gland secretion.', zh: '第 5 站：抵達淚腺與鼻腭黏膜腺體終點。' }
+          ],
+          crumbs: ['Sup. Salivatory', 'Greater Petrosal (⚪過膝狀不換元)', '💎 PPG', 'V2→V1 Lacrimal / V2 Palatine', 'Lacrimal / Nasal']
+        },
+        cn7_low: {
+          name: 'CN VII Lower → Chorda → V3 → Submandibular',
+          s4En: '4. V3 Lingual Hitchhike', s4Zh: '借道 V3 舌神經',
+          stations: [
+            { ids: ['nuc_ssn'], cam: 'brainstem', title: '1. Nucleus: Superior Salivatory Nucleus (Pons)', en: 'Also originates from the Neon Magenta Superior Salivatory Nucleus in the lower pons.', zh: '第 1 站：同樣自橋腦「上唾液核（洋紅）」發車（CN VII 下路）。' },
+            { ids: ['pre_cn7_low', 'cn7_trunk', 'sens_gen', 'cn5_v3_lin'], cam: 'itf', title: '2. Preganglionic: Chorda Tympani (Boards V3 Lingual Early!)', pitfallType: 'passthrough', pitfallMsg: '⚠️ Pass-Through ONLY (No Synapse) — 路過不換元：Geniculate Ganglion (膝狀神經節，⚪ 霧灰) 只是純路過！而且鼓索神經在還沒換元前就先搭上 V3 舌神經！', en: 'Cyan Chorda Tympani passes straight through the frosted gray Geniculate Ganglion (NO synapse), crosses the lateral middle ear, and joins Amber V3 Lingual Nerve BEFORE synapsing.', zh: '第 2 站：電光青鼓索神經穿過霧灰膝狀神經節不換元，穿過中耳後「先併入 V3 舌神經」才前往神經節！' },
+            { ids: ['gang_subm'], cam: 'itf', title: '3. Synapse Station: 💎 Submandibular Ganglion', pitfallType: 'synapse', pitfallMsg: '💎 SYNAPSE HERE (真正換元點)：Submandibular Ganglion (下頷下神經節) — 懸掛於 V3 舌神經下方，CN VII 下路在此換元！', en: 'Synapses inside the glowing Electric Violet Submandibular Ganglion diamond suspended beneath V3 Lingual Nerve.', zh: '第 3 站：抵達懸掛在 V3 舌神經下方的電光紫鑽石「下頷下神經節」換元！' },
+            { ids: ['post_cn7_low', 'cn5_v3_lin'], cam: 'itf', title: '4. Postganglionic Distribution on V3 Lingual', en: 'Emerald postganglionic fibers descend directly to Submandibular Gland and re-join V3 Lingual forward to Sublingual Gland.', zh: '第 4 站：翡翠綠節後直接下達下頷下腺，並重回 V3 舌神經往前送至舌下腺。' },
+            { ids: ['tgt_subm'], cam: 'itf', title: '5. Target: Submandibular & Sublingual Glands', en: 'Stimulates salivation in submandibular and sublingual glands.', zh: '第 5 站：抵達下頷下腺與舌下腺終點。' }
+          ],
+          crumbs: ['Sup. Salivatory', 'Chorda Tympani (⚪過膝狀→先上V3)', '💎 Submandibular', 'V3 Lingual', 'Submand. / Subling.']
+        },
+        cn9: {
+          name: 'CN IX → Tympanic/Lesser Petrosal → Otic → V3 (Parotid)',
+          s4En: '4. V3 Auriculotemporal', s4Zh: '借道 V3 耳顳神經',
+          stations: [
+            { ids: ['nuc_isn'], cam: 'brainstem', title: '1. Nucleus: Inferior Salivatory Nucleus (Upper Medulla)', en: 'Command originates from the Neon Magenta Inferior Salivatory Nucleus in the upper medulla.', zh: '第 1 站：訊號從上延腦的「下唾液核（洋紅）」發車。' },
+            { ids: ['pre_cn9', 'cn9_trunk', 'sens_ix_inf'], cam: 'itf', title: '2. Preganglionic: Tympanic → Tympanic Plexus → Lesser Petrosal', pitfallType: 'passthrough', pitfallMsg: '⚠️ Pass-Through ONLY (No Synapse) — 路過不換元：Inferior (Petrosal) Ganglion of CN IX (舌咽下神經節，⚪ 霧灰) 僅含感覺細胞體，電光青節前纖維直接穿過分出鼓室神經，完全不換元！', en: 'Cyan fibers stream straight through the frosted gray Inferior Ganglion of CN IX (NO synapse), traverse the middle ear tympanic plexus, and emerge as Lesser Petrosal Nerve.', zh: '第 2 站：電光青纖維直接穿過霧灰色的「舌咽神經下神經節」不換元，經鼓室神經與鼓室叢續行成小岩神經。' },
+            { ids: ['gang_otic'], cam: 'itf', title: '3. Synapse Station: 💎 Otic Ganglion (Medial to V3)', pitfallType: 'synapse', pitfallMsg: '💎 SYNAPSE HERE (真正換元點)：Otic Ganglion (耳神經節) — 緊貼卵圓孔下方、V3 主幹內側，CN IX 在此換元！', en: 'Synapses inside the glowing Electric Violet Otic Ganglion diamond tucked strictly medial to the V3 trunk.', zh: '第 3 站：抵達緊貼 V3 內側的電光紫鑽石「耳神經節」才真正換元！' },
+            { ids: ['post_cn9', 'cn5_v3_at', 'cn5_v3_tr'], cam: 'itf', title: '4. Hitchhike: V3 Auriculotemporal Nerve', en: 'Emerald postganglionic fibers board Amber V3 Auriculotemporal Nerve heading posterolaterally to the parotid.', zh: '第 4 站：翡翠綠節後纖維立刻搭上琥珀橘「V3 耳顳神經」的順風車往後外側走。' },
+            { ids: ['tgt_parotid'], cam: 'itf', title: '5. Target: Parotid Gland', en: 'Delivers parasympathetic secretomotor innervation to the Parotid Gland.', zh: '第 5 站：抵達腮腺終點，促進腮腺分泌。' }
+          ],
+          crumbs: ['Inf. Salivatory', 'Tympanic→Lesser Petrosal (⚪過IX下節)', '💎 Otic Ganglion', 'V3 Auriculotemporal', 'Parotid Gland']
+        },
+        cn10: {
+          name: 'CN X → Direct Visceral (No CN V Hitchhike)',
+          s4En: '4. Direct (NO CN V)', s4Zh: '直達不借道對照',
+          stations: [
+            { ids: ['nuc_dmnx'], cam: 'brainstem', title: '1. Nucleus: Dorsal Motor Nucleus of Vagus (Medulla)', en: 'Long dorsal medullary column controlling thoracoabdominal parasympathetic tone.', zh: '第 1 站：延腦背側「迷走神經背側運動核（洋紅）」發車。' },
+            { ids: ['pre_cn10', 'cn10_trunk', 'sens_x_nod'], cam: 'anterolateral', title: '2. Preganglionic: Long CN X Visceral Trunk', pitfallType: 'passthrough', pitfallMsg: '⚠️ Pass-Through ONLY (No Synapse) — 路過不換元：Inferior (Nodose) Ganglion of CN X (迷走下神經節，⚪ 霧灰) 僅含內臟感覺細胞體，超長電光青節前纖維直接穿過不換元！', en: 'Ultra-long cyan preganglionic fibers stream straight through the frosted gray Nodose Ganglion WITHOUT synapsing all the way down into thorax and abdomen.', zh: '第 2 站：超長電光青節前纖維直接穿過霧灰色的「迷走下神經節」不換元，直奔胸腹腔！' },
+            { ids: ['gang_x'], cam: 'anterolateral', title: '3. Synapse Station: Intramural / Terminal Ganglia', pitfallType: 'synapse', pitfallMsg: '💎 SYNAPSE HERE (壁內換元)：CN X 沒有頭部大型神經節，直到目標器官壁內的微小終末神經節才換元！', en: 'Synapses inside tiny intramural ganglia embedded directly inside target organ walls.', zh: '第 3 站：抵達心、肺、腸胃壁內的微小「終末神經節」換元。' },
+            { ids: ['post_cn10'], cam: 'anterolateral', title: '4. Direct Outflow — ZERO CN V Hitchhiking!', en: 'Very short emerald postganglionic fibers act locally inside the organ wall — no reliance on Trigeminal (CN V) highways.', zh: '第 4 站：完全不借道三叉神經（CN V）！在器官壁內換成極短翡翠綠節後纖維。' },
+            { ids: ['tgt_viscera'], cam: 'anterolateral', title: '5. Target: Heart, Lungs & Upper GI Tract', en: 'Slows heart rate and promotes broncho-constriction and GI peristalsis/secretion.', zh: '第 5 站：抵達心、肺與胸腹消化道終點。' }
+          ],
+          crumbs: ['Dorsal Motor X', 'Long Vagus Trunk (⚪過Nodose節)', 'Intramural Ganglia', 'Direct (No CN V)', 'Heart / Lungs / GI']
+        }
+      };
+
+      var PARTNER_MAP = {
+        CN3: ['cn5_v1_fn'],
+        CN7: ['cn5_v1_lac', 'cn5_v2_zyg', 'cn5_v2_pal', 'cn5_v3_lin'],
+        CN9: ['cn5_v3_at'],
+        CN5: ['post_cn3', 'post_cn7_up', 'post_cn7_low', 'post_cn9']
+      };
+
+      // =========================================================================
+      // 4. GLOBAL STATE
+      // =========================================================================
+      var scene, camera, renderer, controls, raycaster, mouse;
+      var viewportWrap = document.getElementById('viewport-wrap');
+      var axesHelper = null, gridHelper = null;
+      var brainstemMeshes = [];
+      var registry = {};
+      var interactiveMeshes = [];
+      var pulseBeads = [];
+      var violetHalos = [];
+
+      var activeTab = 'walkthrough';
+      var activeRoute = 'all5';
+      var activeStation = 0;
+      var autoPlayTimer = null;
+
+      var activeCN12 = 'ALL';
+      var activeSingleId = null;
+      var partnerGlow = true;
+      var clickMode = 'whole';
+      var cnSoloMode = false;
+      var cnMixMode = false;
+      var selectedCNSet = new Set();
+      var searchForceAllCNs = false;
+
+      var gangliaCompareMode = 'both';
+      var activeTab3FocusId = null;
+
+      var showSynapseGanglia = true;
+      var showSensoryGanglia = true;
+      var isolate4SynapseOnly = false;
+      var currentSide = 'both';
+      var showPulse = true;
+      var showBSTargets = true;
+      var layerState = {
+        cn_gold: true, cn_v: true, nuclei: true, pre: true,
+        synapse: true, sensory: true, post: true, targets: true, brainstem: true
+      };
+
+      var camAnim = { active: false, startPos: new THREE.Vector3(), endPos: new THREE.Vector3(), startTarget: new THREE.Vector3(), endTarget: new THREE.Vector3(), progress: 0 };
+
+      var CAM_PRESETS = {
+        anterolateral: { pos: [10.4, 4.2, 12.8], target: [0, 0.5, 1.0] },
+        superior:      { pos: [0.2, 16.5, 4.2],  target: [0, 1.5, 1.2] },
+        orbit:         { pos: [5.5, 4.7, 8.5],   target: [1.8, 4.1, 3.2] },
+        ppg:           { pos: [6.4, 2.7, 8.2],   target: [1.7, 2.3, 2.6] },
+        itf:           { pos: [7.6, 0.7, 6.8],   target: [2.4, 0.0, 1.6] },
+        brainstem:     { pos: [5.0, 2.2, -9.2],  target: [0, 1.1, -2.8] }
+      };
+
+      function showError(msg) {
+        var el = document.getElementById('error-banner');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      // =========================================================================
+      // 5. 3D GEOMETRY BUILDERS
+      // =========================================================================
+      function regMesh(id, mesh, side, opts) {
+        opts = opts || {};
+        if (!registry[id]) registry[id] = { items: [] };
+        mesh.userData.itemId = id;
+        mesh.userData.side = side;
+        var mat = mesh.material;
+        registry[id].items.push({
+          mesh: mesh,
+          side: side,
+          baseOpacity: mat.opacity !== undefined ? mat.opacity : 1.0,
+          baseTrans: !!mat.transparent,
+          baseEmissive: mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 0.25,
+          isTarget: !!opts.isTarget,
+          isSensory: !!opts.isSensory,
+          isSynapseHalo: !!opts.isSynapseHalo
+        });
+        interactiveMeshes.push(mesh);
+        scene.add(mesh);
+        return mesh;
+      }
+
+      function makeTube(id, pts, radius, side, opts) {
+        opts = opts || {};
+        var meta = ITEM_MAP[id];
+        var col = opts.colorHex || (meta ? meta.colorHex : COL.gold1);
+        var vecs = pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); });
+        var curve = new THREE.CatmullRomCurve3(vecs);
+        var geom = new THREE.TubeGeometry(curve, opts.segs || 32, radius, opts.radSegs || 10, false);
+        var mat = new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: col,
+          emissiveIntensity: opts.emissive !== undefined ? opts.emissive : 0.28,
+          roughness: 0.32,
+          metalness: 0.14
+        });
+        var mesh = new THREE.Mesh(geom, mat);
+        regMesh(id, mesh, side);
+
+        if (opts.jointEnd) {
+          var ring = new THREE.Mesh(
+            new THREE.TorusGeometry(radius * 1.4, 0.022, 8, 20),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.78 })
+          );
+          ring.position.copy(vecs[vecs.length - 1]);
+          ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), curve.getTangent(1).normalize());
+          regMesh(id, ring, side);
+        }
+        return { mesh: mesh, curve: curve };
+      }
+
+      function makeNucleus(id, pos, r, len, side) {
+        var mat = new THREE.MeshStandardMaterial({
+          color: COL.magenta, emissive: COL.magenta, emissiveIntensity: 0.80, roughness: 0.2, metalness: 0.1
+        });
+        var cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), mat);
+        var topS = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
+        var botS = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
+        topS.position.y = len / 2;
+        botS.position.y = -len / 2;
+        [cyl, topS, botS].forEach(function (m) {
+          m.position.x += pos[0]; m.position.y += pos[1]; m.position.z += pos[2];
+          regMesh(id, m, side);
+        });
+      }
+
+      function makeSynapseDiamond(id, pos, radius, side, isSmallIntramural) {
+        var gem = new THREE.Mesh(
+          new THREE.OctahedronGeometry(radius, 0),
+          new THREE.MeshStandardMaterial({
+            color: COL.violet,
+            emissive: COL.violetDeep,
+            emissiveIntensity: isSmallIntramural ? 0.55 : 0.85,
+            roughness: 0.16,
+            metalness: 0.28,
+            flatShading: true
+          })
+        );
+        gem.position.set(pos[0], pos[1], pos[2]);
+        gem.scale.set(1.0, 1.22, 1.0);
+        regMesh(id, gem, side);
+
+        if (!isSmallIntramural) {
+          var halo = new THREE.Mesh(
+            new THREE.TorusGeometry(radius * 1.65, 0.034, 8, 36),
+            new THREE.MeshBasicMaterial({
+              color: COL.lavenderHalo,
+              transparent: true,
+              opacity: 0.88
+            })
+          );
+          halo.position.set(pos[0], pos[1], pos[2]);
+          halo.rotation.x = Math.PI * 0.35;
+          halo.rotation.y = side === 'L' ? 0.35 : -0.35;
+          regMesh(id, halo, side, { isSynapseHalo: true });
+          violetHalos.push({ mesh: halo, gem: gem, id: id });
+        }
+      }
+
+      function makePassThroughSensory(id, pos, scaleArr, rotArr, side) {
+        var shellMat = new THREE.MeshLambertMaterial({
+          color: COL.sensorySlate,
+          transparent: true,
+          opacity: 0.42,
+          depthWrite: false
+        });
+        var shell = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 14), shellMat);
+        shell.position.set(pos[0], pos[1], pos[2]);
+        shell.scale.set(scaleArr[0], scaleArr[1], scaleArr[2]);
+        if (rotArr) shell.rotation.set(rotArr[0], rotArr[1], rotArr[2]);
+        regMesh(id, shell, side, { isSensory: true });
+
+        var eqGeom = new THREE.TorusGeometry(0.29, 0.012, 6, 28);
+        var eqMat = new THREE.MeshBasicMaterial({
+          color: 0xcbd5e1,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.45,
+          depthWrite: false
+        });
+        var eqRing = new THREE.Mesh(eqGeom, eqMat);
+        eqRing.position.set(pos[0], pos[1], pos[2]);
+        eqRing.scale.set(scaleArr[0], scaleArr[1], scaleArr[2]);
+        if (rotArr) eqRing.rotation.set(rotArr[0], rotArr[1], rotArr[2]);
+        regMesh(id, eqRing, side, { isSensory: true });
+      }
+
+      function makeTargetOrgan(id, geom, pos, scaleArr, side) {
+        var mat = new THREE.MeshPhysicalMaterial({
+          color: COL.targetIdle, emissive: 0x1e293b, emissiveIntensity: 0.18,
+          roughness: 0.32, metalness: 0.05, transparent: true, opacity: 0.28, depthWrite: false
+        });
+        var mesh = new THREE.Mesh(geom, mat);
+        mesh.position.set(pos[0], pos[1], pos[2]);
+        if (scaleArr) mesh.scale.set(scaleArr[0], scaleArr[1], scaleArr[2]);
+        regMesh(id, mesh, side, { isTarget: true });
+      }
+
+      function addPulse(id, curve, colorHex, side, speed, t0) {
+        var bead = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), new THREE.MeshBasicMaterial({ color: colorHex }));
+        scene.add(bead);
+        pulseBeads.push({ mesh: bead, curve: curve, speed: speed || 0.26, t: t0 || 0, side: side, id: id });
+      }
+
+      // =========================================================================
+      // 6. BUILD COMPLETE BILATERAL 3D SCENE
+      // =========================================================================
+      function buildAnatomy() {
+        var bsMat = new THREE.MeshPhysicalMaterial({
+          color: 0x64748b, emissive: 0x1e293b, emissiveIntensity: 0.22,
+          roughness: 0.42, metalness: 0.05, transparent: true, opacity: 0.22, depthWrite: false
+        });
+        var midbrain = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.02, 1.85, 24), bsMat.clone());
+        midbrain.position.set(0, 4.1, -2.7);
+        brainstemMeshes.push({ mesh: midbrain, side: 'M' }); scene.add(midbrain);
+
+        var pons = new THREE.Mesh(new THREE.SphereGeometry(1.5, 24, 20), bsMat.clone());
+        pons.scale.set(1.16, 0.96, 0.92); pons.position.set(0, 1.85, -2.55);
+        brainstemMeshes.push({ mesh: pons, side: 'M' }); scene.add(pons);
+
+        var medulla = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.62, 4.1, 24), bsMat.clone());
+        medulla.position.set(0, -1.55, -3.05);
+        brainstemMeshes.push({ mesh: medulla, side: 'M' }); scene.add(medulla);
+
+        var skullRing = new THREE.Mesh(
+          new THREE.TorusGeometry(4.9, 0.032, 6, 48),
+          new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.18, depthWrite: false })
+        );
+        skullRing.rotation.x = Math.PI / 2;
+        skullRing.position.set(0, 2.2, 1.2);
+        brainstemMeshes.push({ mesh: skullRing, side: 'M' }); scene.add(skullRing);
+
+        var chiasm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.45), new THREE.MeshStandardMaterial({ color: COL.gold2, emissive: COL.gold2, emissiveIntensity: 0.28 }));
+        chiasm.position.set(0, 4.2, 1.4);
+        regMesh('cn2_tract', chiasm, 'M');
+
+        makeTargetOrgan('tgt_viscera', new THREE.SphereGeometry(0.92, 16, 14), [0.25, -6.9, -0.6], [1.0, 1.15, 0.85], 'M');
+        makeTargetOrgan('tgt_viscera', new THREE.CylinderGeometry(1.2, 1.0, 1.4, 16), [0, -8.6, -0.8], null, 'M');
+
+        [-1, 1].forEach(function (s) {
+          var side = s > 0 ? 'L' : 'R';
+
+          var ped = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.42, 1.6, 14), bsMat.clone());
+          ped.position.set(s * 0.52, 4.15, -2.25); ped.rotation.z = s * -0.14;
+          brainstemMeshes.push({ mesh: ped, side: side }); scene.add(ped);
+
+          var col = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), bsMat.clone());
+          col.position.set(s * 0.35, 4.25, -3.55);
+          brainstemMeshes.push({ mesh: col, side: side }); scene.add(col);
+
+          makeTargetOrgan('tgt_eye',     new THREE.SphereGeometry(0.82, 18, 16), [s * 2.6, 4.2, 4.8], null, side);
+          makeTargetOrgan('tgt_lac',     new THREE.SphereGeometry(0.40, 14, 12), [s * 3.7, 5.0, 5.0], [1.2, 0.75, 0.9], side);
+          makeTargetOrgan('tgt_nasal',   new THREE.BoxGeometry(0.55, 0.85, 1.25),[s * 0.9, 1.9, 4.2], null, side);
+          makeTargetOrgan('tgt_parotid', new THREE.SphereGeometry(0.72, 14, 12), [s * 5.4, 0.2, 1.6], [0.75, 1.25, 1.0], side);
+          makeTargetOrgan('tgt_subm',    new THREE.SphereGeometry(0.46, 12, 10), [s * 2.6, -2.4, 3.4],[1.1, 0.8, 1.0], side);
+          makeTargetOrgan('tgt_subm',    new THREE.SphereGeometry(0.35, 12, 10), [s * 1.5, -1.6, 4.8],[0.9, 0.7, 1.3], side);
+          makeTargetOrgan('tgt_viscera', new THREE.SphereGeometry(0.90, 14, 12), [s * 1.9, -7.2, -1.1],[0.85, 1.25, 0.85], side);
+
+          // 4 BRAINSTEM PARASYMPATHETIC NUCLEI
+          makeNucleus('nuc_ew',   [s * 0.48,  4.2, -2.7], 0.21, 0.44, side);
+          makeNucleus('nuc_ssn',  [s * 0.56,  1.1, -2.9], 0.21, 0.48, side);
+          makeNucleus('nuc_isn',  [s * 0.56,  0.1, -3.1], 0.20, 0.42, side);
+          makeNucleus('nuc_dmnx', [s * 0.52, -1.5, -3.4], 0.22, 1.45, side);
+
+          // 4 PARASYMPATHETIC RELAY GANGLIA (Electric Violet Diamonds + Pulsing Halos)
+          makeSynapseDiamond('gang_cil',  [s * 2.4,  4.0,  2.9], 0.26, side, false);
+          makeSynapseDiamond('gang_ppg',  [s * 2.0,  2.3,  2.6], 0.28, side, false);
+          makeSynapseDiamond('gang_subm', [s * 2.5, -1.6,  3.0], 0.26, side, false);
+          makeSynapseDiamond('gang_otic', [s * 2.85, 1.0,  0.8], 0.26, side, false);
+          makeSynapseDiamond('gang_x',    [s * 1.75, -7.1, -1.05], 0.14, side, true);
+          makeSynapseDiamond('gang_x',    [s * 0.65, -8.55, -0.8], 0.14, side, true);
+
+          // 4 PASS-THROUGH SENSORY GANGLIA (Muted Frosted Slate-Gray, Matte, ZERO Glow)
+          makePassThroughSensory('sens_trig',   [s * 2.1,   2.4,   0.2],  [0.75, 1.35, 1.55], [0.1, s * 0.25, 0], side);
+          makePassThroughSensory('sens_gen',    [s * 2.55,  1.15, -1.1],  [0.95, 0.72, 1.25], [0, s * 0.4, 0], side);
+          makePassThroughSensory('sens_ix_inf', [s * 2.25, -0.65, -1.25], [0.75, 1.15, 0.85], [0.25, 0, s * -0.2], side);
+          makePassThroughSensory('sens_x_nod',  [s * 2.08, -2.15, -1.95], [0.78, 1.45, 0.78], [0.25, 0, s * -0.2], side);
+
+          // 12 CRANIAL NERVES MAIN BRANCHES & CN V HIGHWAYS
+          makeTube('cn1_main',  [[s * 0.55, 5.4, 1.5], [s * 0.65, 5.4, 3.3], [s * 0.7, 5.45, 5.0]], 0.08, side);
+          makeTube('cn2_nerve', [[s * 2.55, 4.2, 4.0], [s * 1.5, 4.2, 3.1], [s * 0.38, 4.2, 1.55]], 0.11, side, { jointEnd: true });
+          makeTube('cn2_tract', [[s * 0.38, 4.2, 1.25], [s * 1.1, 4.3, -0.4], [s * 1.0, 4.4, -2.0]], 0.095, side);
+          makeTube('cn3_trunk', [[s * 0.42, 3.8, -2.1], [s * 1.2, 3.9, 0.2], [s * 2.0, 4.0, 2.2]], 0.09, side, { jointEnd: true });
+          makeTube('cn3_divs',  [[s * 2.0, 4.0, 2.2], [s * 2.4, 4.5, 3.6], [s * 2.6, 4.85, 4.5]], 0.055, side);
+          makeTube('cn3_divs',  [[s * 2.0, 4.0, 2.2], [s * 2.35, 3.82, 3.4], [s * 2.6, 3.55, 4.5]], 0.058, side);
+          makeTube('cn4_main',  [[s * 0.28, 3.9, -3.7], [s * 1.35, 3.85, -3.1], [s * 1.55, 3.95, -1.2], [s * 2.1, 4.35, 1.8], [s * 2.5, 4.75, 4.3]], 0.055, side);
+
+          makeTube('cn5_root',  [[s * 1.3, 2.3, -2.0], [s * 2.1, 2.4, 0.2]], 0.135, side);
+          makeTube('cn5_v1_fn', [[s * 2.1, 2.55, 0.35], [s * 2.35, 3.5, 1.8], [s * 2.55, 4.15, 2.85], [s * 2.2, 4.35, 4.4]], 0.072, side);
+          makeTube('cn5_v1_fn', [[s * 2.35, 3.5, 1.8], [s * 2.8, 4.7, 3.5], [s * 2.7, 5.1, 5.1]], 0.058, side);
+          makeTube('cn5_v1_lac',[[s * 2.35, 3.5, 1.8], [s * 3.25, 4.5, 3.6], [s * 3.7, 5.0, 4.85]], 0.068, side);
+
+          makeTube('cn5_v2_tr', [[s * 2.1, 2.4, 0.35], [s * 2.05, 2.55, 2.55], [s * 2.2, 2.75, 4.9]], 0.082, side);
+          makeTube('cn5_v2_zyg',[[s * 2.05, 2.55, 2.55], [s * 3.15, 3.45, 3.75], [s * 3.5, 4.65, 4.45]], 0.062, side);
+          makeTube('cn5_v2_pal',[[s * 2.0, 2.45, 2.55], [s * 1.45, 2.1, 3.4], [s * 0.95, 1.9, 4.15]], 0.060, side);
+
+          makeTube('cn5_v3_tr', [[s * 2.15, 2.25, 0.25], [s * 3.18, 1.0, 0.8], [s * 3.2, -0.5, 1.2]], 0.092, side, { jointEnd: true });
+          makeTube('cn5_v3_at', [[s * 3.18, 1.0, 0.8], [s * 4.35, 0.65, 1.05], [s * 5.25, 0.25, 1.55]], 0.068, side);
+          makeTube('cn5_v3_lin',[[s * 3.2, -0.5, 1.2], [s * 2.65, -1.35, 2.9], [s * 1.65, -1.5, 4.6]], 0.072, side);
+          makeTube('cn5_v3_ia', [[s * 3.2, -0.5, 1.2], [s * 3.5, -2.0, 2.4], [s * 2.8, -3.1, 4.2]], 0.060, side);
+
+          makeTube('cn6_main',  [[s * 0.45, 0.6, -2.0], [s * 1.45, 2.2, 0.4], [s * 2.95, 4.05, 4.2]], 0.064, side);
+          makeTube('cn7_trunk', [[s * 1.4, 0.7, -2.3], [s * 2.55, 1.15, -1.1], [s * 3.6, 0.65, -0.9], [s * 4.4, 0.4, -0.4]], 0.076, side, { jointEnd: true });
+          makeTube('cn7_motor', [[s * 4.4, 0.4, -0.4], [s * 5.2, 0.9, 1.4], [s * 5.7, 1.8, 3.1]], 0.052, side);
+          makeTube('cn7_motor', [[s * 4.4, 0.4, -0.4], [s * 5.5, 0.3, 1.8], [s * 5.8, 0.4, 3.5]], 0.052, side);
+          makeTube('cn7_motor', [[s * 4.4, 0.4, -0.4], [s * 5.3, -0.6, 1.7], [s * 5.2, -1.5, 3.4]], 0.048, side);
+          makeTube('cn8_main',  [[s * 1.65, 0.65, -2.45], [s * 3.2, 0.65, -2.1], [s * 3.9, 0.9, -2.0]], 0.068, side);
+          makeTube('cn9_trunk', [[s * 1.35, -0.3, -2.6], [s * 2.25, -0.65, -1.25]], 0.075, side);
+          makeTube('cn9_dist',  [[s * 2.25, -0.65, -1.25], [s * 2.05, -1.2, 1.3], [s * 1.2, -1.4, 3.0]], 0.065, side);
+          makeTube('cn10_trunk',[[s * 1.35, -1.2, -2.7], [s * 2.08, -2.15, -1.95], [s * 1.95, -4.5, -1.4]], 0.084, side, { jointEnd: true });
+          makeTube('cn10_rln',  [[s * 1.95, -4.5, -1.4], [s * 1.75, -5.2, -1.1], [s * 1.25, -4.4, -0.6], [s * 0.95, -2.9, -0.3]], 0.050, side);
+          makeTube('cn11_main', [[s * 0.95, -3.4, -3.1], [s * 1.25, -2.0, -2.9], [s * 2.6, -2.6, -2.3], [s * 3.8, -4.5, -2.2]], 0.062, side);
+          makeTube('cn12_main', [[s * 0.45, -1.6, -2.4], [s * 1.3, -2.2, -0.4], [s * 1.2, -2.35, 1.9], [s * 0.85, -1.9, 3.9]], 0.068, side);
+
+          // PREGANGLIONIC (Cyan) & POSTGANGLIONIC HITCHHIKING (Emerald) + PULSE BEADS
+          var c3Pre = makeTube('pre_cn3', [[s * 0.48, 4.2, -2.7], [s * 1.15, 4.04, -0.3], [s * 1.98, 4.02, 2.15], [s * 2.4, 4.0, 2.9]], 0.054, side, { emissive: 0.55 });
+          var c3Post = makeTube('post_cn3', [[s * 2.4, 4.0, 2.9], [s * 2.52, 4.12, 3.7], [s * 2.6, 4.2, 4.45]], 0.055, side, { emissive: 0.62 });
+          addPulse('pre_cn3', c3Pre.curve, COL.cyan, side, 0.30, 0.0);
+          addPulse('post_cn3', c3Post.curve, COL.emerald, side, 0.45, 0.5);
+
+          var c7uPre = makeTube('pre_cn7_up', [[s * 0.56, 1.1, -2.9], [s * 1.7, 1.12, -2.0], [s * 2.55, 1.15, -1.1], [s * 2.25, 1.75, 0.4], [s * 2.0, 2.3, 2.6]], 0.054, side, { emissive: 0.55 });
+          var c7uLac = makeTube('post_cn7_up', [[s * 2.0, 2.3, 2.6], [s * 3.25, 3.35, 3.85], [s * 3.62, 4.6, 4.55], [s * 3.7, 5.0, 4.95]], 0.055, side, { emissive: 0.62 });
+          var c7uPal = makeTube('post_cn7_up', [[s * 2.0, 2.3, 2.6], [s * 1.4, 1.95, 3.45], [s * 0.9, 1.85, 4.2]], 0.052, side, { emissive: 0.62 });
+          addPulse('pre_cn7_up', c7uPre.curve, COL.cyan, side, 0.24, 0.0);
+          addPulse('post_cn7_up', c7uLac.curve, COL.emerald, side, 0.34, 0.3);
+          addPulse('post_cn7_up', c7uPal.curve, COL.emerald, side, 0.36, 0.6);
+
+          var c7lPre = makeTube('pre_cn7_low', [[s * 0.56, 1.1, -2.9], [s * 2.55, 1.15, -1.1], [s * 3.6, 0.65, -0.9], [s * 3.6, 0.15, 0.3], [s * 3.05, -0.75, 1.6], [s * 2.5, -1.6, 3.0]], 0.054, side, { emissive: 0.55 });
+          var c7lPost1 = makeTube('post_cn7_low', [[s * 2.5, -1.6, 3.0], [s * 2.58, -2.05, 3.25], [s * 2.6, -2.4, 3.4]], 0.052, side, { emissive: 0.62 });
+          var c7lPost2 = makeTube('post_cn7_low', [[s * 2.5, -1.6, 3.0], [s * 2.05, -1.65, 3.95], [s * 1.5, -1.6, 4.75]], 0.052, side, { emissive: 0.62 });
+          addPulse('pre_cn7_low', c7lPre.curve, COL.cyan, side, 0.22, 0.1);
+          addPulse('post_cn7_low', c7lPost1.curve, COL.emerald, side, 0.45, 0.4);
+          addPulse('post_cn7_low', c7lPost2.curve, COL.emerald, side, 0.40, 0.7);
+
+          var c9Pre = makeTube('pre_cn9', [[s * 0.56, 0.1, -3.1], [s * 1.5, -0.3, -2.2], [s * 2.25, -0.65, -1.25], [s * 2.8, 0.25, -0.5], [s * 2.85, 1.0, 0.8]], 0.054, side, { emissive: 0.55 });
+          var c9Post = makeTube('post_cn9', [[s * 2.85, 1.0, 0.8], [s * 4.3, 0.5, 1.15], [s * 5.35, 0.2, 1.6]], 0.055, side, { emissive: 0.62 });
+          addPulse('pre_cn9', c9Pre.curve, COL.cyan, side, 0.25, 0.0);
+          addPulse('post_cn9', c9Post.curve, COL.emerald, side, 0.38, 0.5);
+
+          var c10Pre1 = makeTube('pre_cn10', [[s * 0.52, -1.5, -3.4], [s * 1.45, -1.75, -2.5], [s * 2.08, -2.15, -1.95], [s * 2.0, -3.8, -1.55], [s * 1.6, -5.8, -1.15], [s * 1.75, -7.1, -1.05]], 0.054, side, { emissive: 0.55 });
+          var c10Pre2 = makeTube('pre_cn10', [[s * 1.6, -5.8, -1.15], [s * 1.05, -7.4, -0.9], [s * 0.65, -8.55, -0.8]], 0.052, side, { emissive: 0.55 });
+          makeTube('post_cn10', [[s * 1.75, -7.1, -1.05], [s * 1.9, -7.2, -1.1]], 0.048, side, { emissive: 0.65 });
+          makeTube('post_cn10', [[s * 0.65, -8.55, -0.8], [s * 0.35, -8.65, -0.8]], 0.048, side, { emissive: 0.65 });
+          addPulse('pre_cn10', c10Pre1.curve, COL.cyan, side, 0.20, 0.0);
+          addPulse('pre_cn10', c10Pre2.curve, COL.cyan, side, 0.26, 0.45);
+        });
+      }
+
+      // =========================================================================
+      // 7. MASTER VISIBILITY & HIERARCHY ENGINE
+      // =========================================================================
+      function sideOk(s) {
+        if (currentSide === 'both' || s === 'M') return true;
+        return (currentSide === 'right') ? (s === 'R') : (s === 'L');
+      }
+
+      function computeItemVisual(meta) {
+        // Respect individual eye toggle
+        if (itemVisibleMap[meta.id] === false) {
+          return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
+        }
+
+        // GLOBAL OVERRIDE: "💎 Isolate 4 Synapse Ganglia Only"
+        if (isolate4SynapseOnly) {
+          if (meta.layer === 'synapse' && meta.id !== 'gang_x') {
+            return { show: true, op: 1.0, boost: 0.65, activeTarget: false, highlightSensory: false };
+          }
+          if (meta.layer === 'sensory') return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
+          if (meta.layer === 'cn_v') return { show: true, op: 0.14, boost: -0.2, activeTarget: false, highlightSensory: false };
+          if (meta.layer === 'cn_gold' || meta.layer === 'pre' || meta.layer === 'post') return { show: true, op: 0.06, boost: -0.25, activeTarget: false, highlightSensory: false };
+          if (meta.layer === 'nuclei') return { show: true, op: 0.22, boost: -0.1, activeTarget: false, highlightSensory: false };
+          return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
+        }
+
+        if (activeTab !== 'layers') {
+          if (meta.layer === 'synapse' && !showSynapseGanglia) return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
+          if (meta.layer === 'sensory' && !showSensoryGanglia) return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
+        }
+
+        if (activeTab === 'layers') {
+          // Unified individual eye control: layer checkboxes batch-toggle itemVisibleMap instead of locking.
+          return { show: true, op: meta.layer === 'sensory' ? 0.42 : 1.0, boost: 0, activeTarget: false, highlightSensory: false };
+        }
+
+        if (activeTab === 'ganglia') {
+          if (meta.layer === 'sensory' && gangliaCompareMode === 'synapse_only') {
+            return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
+          }
+          if (meta.layer === 'nuclei' || meta.layer === 'synapse' || meta.layer === 'sensory') {
+            if (!activeTab3FocusId) {
+              return { show: true, op: meta.layer === 'sensory' ? 0.48 : 1.0, boost: meta.layer === 'synapse' ? 0.35 : 0.1, activeTarget: false, highlightSensory: false };
+            }
+            if (meta.id === activeTab3FocusId) {
+              return { show: true, op: meta.layer === 'sensory' ? 0.65 : 1.0, boost: meta.layer === 'sensory' ? 0 : 0.6, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+            }
+            return { show: true, op: 0.14, boost: -0.2, activeTarget: false, highlightSensory: false };
+          }
+          if (meta.layer === 'cn_v') return { show: true, op: 0.16, boost: -0.18, activeTarget: false, highlightSensory: false };
+          if (meta.layer === 'pre' || meta.layer === 'post') return { show: true, op: 0.14, boost: -0.18, activeTarget: false, highlightSensory: false };
+          return { show: true, op: 0.05, boost: -0.25, activeTarget: false, highlightSensory: false };
+        }
+
+        if (activeTab === 'cn12') {
+          var dimVis = cnSoloMode
+            ? { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false }
+            : { show: true, op: 0.07, boost: -0.22, activeTarget: false, highlightSensory: false };
+          if (meta.layer === 'targets') {
+            return { show: showBSTargets && !cnSoloMode, op: 0.18, boost: 0, activeTarget: false, highlightSensory: false };
+          }
+          if (activeSingleId) {
+            if (meta.id === activeSingleId) return { show: true, op: meta.layer === 'sensory' ? 0.62 : 1.0, boost: meta.layer === 'sensory' ? 0 : 0.5, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+            var sel = ITEM_MAP[activeSingleId];
+            if (!cnSoloMode && sel && meta.cn === sel.cn) return { show: true, op: 0.45, boost: 0.05, activeTarget: false, highlightSensory: false };
+            return dimVis;
+          }
+          if (cnMixMode) {
+            if (selectedCNSet.size === 0) {
+              return { show: true, op: meta.layer === 'sensory' ? 0.42 : 1.0, boost: 0, activeTarget: false, highlightSensory: false };
+            }
+            var inMix = (selectedCNSet.has('NUCLEI') && meta.layer === 'nuclei') || selectedCNSet.has(meta.cn);
+            if (inMix) {
+              return { show: true, op: meta.layer === 'sensory' ? 0.55 : 1.0, boost: meta.layer === 'sensory' ? 0 : 0.35, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+            }
+            if (partnerGlow) {
+              var isPartner = false;
+              selectedCNSet.forEach(function (cnKey) {
+                if (PARTNER_MAP[cnKey] && PARTNER_MAP[cnKey].indexOf(meta.id) !== -1) isPartner = true;
+              });
+              if (isPartner) return { show: true, op: 0.56, boost: 0.15, activeTarget: false, highlightSensory: false };
+            }
+            return dimVis;
+          }
+          if (activeCN12 === 'NUCLEI') {
+            return (meta.layer === 'nuclei') ? { show: true, op: 1.0, boost: 0.5, activeTarget: false, highlightSensory: false } : dimVis;
+          }
+          if (activeCN12 === 'ALL') {
+            return { show: true, op: meta.layer === 'sensory' ? 0.42 : 1.0, boost: 0, activeTarget: false, highlightSensory: false };
+          }
+          if (meta.cn === activeCN12) {
+            return { show: true, op: meta.layer === 'sensory' ? 0.55 : 1.0, boost: meta.layer === 'sensory' ? 0 : 0.35, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+          }
+          if (partnerGlow && PARTNER_MAP[activeCN12] && PARTNER_MAP[activeCN12].indexOf(meta.id) !== -1) {
+            return { show: true, op: 0.56, boost: 0.15, activeTarget: false, highlightSensory: false };
+          }
+          return dimVis;
+        }
+
+        // TAB 1 (DEFAULT): End-to-End Walkthrough
+        if (activeRoute === 'all5') {
+          if (meta.layer === 'nuclei' || meta.layer === 'synapse' || meta.layer === 'pre' || meta.layer === 'post') {
+            return { show: true, op: 1.0, boost: 0.25, activeTarget: false, highlightSensory: false };
+          }
+          if (meta.layer === 'sensory') return { show: true, op: 0.42, boost: 0, activeTarget: false, highlightSensory: false };
+          if (meta.layer === 'cn_v') return { show: true, op: 0.42, boost: 0, activeTarget: false, highlightSensory: false };
+          if (meta.layer === 'targets') return { show: showBSTargets, op: 0.24, boost: 0, activeTarget: false, highlightSensory: false };
+          return { show: true, op: 0.07, boost: -0.22, activeTarget: false, highlightSensory: false };
+        }
+
+        var r = ROUTES[activeRoute];
+        if (!r) return { show: true, op: 1.0, boost: 0, activeTarget: false, highlightSensory: false };
+        var litIds = [];
+        var maxSt = (activeStation === 0) ? 5 : activeStation;
+        for (var i = 0; i < maxSt; i++) {
+          litIds = litIds.concat(r.stations[i].ids);
+        }
+        var isLit = litIds.indexOf(meta.id) !== -1;
+        var isCurrentSt = (activeStation > 0) && (r.stations[activeStation - 1].ids.indexOf(meta.id) !== -1);
+
+        if (isLit) {
+          if (meta.layer === 'targets') {
+            if (!showBSTargets) return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
+            return { show: true, op: 0.56, boost: 0.4, activeTarget: true, highlightSensory: false };
+          }
+          if (meta.layer === 'sensory') {
+            return { show: true, op: 0.48, boost: 0, activeTarget: false, highlightSensory: isCurrentSt || activeStation === 0 };
+          }
+          return { show: true, op: 1.0, boost: isCurrentSt ? 0.6 : 0.28, activeTarget: false, highlightSensory: false };
+        }
+
+        if (meta.layer === 'targets') return { show: showBSTargets, op: 0.06, boost: -0.2, activeTarget: false, highlightSensory: false };
+        if (meta.layer === 'sensory') return { show: true, op: 0.08, boost: 0, activeTarget: false, highlightSensory: false };
+        return { show: true, op: 0.07, boost: -0.24, activeTarget: false, highlightSensory: false };
+      }
+
+      function applyVisualState() {
+        var bsShow = (activeTab === 'layers') ? layerState.brainstem : showBSTargets;
+        brainstemMeshes.forEach(function (b) { b.mesh.visible = bsShow && sideOk(b.side); });
+
+        ITEMS.forEach(function (meta) {
+          var reg = registry[meta.id];
+          if (!reg) return;
+          var vis = computeItemVisual(meta);
+
+          reg.items.forEach(function (item) {
+            var show = vis.show && sideOk(item.side);
+            item.mesh.visible = show;
+            if (!show) return;
+            var mat = item.mesh.material;
+
+            if (item.isTarget) {
+              mat.color.setHex(vis.activeTarget ? COL.targetActive : COL.targetIdle);
+              mat.emissive.setHex(vis.activeTarget ? COL.targetActive : 0x1e293b);
+              mat.emissiveIntensity = vis.activeTarget ? 0.52 : 0.14;
+              mat.transparent = true;
+              mat.opacity = vis.op;
+            } else if (item.isSensory) {
+              mat.transparent = true;
+              mat.opacity = vis.op;
+              if (mat.wireframe) {
+                mat.color.setHex(vis.highlightSensory ? 0xfbbf24 : 0xcbd5e1);
+                mat.opacity = vis.highlightSensory ? 0.85 : Math.min(0.45, vis.op);
+              }
+            } else {
+              if (vis.op < 0.99) {
+                mat.transparent = true;
+                mat.opacity = vis.op;
+                if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = Math.max(0.02, item.baseEmissive + vis.boost);
+              } else {
+                mat.transparent = item.baseTrans;
+                mat.opacity = item.baseOpacity;
+                if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = Math.min(1.0, item.baseEmissive + vis.boost);
+              }
+            }
+          });
+        });
+
+        pulseBeads.forEach(function (p) {
+          var meta = ITEM_MAP[p.id];
+          var vis = computeItemVisual(meta);
+          p.mesh.visible = showPulse && !isolate4SynapseOnly && vis.show && vis.op >= 0.5 && sideOk(p.side);
+        });
+      }
+
+      // =========================================================================
+      // 8. DETAIL CARD UPDATER
+      // =========================================================================
+      function updateDetailCard(meta, sideNote) {
+        if (!meta) return;
+        document.getElementById('detail-swatch').style.background = meta.css;
+        document.getElementById('detail-swatch').style.boxShadow = (meta.layer === 'sensory') ? 'none' : ('0 0 8px ' + meta.css);
+        document.getElementById('detail-en').textContent = meta.en;
+        document.getElementById('detail-zh').textContent = meta.zh;
+        document.getElementById('detail-role').textContent = meta.role;
+        document.getElementById('detail-pearl').textContent = meta.pearl;
+
+        var badgeEl = document.getElementById('detail-category-badge');
+        badgeEl.textContent = meta.badge + (sideNote ? (' • ' + sideNote) : '');
+        badgeEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-md self-start border ';
+        if (meta.layer === 'synapse') {
+          badgeEl.className += 'bg-purple-950/90 border-purple-400 text-purple-200';
+        } else if (meta.layer === 'sensory') {
+          badgeEl.className += 'bg-slate-800 border-slate-400 text-slate-200';
+        } else if (meta.layer === 'nuclei') {
+          badgeEl.className += 'bg-rose-950/90 border-rose-400 text-rose-200';
+        } else {
+          badgeEl.className += 'bg-slate-900 border-sky-500/60 text-sky-200';
+        }
+      }
+
+      // =========================================================================
+      // 9. TAB 1: WALKTHROUGH UI & AUTO-PLAY
+      // =========================================================================
+      function stopAutoPlay() {
+        if (autoPlayTimer) {
+          clearInterval(autoPlayTimer);
+          autoPlayTimer = null;
+          var btn = document.getElementById('wt-autoplay-btn');
+          btn.textContent = '▶ Auto-Play 自動導覽';
+          btn.classList.remove('active-rose');
+          btn.classList.add('active-emerald');
+        }
+      }
+
+      function renderWalkthroughUI() {
+        document.querySelectorAll('#route-pills-bar button').forEach(function (b) {
+          b.classList.toggle('active-cyan', b.getAttribute('data-route') === activeRoute);
+        });
+
+        var stepBox = document.getElementById('walkthrough-stepper-box');
+        var ovBox = document.getElementById('walkthrough-overview-box');
+
+        if (activeRoute === 'all5') {
+          stepBox.classList.add('hidden');
+          ovBox.classList.remove('hidden');
+          stopAutoPlay();
+          applyVisualState();
+          return;
+        }
+
+        stepBox.classList.remove('hidden');
+        ovBox.classList.add('hidden');
+        var r = ROUTES[activeRoute];
+
+        var st4 = document.getElementById('st4-btn');
+        st4.innerHTML = '<div class="text-[11px] font-bold text-emerald-300">' + r.s4En + '</div><div class="text-[10px] opacity-80">' + r.s4Zh + '</div>';
+
+        document.getElementById('wt-full-btn').classList.toggle('active-cyan', activeStation === 0);
+        document.querySelectorAll('#station-bar button').forEach(function (btn) {
+          var n = parseInt(btn.getAttribute('data-st'), 10);
+          btn.classList.remove('current', 'current-violet', 'passed');
+          if (activeStation === n) {
+            btn.classList.add(n === 3 ? 'current-violet' : 'current');
+          } else if (activeStation > 0 && n < activeStation) {
+            btn.classList.add('passed');
+          }
+        });
+
+        var alertEl = document.getElementById('wt-pitfall-alert');
+        if (activeStation === 0) {
+          document.getElementById('wt-story-title').textContent = r.name + ' — Full 5-Station Route';
+          document.getElementById('wt-story-tag').textContent = 'All 5 Stations';
+          document.getElementById('wt-story-en').textContent = 'Viewing all 5 stations simultaneously. Watch cyan pulses stream from the Magenta Nucleus straight through any frosted gray sensory ganglion (NO synapse) into the pulsing Electric Violet diamond, then exit as Emerald hitchhiking fibers!';
+          document.getElementById('wt-story-zh').textContent = '目前顯示完整 5 站路徑！點擊上方 1–5 站或「Auto-Play 自動導覽」即可從頭到尾一步步走過。';
+          if (r.stations[1].pitfallType === 'passthrough') {
+            alertEl.className = 'rounded-lg px-3 py-2 text-xs font-semibold bg-amber-950/60 border border-amber-500/60 text-amber-200';
+            alertEl.textContent = r.stations[1].pitfallMsg;
+            alertEl.classList.remove('hidden');
+          } else {
+            alertEl.classList.add('hidden');
+          }
+        } else {
+          var st = r.stations[activeStation - 1];
+          document.getElementById('wt-story-title').textContent = st.title;
+          document.getElementById('wt-story-tag').textContent = 'Station ' + activeStation + ' / 5';
+          document.getElementById('wt-story-en').textContent = st.en;
+          document.getElementById('wt-story-zh').textContent = st.zh;
+
+          if (st.pitfallType === 'passthrough') {
+            alertEl.className = 'rounded-lg px-3 py-2 text-xs font-semibold bg-amber-950/75 border border-amber-400 text-amber-200';
+            alertEl.textContent = st.pitfallMsg;
+            alertEl.classList.remove('hidden');
+          } else if (st.pitfallType === 'synapse') {
+            alertEl.className = 'rounded-lg px-3 py-2 text-xs font-semibold bg-purple-950/85 border border-purple-400 text-purple-100';
+            alertEl.textContent = st.pitfallMsg;
+            alertEl.classList.remove('hidden');
+          } else if (st.pitfallType === 'none') {
+            alertEl.className = 'rounded-lg px-3 py-2 text-xs font-semibold bg-emerald-950/60 border border-emerald-500/50 text-emerald-200';
+            alertEl.textContent = st.pitfallMsg;
+            alertEl.classList.remove('hidden');
+          } else {
+            alertEl.classList.add('hidden');
+          }
+          if (st.ids && st.ids[0] && ITEM_MAP[st.ids[0]]) {
+            updateDetailCard(ITEM_MAP[st.ids[0]], 'Station ' + activeStation);
+          }
+        }
+
+        var bc = document.getElementById('wt-crumbs');
+        bc.innerHTML = r.crumbs.map(function (c, i) {
+          var num = i + 1;
+          var cls = (activeStation === num)
+            ? (num === 3 ? 'bg-purple-700 text-white border-purple-400' : 'bg-cyan-700 text-white border-cyan-400')
+            : 'bg-slate-800/80 text-slate-300 border-slate-700';
+          return '<span class="px-2 py-0.5 rounded border ' + cls + '">' + num + '. ' + c + '</span>' + (i < 4 ? '<span class="text-slate-500">→</span>' : '');
+        }).join('');
+
+        applyVisualState();
+      }
+
+      function selectRoute(routeKey) {
+        isolate4SynapseOnly = false;
+        syncGlobalGangliaButtons();
+        stopAutoPlay();
+        activeRoute = routeKey;
+        activeStation = 0;
+        if (routeKey === 'cn3') moveCameraTo('orbit');
+        else if (routeKey === 'cn7_up') moveCameraTo('ppg');
+        else if (routeKey === 'cn7_low' || routeKey === 'cn9') moveCameraTo('itf');
+        else moveCameraTo('anterolateral');
+        renderWalkthroughUI();
+      }
+
+      function selectStation(stNum) {
+        activeStation = stNum;
+        if (activeRoute !== 'all5' && stNum > 0) {
+          var stObj = ROUTES[activeRoute].stations[stNum - 1];
+          if (stObj && stObj.cam) moveCameraTo(stObj.cam);
+        }
+        renderWalkthroughUI();
+      }
+
+      // =========================================================================
+      // 10. TAB 2 (WITH INDIVIDUAL EYE TOGGLES) & TAB 3 CHIP RENDERERS
+      // =========================================================================
+      function renderTab2Chips() {
+        var grid = document.getElementById('cn12-chips-grid');
+        grid.innerHTML = '';
+        var list = ITEMS.filter(function (it) {
+          if (it.layer === 'targets') return false;
+          if (searchForceAllCNs) return true;
+          if (cnMixMode) {
+            if (selectedCNSet.size === 0) return true;
+            if (selectedCNSet.has('NUCLEI') && it.layer === 'nuclei') return true;
+            return selectedCNSet.has(it.cn);
+          }
+          if (activeCN12 === 'ALL') return true;
+          if (activeCN12 === 'NUCLEI') return it.layer === 'nuclei';
+          return it.cn === activeCN12;
+        });
+
+        list.forEach(function (it) {
+          var isVis = itemVisibleMap[it.id] !== false;
+          var wrap = document.createElement('div');
+          var selCls = (activeSingleId === it.id) ? (it.layer === 'synapse' ? ' selected-violet' : (it.layer === 'sensory' ? ' selected-slate' : ' selected')) : '';
+          wrap.className = 'struct-chip-wrap' + selCls + (isVis ? '' : ' is-hidden');
+
+          var mainBtn = document.createElement('button');
+          mainBtn.type = 'button';
+          mainBtn.className = 'struct-chip-main';
+          mainBtn.innerHTML =
+            '<span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:' + it.css + ';' + (it.layer === 'sensory' ? '' : 'box-shadow:0 0 6px ' + it.css + ';') + '"></span>' +
+            '<span class="min-w-0 flex-1 leading-snug">' +
+              '<span class="block text-xs font-semibold text-slate-100">' + it.en + '</span>' +
+              '<span class="block text-[11px] text-slate-400 mt-0.5">' + it.zh + '</span>' +
+              '<span class="inline-block text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700/80 text-slate-300 mt-1">' + it.badge + '</span>' +
+            '</span>';
+          mainBtn.addEventListener('click', function () {
+            isolate4SynapseOnly = false;
+            syncGlobalGangliaButtons();
+            activeSingleId = (activeSingleId === it.id) ? null : it.id;
+            updateDetailCard(it, 'Segment Focus');
+            renderTab2Chips();
+            applyVisualState();
+          });
+
+          var eyeBtn = document.createElement('button');
+          eyeBtn.type = 'button';
+          eyeBtn.className = 'struct-chip-eye';
+          eyeBtn.title = isVis ? 'Hide structure (隱藏此結構)' : 'Show structure (顯示此結構)';
+          eyeBtn.setAttribute('aria-label', 'Toggle visibility');
+          eyeBtn.innerHTML = isVis
+            ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>'
+            : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>';
+          eyeBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            itemVisibleMap[it.id] = !isVis;
+            renderTab2Chips();
+            applyVisualState();
+          });
+
+          wrap.appendChild(mainBtn);
+          wrap.appendChild(eyeBtn);
+          grid.appendChild(wrap);
+        });
+      }
+
+      function renderTab3Chips() {
+        function buildGroup(elId, filterFn) {
+          var container = document.getElementById(elId);
+          container.innerHTML = '';
+          ITEMS.filter(filterFn).forEach(function (it) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            var selCls = (activeTab3FocusId === it.id) ? (it.layer === 'synapse' ? ' selected-violet' : (it.layer === 'sensory' ? ' selected-slate' : ' selected')) : '';
+            btn.className = 'struct-chip' + selCls;
+            btn.innerHTML =
+              '<span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:' + it.css + ';' + (it.layer === 'sensory' ? '' : 'box-shadow:0 0 6px ' + it.css + ';') + '"></span>' +
+              '<span class="min-w-0 flex-1 leading-snug">' +
+                '<span class="block text-xs font-semibold text-slate-100">' + it.en + '</span>' +
+                '<span class="block text-[11px] text-slate-400 mt-0.5">' + it.zh + '</span>' +
+              '</span>';
+            btn.addEventListener('click', function () {
+              focusTab3Item(it.id);
+            });
+            container.appendChild(btn);
+          });
+        }
+        buildGroup('tab3-nuclei-grid',  function (x) { return x.layer === 'nuclei'; });
+        buildGroup('tab3-synapse-grid', function (x) { return x.layer === 'synapse' && x.id !== 'gang_x'; });
+        buildGroup('tab3-sensory-grid', function (x) { return x.layer === 'sensory'; });
+      }
+
+      function focusTab3Item(id) {
+        isolate4SynapseOnly = false;
+        syncGlobalGangliaButtons();
+        activeTab3FocusId = (activeTab3FocusId === id) ? null : id;
+        var it = ITEM_MAP[id];
+        if (it) {
+          if (it.layer === 'sensory') {
+            gangliaCompareMode = 'both';
+            showSensoryGanglia = true;
+            syncGlobalGangliaButtons();
+            syncTab3ModeButtons();
+          }
+          updateDetailCard(it, 'Ganglia Comparison');
+          if (id === 'gang_cil') moveCameraTo('orbit');
+          else if (id === 'gang_ppg') moveCameraTo('ppg');
+          else if (id === 'gang_subm' || id === 'gang_otic' || id === 'sens_ix_inf') moveCameraTo('itf');
+          else if (it.layer === 'nuclei') moveCameraTo('brainstem');
+          else moveCameraTo('anterolateral');
+        }
+        renderTab3Chips();
+        document.querySelectorAll('#pitfall-table-body tr').forEach(function (r) {
+          r.classList.toggle('active-row', r.getAttribute('data-focus-id') === activeTab3FocusId);
+        });
+        applyVisualState();
+      }
+
+      function syncTab3ModeButtons() {
+        document.querySelectorAll('#ganglia-compare-mode-bar button').forEach(function (b) {
+          b.classList.toggle('active-violet', b.getAttribute('data-gmode') === gangliaCompareMode);
+        });
+      }
+
+      function syncGlobalGangliaButtons() {
+        var synBtn = document.getElementById('toggle-synapse-ganglia');
+        synBtn.classList.toggle('active-violet', showSynapseGanglia);
+        synBtn.textContent = '💎 4 Synapse Ganglia (4 大換元節): ' + (showSynapseGanglia ? 'ON' : 'OFF');
+
+        var senBtn = document.getElementById('toggle-sensory-ganglia');
+        senBtn.classList.toggle('active-slate', showSensoryGanglia);
+        senBtn.textContent = '⚪ Pass-Through Sensory Ganglia (路過感覺節): ' + (showSensoryGanglia ? 'ON' : 'OFF');
+
+        var isoBtn = document.getElementById('btn-isolate-4-synapse');
+        isoBtn.classList.toggle('active-violet', isolate4SynapseOnly);
+        isoBtn.textContent = isolate4SynapseOnly
+          ? '💎 Isolated: 4 Synapse Ganglia Only (點擊恢復)'
+          : '💎 Isolate 4 Synapse Ganglia Only (單獨亮出 4 顆換元節)';
+      }
+
+      // =========================================================================
+      // 11. CAMERA, SPLITTER & UI EVENT BINDING
+      // =========================================================================
+      function moveCameraTo(key) {
+        var p = CAM_PRESETS[key];
+        if (!p) return;
+        camAnim.startPos.copy(camera.position);
+        camAnim.endPos.set(p.pos[0], p.pos[1], p.pos[2]);
+        camAnim.startTarget.copy(controls.target);
+        camAnim.endTarget.set(p.target[0], p.target[1], p.target[2]);
+        camAnim.progress = 0;
+        camAnim.active = true;
+
+        document.querySelectorAll('#camera-preset-bar button').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-cam') === key);
+        });
+      }
+
+      function switchTab(tabKey) {
+        stopAutoPlay();
+        isolate4SynapseOnly = false;
+        syncGlobalGangliaButtons();
+        activeTab = tabKey;
+        document.querySelectorAll('#main-tabs-bar button').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tabKey);
+        });
+        ['walkthrough', 'cn12', 'ganglia', 'layers'].forEach(function (k) {
+          document.getElementById('tab-' + k).classList.toggle('hidden', k !== tabKey);
+        });
+        if (tabKey === 'ganglia') {
+          activeTab3FocusId = null;
+          renderTab3Chips();
+          moveCameraTo('anterolateral');
+        }
+        applyVisualState();
+      }
+
+      function setupSplitter() {
+        var splitter = document.getElementById('splitter');
+        var dragging = false;
+
+        splitter.addEventListener('pointerdown', function (e) {
+          dragging = true;
+          splitter.classList.add('dragging');
+          if (splitter.setPointerCapture) splitter.setPointerCapture(e.pointerId);
+          e.preventDefault();
+        });
+        window.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          var vh = window.innerHeight || 800;
+          var pct = Math.max(24, Math.min(76, (e.clientY / vh) * 100));
+          viewportWrap.style.height = pct.toFixed(1) + '%';
+        });
+        window.addEventListener('pointerup', function () {
+          if (!dragging) return;
+          dragging = false;
+          splitter.classList.remove('dragging');
+        });
+
+        document.querySelectorAll('#height-preset-bar button').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            viewportWrap.style.height = btn.getAttribute('data-pct') + '%';
+            document.querySelectorAll('#height-preset-bar button').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+          });
+        });
+      }
+
+      function bindUIEvents() {
+        document.querySelectorAll('#main-tabs-bar button').forEach(function (b) {
+          b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+        });
+
+        document.getElementById('toggle-synapse-ganglia').addEventListener('click', function () {
+          isolate4SynapseOnly = false;
+          showSynapseGanglia = !showSynapseGanglia;
+          layerState.synapse = showSynapseGanglia;
+          syncGlobalGangliaButtons();
+          applyVisualState();
+        });
+        document.getElementById('toggle-sensory-ganglia').addEventListener('click', function () {
+          isolate4SynapseOnly = false;
+          showSensoryGanglia = !showSensoryGanglia;
+          layerState.sensory = showSensoryGanglia;
+          syncGlobalGangliaButtons();
+          applyVisualState();
+        });
+        document.getElementById('btn-isolate-4-synapse').addEventListener('click', function () {
+          isolate4SynapseOnly = !isolate4SynapseOnly;
+          if (isolate4SynapseOnly) {
+            stopAutoPlay();
+            showSynapseGanglia = true;
+            moveCameraTo('anterolateral');
+            updateDetailCard({
+              en: '💎 Isolated: 4 Parasympathetic Relay Ganglia Only',
+              zh: '已單獨亮出 4 顆副交感換元神經節（睫狀、翼腭、下頷下、耳神經節）',
+              css: '#c084fc', layer: 'synapse', badge: '💎 4 SYNAPSE GANGLIA ONLY',
+              role: 'Pass-through sensory ganglia hidden & nerves dimmed so you can memorize the exact 3D positions of all 4 true synapse stations.',
+              pearl: '由上而下、由前而後：眼眶 Ciliary (CN III) → 翼腭窩 PPG (CN VII) → V3 內側 Otic (CN IX) → V3 舌神經下方 Submandibular (CN VII)。'
+            }, 'Isolated Mode');
+          }
+          syncGlobalGangliaButtons();
+          applyVisualState();
+        });
+
+        document.querySelectorAll('#camera-preset-bar button').forEach(function (b) {
+          b.addEventListener('click', function () { moveCameraTo(b.getAttribute('data-cam')); });
+        });
+        document.querySelectorAll('#side-filter-bar button').forEach(function (b) {
+          b.addEventListener('click', function () {
+            currentSide = b.getAttribute('data-side');
+            document.querySelectorAll('#side-filter-bar button').forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active');
+            applyVisualState();
+          });
+        });
+
+        var axBtn = document.getElementById('toggle-axes');
+        axBtn.addEventListener('click', function () {
+          axesHelper.visible = !axesHelper.visible;
+          axBtn.classList.toggle('active', axesHelper.visible);
+          axBtn.textContent = 'Axes 軸向: ' + (axesHelper.visible ? 'ON' : 'OFF');
+        });
+        var grBtn = document.getElementById('toggle-grid');
+        grBtn.addEventListener('click', function () {
+          gridHelper.visible = !gridHelper.visible;
+          grBtn.classList.toggle('active', gridHelper.visible);
+          grBtn.textContent = 'Grid 網格: ' + (gridHelper.visible ? 'ON' : 'OFF');
+        });
+        var puBtn = document.getElementById('toggle-pulse');
+        puBtn.addEventListener('click', function () {
+          showPulse = !showPulse;
+          puBtn.classList.toggle('active-cyan', showPulse);
+          puBtn.textContent = 'Pulse Flow 脈衝流: ' + (showPulse ? 'ON' : 'OFF');
+          applyVisualState();
+        });
+        var bsBtn = document.getElementById('toggle-bs-targets');
+        bsBtn.addEventListener('click', function () {
+          showBSTargets = !showBSTargets;
+          bsBtn.classList.toggle('active', showBSTargets);
+          bsBtn.textContent = 'Brainstem & Targets 腦幹與器官: ' + (showBSTargets ? 'ON' : 'OFF');
+          applyVisualState();
+        });
+
+        // Tab 1: Walkthrough Controls
+        document.querySelectorAll('#route-pills-bar button').forEach(function (b) {
+          b.addEventListener('click', function () { selectRoute(b.getAttribute('data-route')); });
+        });
+        document.querySelectorAll('#station-bar button').forEach(function (b) {
+          b.addEventListener('click', function () {
+            stopAutoPlay();
+            selectStation(parseInt(b.getAttribute('data-st'), 10));
+          });
+        });
+        document.getElementById('wt-full-btn').addEventListener('click', function () {
+          stopAutoPlay();
+          selectStation(0);
+        });
+        document.getElementById('wt-prev-btn').addEventListener('click', function () {
+          stopAutoPlay();
+          selectStation(activeStation <= 1 ? 5 : activeStation - 1);
+        });
+        document.getElementById('wt-next-btn').addEventListener('click', function () {
+          stopAutoPlay();
+          selectStation(activeStation >= 5 ? 1 : activeStation + 1);
+        });
+        document.getElementById('wt-autoplay-btn').addEventListener('click', function () {
+          if (autoPlayTimer) { stopAutoPlay(); return; }
+          var btn = document.getElementById('wt-autoplay-btn');
+          btn.textContent = '⏹ Stop Auto-Play 停止導覽';
+          btn.classList.remove('active-emerald');
+          btn.classList.add('active-rose');
+          selectStation(1);
+          autoPlayTimer = setInterval(function () {
+            selectStation(activeStation >= 5 ? 1 : activeStation + 1);
+          }, 2800);
+        });
+
+        function syncCN14Buttons() {
+          document.querySelectorAll('#cn14-bar button').forEach(function (x) {
+            x.classList.remove('active', 'active-amber', 'active-rose');
+            var key = x.getAttribute('data-cn');
+            if (cnMixMode) {
+              if ((key === 'ALL' && selectedCNSet.size === 0) || selectedCNSet.has(key)) {
+                if (key === 'CN5') x.classList.add('active-amber');
+                else if (key === 'NUCLEI') x.classList.add('active-rose');
+                else x.classList.add('active');
+              }
+            } else {
+              if (key === activeCN12) {
+                if (key === 'CN5') x.classList.add('active-amber');
+                else if (key === 'NUCLEI') x.classList.add('active-rose');
+                else x.classList.add('active');
+              }
+            }
+          });
+        }
+
+        // Tab 2: 14 Whole-CN Buttons & Toggles (supports BOTH Single Whole-CN & Multi-CN Mix!)
+        document.querySelectorAll('#cn14-bar button').forEach(function (b) {
+          b.addEventListener('click', function () {
+            isolate4SynapseOnly = false;
+            syncGlobalGangliaButtons();
+            var key = b.getAttribute('data-cn');
+            activeSingleId = null;
+            if (cnMixMode) {
+              if (key === 'ALL') {
+                selectedCNSet.clear();
+              } else {
+                if (selectedCNSet.has(key)) selectedCNSet.delete(key);
+                else {
+                  selectedCNSet.add(key);
+                  ITEMS.forEach(function (it) {
+                    if ((key === 'NUCLEI' && it.layer === 'nuclei') || it.cn === key) itemVisibleMap[it.id] = true;
+                  });
+                }
+              }
+            } else {
+              activeCN12 = key;
+              if (key === 'ALL') {
+                Object.keys(itemVisibleMap).forEach(function (k) { itemVisibleMap[k] = true; });
+              } else {
+                var anyVis = ITEMS.some(function (it) {
+                  return ((key === 'NUCLEI' && it.layer === 'nuclei') || it.cn === key) && itemVisibleMap[it.id] !== false;
+                });
+                if (!anyVis) {
+                  ITEMS.forEach(function (it) {
+                    if ((key === 'NUCLEI' && it.layer === 'nuclei') || it.cn === key) itemVisibleMap[it.id] = true;
+                  });
+                }
+              }
+            }
+            syncCN14Buttons();
+            renderTab2Chips();
+            applyVisualState();
+          });
+        });
+
+        var soloBtn = document.getElementById('toggle-cn-solo');
+        soloBtn.addEventListener('click', function () {
+          cnSoloMode = !cnSoloMode;
+          soloBtn.classList.toggle('active-rose', cnSoloMode);
+          soloBtn.textContent = '🎯 Solo 獨顯（其餘真隱藏）: ' + (cnSoloMode ? 'ON' : 'OFF');
+          applyVisualState();
+        });
+
+        var mixBtn = document.getElementById('toggle-cn-mix');
+        mixBtn.addEventListener('click', function () {
+          cnMixMode = !cnMixMode;
+          if (cnMixMode) {
+            selectedCNSet.clear();
+            if (activeCN12 && activeCN12 !== 'ALL') selectedCNSet.add(activeCN12);
+          } else {
+            if (selectedCNSet.size === 1) activeCN12 = Array.from(selectedCNSet)[0];
+            else activeCN12 = 'ALL';
+          }
+          mixBtn.classList.toggle('active-amber', cnMixMode);
+          mixBtn.textContent = cnMixMode ? '✨ 模式: 多對複選 Mix ON (可疊加多條)' : '✨ 模式: 單選亮整條 (切多對複選)';
+          syncCN14Buttons();
+          renderTab2Chips();
+          applyVisualState();
+        });
+
+        document.getElementById('cn12-blank-canvas').addEventListener('click', function () {
+          isolate4SynapseOnly = false;
+          syncGlobalGangliaButtons();
+          ITEMS.forEach(function (it) {
+            if (it.layer !== 'targets') itemVisibleMap[it.id] = false;
+          });
+          selectedCNSet.clear();
+          activeCN12 = 'ALL';
+          activeSingleId = null;
+          syncCN14Buttons();
+          renderTab2Chips();
+          applyVisualState();
+        });
+
+        window.__set02SearchAllCNs = function (flag) {
+          var next = !!flag;
+          if (searchForceAllCNs !== next) {
+            searchForceAllCNs = next;
+            renderTab2Chips();
+          }
+        };
+        var pgBtn = document.getElementById('toggle-partner-glow');
+        pgBtn.addEventListener('click', function () {
+          partnerGlow = !partnerGlow;
+          pgBtn.classList.toggle('active-amber', partnerGlow);
+          pgBtn.textContent = 'Hitchhike Partner Glow (借道對象同步微亮: ' + (partnerGlow ? 'ON' : 'OFF') + ')';
+          applyVisualState();
+        });
+        var cmBtn = document.getElementById('toggle-click-mode');
+        cmBtn.addEventListener('click', function () {
+          clickMode = (clickMode === 'whole') ? 'single' : 'whole';
+          cmBtn.classList.toggle('active', clickMode === 'whole');
+          cmBtn.textContent = clickMode === 'whole' ? '3D Click Mode: Whole CN (點選亮整條)' : '3D Click Mode: Single Segment (點選亮單段)';
+        });
+        document.getElementById('cn12-show-all-eyes').addEventListener('click', function () {
+          Object.keys(itemVisibleMap).forEach(function (k) { itemVisibleMap[k] = true; });
+          renderTab2Chips();
+          applyVisualState();
+        });
+
+        // Tab 3: Compare Mode Toggle & Pitfall Table Rows
+        document.querySelectorAll('#ganglia-compare-mode-bar button').forEach(function (b) {
+          b.addEventListener('click', function () {
+            isolate4SynapseOnly = false;
+            gangliaCompareMode = b.getAttribute('data-gmode');
+            syncTab3ModeButtons();
+            syncGlobalGangliaButtons();
+            applyVisualState();
+          });
+        });
+        document.querySelectorAll('#pitfall-table-body tr').forEach(function (row) {
+          row.addEventListener('click', function () {
+            focusTab3Item(row.getAttribute('data-focus-id'));
+          });
+        });
+
+        // Tab 4: Layer Switches & Master Jump Table
+        document.querySelectorAll('#layer-switches-grid input').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            var lkey = cb.getAttribute('data-layer');
+            layerState[lkey] = cb.checked;
+            ITEMS.forEach(function (it) {
+              if (it.layer === lkey) itemVisibleMap[it.id] = cb.checked;
+            });
+            if (typeof renderTab2Chips === 'function') renderTab2Chips();
+            applyVisualState();
+          });
+        });
+        document.getElementById('layers-reset-btn').addEventListener('click', function () {
+          Object.keys(layerState).forEach(function (k) { layerState[k] = true; });
+          ITEMS.forEach(function (it) { itemVisibleMap[it.id] = true; });
+          document.querySelectorAll('#layer-switches-grid input').forEach(function (cb) { cb.checked = true; });
+          if (typeof renderTab2Chips === 'function') renderTab2Chips();
+          applyVisualState();
+        });
+        document.querySelectorAll('#master-table-body tr').forEach(function (row) {
+          row.addEventListener('click', function () {
+            var rk = row.getAttribute('data-jump');
+            switchTab('walkthrough');
+            selectRoute(rk);
+          });
+        });
+
+        // Clean Standalone HTML Export (02_cranial_nerves_hitchhiking_3d.html)
+        document.getElementById('download-html-btn').addEventListener('click', function () {
+          try {
+            var clone = document.documentElement.cloneNode(true);
+            var vp = clone.querySelector('#viewport-wrap');
+            if (vp) vp.innerHTML = '';
+            ['cn12-chips-grid', 'tab3-nuclei-grid', 'tab3-synapse-grid', 'tab3-sensory-grid'].forEach(function (id) {
+              var el = clone.querySelector('#' + id);
+              if (el) el.innerHTML = '';
+            });
+            var errEl = clone.querySelector('#error-banner');
+            if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+            var htmlStr = '<!DOCTYPE html>\n' + clone.outerHTML;
+            var blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = '02_cranial_nerves_hitchhiking_3d.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          } catch (err) {
+            showError('Export failed: ' + err.message);
+          }
+        });
+      }
+
+      // =========================================================================
+      // 12. 3D RAYCASTING (CLICK ANY MESH — SIDE AWARE)
+      // =========================================================================
+      function setupRaycasting() {
+        raycaster = new THREE.Raycaster();
+        mouse = new THREE.Vector2();
+        var downPos = { x: 0, y: 0 };
+
+        viewportWrap.addEventListener('pointerdown', function (e) { downPos.x = e.clientX; downPos.y = e.clientY; });
+        viewportWrap.addEventListener('pointerup', function (e) {
+          if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+          var rect = viewportWrap.getBoundingClientRect();
+          mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+          raycaster.setFromCamera(mouse, camera);
+          var visibleTargets = interactiveMeshes.filter(function (m) { return m.visible; });
+          var hits = raycaster.intersectObjects(visibleTargets, false);
+          if (hits.length > 0) {
+            var hit = hits[0].object;
+            var meta = ITEM_MAP[hit.userData.itemId];
+            if (!meta) return;
+            var sideStr = hit.userData.side === 'L' ? 'Left 左側' : (hit.userData.side === 'R' ? 'Right 右側' : 'Midline 中線');
+            updateDetailCard(meta, sideStr);
+
+            if (activeTab === 'cn12' && !isolate4SynapseOnly) {
+              if (clickMode === 'whole') {
+                activeCN12 = meta.cn;
+                activeSingleId = null;
+                document.querySelectorAll('#cn14-bar button').forEach(function (x) {
+                  x.classList.remove('active', 'active-amber', 'active-rose');
+                  if (x.getAttribute('data-cn') === meta.cn) x.classList.add(meta.cn === 'CN5' ? 'active-amber' : 'active');
+                });
+              } else {
+                activeSingleId = meta.id;
+              }
+              renderTab2Chips();
+              applyVisualState();
+            } else if (activeTab === 'ganglia' && !isolate4SynapseOnly) {
+              if (meta.layer === 'nuclei' || meta.layer === 'synapse' || meta.layer === 'sensory') {
+                focusTab3Item(meta.id);
+              }
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // 13. INITIALIZE THREE.JS SCENE & ANIMATION LOOP
+      // =========================================================================
+      function handleResize() {
+        if (!camera || !renderer) return;
+        var w = viewportWrap.clientWidth || window.innerWidth;
+        var h = viewportWrap.clientHeight || 360;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      function initScene() {
+        if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+          showError('Three.js r128 or OrbitControls failed to load from CDN. Please check your network connection and reload.');
+          return;
+        }
+
+        try {
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(COL.bg);
+      window.__atlasSetBg = function(isLight) {
+        if (typeof scene !== 'undefined' && scene) {
+          scene.background = new THREE.Color(isLight ? 0xe6ecf2 : COL.bg);
+        }
+      };
+      if (window.__atlasPendingTheme === 'light' || document.documentElement.classList.contains('atlas-light')) {
+        window.__atlasSetBg(true);
+      }
+
+          var w = viewportWrap.clientWidth || window.innerWidth;
+          var h = viewportWrap.clientHeight || 380;
+
+          camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 150);
+          camera.position.set(10.4, 4.2, 12.8);
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+          renderer.setSize(w, h);
+          viewportWrap.appendChild(renderer.domElement);
+        } catch (err) {
+          showError('WebGL failed to initialize: ' + err.message);
+          return;
+        }
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.target.set(0, 0.5, 1.0);
+        controls.minDistance = 4;
+        controls.maxDistance = 32;
+        controls.addEventListener('start', function () { camAnim.active = false; });
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.56));
+        var d1 = new THREE.DirectionalLight(0xffffff, 0.92); d1.position.set(10, 14, 12); scene.add(d1);
+        var d2 = new THREE.DirectionalLight(0x93c5fd, 0.45); d2.position.set(-10, 6, -12); scene.add(d2);
+        var d3 = new THREE.DirectionalLight(0xfde68a, 0.25); d3.position.set(0, -10, 8); scene.add(d3);
+
+        axesHelper = new THREE.AxesHelper(6.5);
+        axesHelper.visible = false;
+        scene.add(axesHelper);
+
+        gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b);
+        gridHelper.position.y = -9.2;
+        gridHelper.visible = false;
+        scene.add(gridHelper);
+
+        buildAnatomy();
+        renderTab2Chips();
+        renderTab3Chips();
+        setupSplitter();
+        bindUIEvents();
+        setupRaycasting();
+        renderWalkthroughUI();
+
+        if (typeof ResizeObserver !== 'undefined') {
+          var ro = new ResizeObserver(function () { handleResize(); });
+          ro.observe(viewportWrap);
+        }
+        window.addEventListener('resize', handleResize);
+
+        var clock = new THREE.Clock();
+        var elapsed = 0;
+
+        function animate() {
+          requestAnimationFrame(animate);
+          var dt = Math.min(clock.getDelta(), 0.05);
+          elapsed += dt;
+
+          if (camAnim.active) {
+            camAnim.progress += dt * 2.3;
+            var t = Math.min(camAnim.progress, 1);
+            var ease = 1 - Math.pow(1 - t, 3);
+            camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+            controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+            if (t >= 1) camAnim.active = false;
+          }
+
+          for (var h = 0; h < violetHalos.length; h++) {
+            var vh = violetHalos[h];
+            if (!vh.mesh.visible) continue;
+            var isStep3Focus = (activeTab === 'walkthrough' && activeRoute !== 'all5' && activeStation === 3);
+            var amp = isStep3Focus ? 0.22 : 0.11;
+            var freq = isStep3Focus ? 4.8 : 2.6;
+            var sc = 1.0 + Math.sin(elapsed * freq + h) * amp;
+            vh.mesh.scale.set(sc, sc, sc);
+            vh.mesh.rotation.z += dt * (isStep3Focus ? 1.4 : 0.6);
+            vh.gem.rotation.y += dt * 0.45;
+          }
+
+          if (showPulse && !isolate4SynapseOnly) {
+            for (var i = 0; i < pulseBeads.length; i++) {
+              var p = pulseBeads[i];
+              if (!p.mesh.visible) continue;
+              p.t = (p.t + dt * p.speed) % 1.0;
+              p.mesh.position.copy(p.curve.getPointAt(p.t));
+            }
+          }
+
+          controls.update();
+          renderer.render(scene, camera);
+        }
+
+        animate();
+      }
+
+      window.onload = function () {
+        initScene();
+      };
+    })();
+  </script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "cn12-chips-grid", "chipSel": ".struct-chip-wrap", "grpSel": "", "eyeSel": ".struct-chip-eye", "hidCls": ["is-hidden"], "hasBatch": true, "isGuide": false};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        if (typeof window.__set02SearchAllCNs === 'function') {
+          window.__set02SearchAllCNs(q.length > 0);
+        }
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+
+<script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 1-1~1-3 & 3-1｜7 Fibers, Foramina & Hitchhiking", "title": "📝 12 對腦神經與副交感借道｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105–M114 連年必考)</h4>\n              <ul>\n                <li><strong>7 種功能成分 (Functional Components)</strong>：\n                  <strong>General Somatic Efferent (GSE, 一般體運動)</strong>＝CN III, IV, VI, XII（眼球、舌肌）；\n                  <strong>Special Visceral Efferent (SVE, 特殊臟器／鰓弓運動)</strong>＝CN V3 (咀嚼)、VII (表情／閉眼)、IX (莖突咽肌)、X (咽喉軟腭)、XI；\n                  <strong>General Visceral Efferent (GVE, 副交感)</strong>＝CN III, VII, IX, X；\n                  <strong>Special Somatic Afferent (SSA, 視聽平衡)</strong>＝CN II, VIII；\n                  <strong>Special Visceral Afferent (SVA, 味覺)</strong>＝CN VII, IX, X（<strong>絕無 CN V！</strong>）。</li>\n                <li><strong>SVE 臨床症狀兩步速判</strong>：<strong>SVE 壞掉＝咬不動、閉不了眼 (Orbicularis Oculi)、表情僵硬、吞嚥困難 (Dysphagia)、說話沙啞 (Dysphonia)</strong>。凡是 <strong>Photophobia (畏光, GVE III)</strong>、<strong>Dry Eye (乾眼, GVE VII)</strong>、<strong>Horizontal Diplopia (水平複視, GSE VI)</strong>、<strong>Ptosis (眼瞼下垂, GSE III/交感)</strong>、<strong>Aphasia (失語症, 大腦語言中樞)</strong> 皆<strong>非 SVE</strong>！</li>\n                <li><strong>顱底出顱孔洞 (Skull Base Foramina)</strong>：<strong>Ophthalmic Nerve (CN V1)</strong>→<strong>Superior Orbital Fissure (SOF, 眶上裂)</strong>；<strong>Maxillary Nerve (CN V2)</strong>→<strong>Foramen Rotundum (圓孔)</strong>；<strong>Mandibular Nerve (CN V3)</strong>→<strong>Foramen Ovale (卵圓孔)</strong>（三者皆在 <strong>Sphenoid Bone 蝶骨</strong>）。</li>\n                <li><strong>顏面三區感覺＆外耳道疱疹</strong>：眼以上＝<strong>CN V1</strong>（含鼻尖 <strong>External Nasal Nerve 外鼻神經</strong>）；眼到口＝<strong>CN V2</strong>（<strong>Lower Eyelid 下眼瞼、Upper Lip 上唇</strong> 皆歸 <strong>Infraorbital Nerve 眶下神經</strong>）；口以下＝<strong>CN V3</strong>（<strong>Lower Lip 下唇</strong> 歸 <strong>Mental Nerve 頦神經</strong>）。<strong>External Acoustic Meatus (外耳道)</strong> 帶狀疱疹可屬 <strong>CN V3 (Auriculotemporal)、CN VII (Ramsay Hunt Syndrome)、CN X (Auricular Branch)</strong>，絕非 <strong>Vestibulocochlear Nerve (CN VIII)</strong>。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>Foramen Lacerum (破裂孔) 空洞陷阱（M108C-5）</strong>：活體被軟骨（Cartilage）填住，<strong>沒有任何 Trigeminal Nerve 分支或腦神經真正穿過</strong>（大岩與深岩只是在上方會合）。</li>\n                <li><strong>Mental Nerve vs. Mandibular Foramen（BM114-27）</strong>：<strong>Mental Nerve (頦神經)</strong> 出自 <strong>Mental Foramen (頦孔)</strong>；<strong>Mandibular Foramen (下頷孔)</strong> 走的是 <strong>Inferior Alveolar Nerve (下齒槽神經)</strong>。</li>\n                <li><strong>唾液分泌影響最輕微（BM114-29）</strong>：選 <strong>Glossopharyngeal Nerve (CN IX, 舌咽神經)</strong>！休息時約 70% 口水由 <strong>Submandibular &amp; Sublingual Glands (下頷下／舌下腺, CN VII→Chorda Tympani→Lingual Nerve)</strong> 供應，腮腺僅佔 20–30%。</li>\n                <li><strong>CN VII 副交感腺體偷換陷阱（M111C-26）</strong>：CN VII 用 2 個神經節（Pterygopalatine + Submandibular）管 3 個腺體（Lacrimal, Submandibular, Sublingual），<strong>不含 Parotid Gland (腮腺, 歸 CN IX)</strong>；<strong>Geniculate Ganglion (膝狀神經節)</strong> 是感覺節不換元。</li>\n                <li><strong>Autonomic Nervous System (自主神經系統, BM111C-3)</strong>：屬 <strong>Peripheral Nervous System (周邊神經系統)</strong> 的<strong>運動系統 (Motor)</strong>，必經 <strong>Preganglionic (節前) → Ganglion → Postganglionic (節後)</strong> 兩棒接力。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>三叉神經出顱孔洞「Standing Room Only」</strong>：<strong>S</strong>uperior Orbital Fissure (V1) → Foramen <strong>R</strong>otundum (V2) → Foramen <strong>O</strong>vale (V3)，全在蝶骨由前到後！</li>\n              <li><strong>純感覺＆副交感數字口訣</strong>：純感覺＝「<strong>1-2-8 單純感</strong>」（I, II, VIII）；副交感＝「<strong>1973 紅酒年份</strong>」（CN X=<strong>10</strong>, IX=<strong>9</strong>, VII=<strong>7</strong>, III=<strong>3</strong>）；味覺＝「<strong>7-9-10 吃美食，沒有 5</strong>」（V 只管痛溫觸、辣覺）。</li>\n              <li><strong>SVE 考題秒選口訣</strong>：「<strong>問 SVE 不會怎樣，永遠找『眼睛（畏光／複視／眼瞼下垂）』</strong>」— 四份考古題的錯誤選項清一色都在眼睛！</li>\n            </ul>\n          </div>\n        "};
+  function buildAndMount() {
+    if (document.getElementById('atlas-exam-hints')) return;
+    const candidates = [
+      '#panel-scroll > .max-w-7xl',
+      '#panel-scroll > .panel-inner',
+      '#panel-scroll',
+      '#control-panel > .panel-inner',
+      '#control-panel > .panel-container',
+      '#control-panel',
+      '#bottom-panel > .max-w-7xl',
+      '#bottom-panel',
+      '#bottom-scroll > .max-w-7xl',
+      '#bottom-scroll',
+      '#control-section > .max-w-7xl',
+      '#control-section',
+      '#panel-wrap > .panel-inner',
+      '#panel-wrap',
+      'main.controls-wrapper',
+      '#mainScroll',
+      'main.main-wrap',
+      'main.container',
+      'main'
+    ];
+    let target = null;
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (el) { target = el; break; }
+    }
+    if (!target) target = document.body;
+
+    const details = document.createElement('details');
+    details.id = 'atlas-exam-hints';
+    details.className = 'atlas-exam-card';
+    details.open = true;
+    details.innerHTML = `
+      <summary>
+        <span class="atlas-exam-sum-left">
+          <span>${EXAM_CFG.title}</span>
+          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+        </span>
+        <span class="atlas-exam-chev"></span>
+      </summary>
+      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+    `;
+    target.appendChild(details);
+
+    if (!document.querySelector('.atlas-exam-jump-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-exam-jump-btn';
+      btn.textContent = '📝 考點提示';
+      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+      btn.addEventListener('click', () => {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        details.classList.add('pulse-hl');
+        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+      });
+      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+      if (bar) {
+        bar.appendChild(btn);
+      } else {
+        const chipSearch = document.getElementById('chip-search-input');
+        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+        if (hdr) hdr.appendChild(btn);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+})();
+</script>
+
+</body>
+</html>

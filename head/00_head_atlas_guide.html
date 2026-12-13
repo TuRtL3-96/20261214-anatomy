@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>00｜頭頸與腦部 3D 解剖圖譜總目錄與記憶宮殿</title>
+  <style>
+    /* ============================================================
+       Obsidian Dark Mode Design Tokens
+       ============================================================ */
+    :root {
+      --bg-canvas: #05070b;
+      --bg-card: #0d121c;
+      --bg-card-hover: #131b2a;
+      --bg-elevated: #111827;
+      --border-subtle: #1e293b;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Anatomical Color Coding */
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.14);
+      --cyan-border: rgba(56, 189, 248, 0.45);
+
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.45);
+
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.45);
+
+      --violet: #a855f7;
+      --violet-dim: rgba(168, 85, 247, 0.14);
+      --violet-border: rgba(168, 85, 247, 0.45);
+
+      --rose: #f43f5e;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    /* ============================================================
+       Sticky Top Header
+       ============================================================ */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(5, 7, 11, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 20px 12px;
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-block h1 {
+      font-size: clamp(1.05rem, 2.2vw, 1.4rem);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+    }
+
+    .brand-block p {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .progress-widget {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+
+    .progress-bar-track {
+      width: 96px;
+      height: 7px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(16, 185, 129, 0.2));
+      border: 1px solid var(--cyan-border);
+      color: #e0f2fe;
+      transition: all 0.2s ease;
+    }
+
+    .btn-download:hover {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(16, 185, 129, 0.35));
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+    }
+
+    /* Tab Navigation */
+    .tab-nav {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .tab-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .tab-btn.active {
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+    }
+
+    /* ============================================================
+       Main Container & Tab Panels
+       ============================================================ */
+    .main-container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       Shared Badges & Cards
+       ============================================================ */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid var(--cyan-border); }
+    .badge-amber { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber-border); }
+    .badge-emerald { background: var(--emerald-dim); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .badge-violet { background: var(--violet-dim); color: var(--violet); border: 1px solid var(--violet-border); }
+    .badge-slate { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid var(--border-strong); }
+
+    /* ============================================================
+       TAB 1: Memory Palace Map
+       ============================================================ */
+    .mnemonic-banner {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(245, 158, 11, 0.08), rgba(16, 185, 129, 0.1));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+
+    .mnemonic-headline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .mnemonic-code {
+      font-size: clamp(1.2rem, 2.6vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+
+    .mnemonic-story {
+      font-size: 0.95rem;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+    }
+
+    .cpso-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+    }
+
+    .cpso-pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(5, 7, 11, 0.65);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .cpso-pill:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .cpso-pill strong {
+      color: #ffffff;
+    }
+
+    .palace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .svg-map-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .svg-map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .svg-map-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .svg-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .palace-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: var(--radius-md);
+      background: radial-gradient(circle at 50% 25%, #0c1424 0%, #05070b 75%);
+      border: 1px solid #162032;
+    }
+
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .svg-node rect.node-bg {
+      transition: all 0.2s ease;
+    }
+
+    .svg-node:hover rect.node-bg {
+      filter: brightness(1.22);
+    }
+
+    .svg-node.dimmed {
+      opacity: 0.42;
+    }
+
+    .svg-node.selected {
+      opacity: 1;
+    }
+
+    .svg-node.selected rect.node-ring {
+      opacity: 1;
+    }
+
+    .node-ring {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    /* Inspector Card */
+    .inspector-card {
+      position: sticky;
+      top: 122px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .inspector-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .inspector-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 6px;
+    }
+
+    .inspector-filename {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-top: 6px;
+      word-break: break-all;
+    }
+
+    .inspector-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .inspector-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .inspector-text {
+      font-size: 0.88rem;
+      color: #e2e8f0;
+    }
+
+    .inspector-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .btn-primary {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: var(--cyan);
+      color: #04101c;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      transition: all 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .btn-secondary.done {
+      background: var(--emerald-dim);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* ============================================================
+       TAB 2: File Directory
+       ============================================================ */
+    .tip-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid var(--cyan-border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 0.86rem;
+      color: #bae6fd;
+      margin-bottom: 16px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+
+    .filter-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.active {
+      background: var(--cyan-dim);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .stage-group {
+      margin-bottom: 22px;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .stage-header h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .file-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .file-row {
+      display: grid;
+      grid-template-columns: auto 56px minmax(0, 1.3fr) minmax(0, 1.5fr) auto;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      transition: all 0.2s ease;
+    }
+
+    .file-row:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .file-row.completed {
+      border-left: 3px solid var(--emerald);
+      background: rgba(16, 185, 129, 0.04);
+    }
+
+    .check-wrap input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .file-code {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .file-title-col strong {
+      display: block;
+      font-size: 0.94rem;
+      color: #ffffff;
+    }
+
+    .file-title-col code {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      word-break: break-all;
+    }
+
+    .file-desc {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .file-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn-mini {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-mini-open {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--cyan-border);
+      color: #e0f2fe;
+    }
+
+    .btn-mini-open:hover {
+      background: rgba(56, 189, 248, 0.28);
+      color: #ffffff;
+    }
+
+    /* ============================================================
+       TAB 3: Why This Order
+       ============================================================ */
+    .rationale-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .rationale-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rationale-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .rationale-card h3 {
+      font-size: 1.02rem;
+      color: #ffffff;
+      line-height: 1.4;
+    }
+
+    .rationale-card ul {
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 0.87rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rationale-card li strong {
+      color: #f1f5f9;
+    }
+
+    /* ============================================================
+       TAB 4: Master Mnemonics
+       ============================================================ */
+    .mnemonics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .mnemonic-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .mnemonic-card h3 {
+      font-size: 0.98rem;
+      color: #ffffff;
+      margin: 8px 0 10px;
+    }
+
+    .mnemonic-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .mnemonic-list li {
+      padding: 8px 10px;
+      background: rgba(5, 7, 11, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .mnemonic-list li strong {
+      color: #ffffff;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 640px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    th {
+      color: var(--cyan);
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    td {
+      color: #e2e8f0;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 100;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--emerald);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ============================================================
+       Responsive Adjustments
+       ============================================================ */
+    @media (max-width: 960px) {
+      .palace-grid {
+        grid-template-columns: 1fr;
+      }
+      .inspector-card {
+        position: static;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .sticky-header {
+        padding: 12px 14px 10px;
+      }
+      .main-container {
+        padding: 14px;
+      }
+      .file-row {
+        grid-template-columns: auto 50px 1fr;
+        gap: 10px;
+      }
+      .file-desc {
+        grid-column: 1 / -1;
+      }
+      .file-btns {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+      }
+    }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+
+<style id="atlas-exam-hints-css">
+  .atlas-exam-card {
+    margin: 14px 0 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+
+</style>
+
+</head>
+<body>
+
+  <!-- ============================================================
+       Sticky Top Header
+       ============================================================ -->
+  <header class="sticky-header">
+    <div class="header-inner">
+      <div class="header-top-row">
+        <div class="brand-block">
+          <h1>00｜頭頸與腦部 3D 解剖圖譜總目錄與記憶宮殿</h1>
+          <p>Master Index, Architecture Rationale &amp; Spatial Memory Palace (01–12)</p>
+        </div>
+        <div class="header-actions">
+          <div class="progress-widget" title="本機複習完成進度（自動存於 localStorage）">
+            <span id="progressText">已完成 0 / 12</span>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="progressBarFill"></div>
+            </div>
+          </div>
+          <button class="btn-download" id="downloadBtn" type="button">
+            ⬇ 下載 00_head_atlas_guide.html
+          </button>
+        </div>
+      </div>
+
+      <nav class="tab-nav" aria-label="主功能分頁">
+        <button class="tab-btn active" data-tab="palace" type="button">🗺️ 記憶宮殿地圖 (Memory Palace)</button>
+        <button class="tab-btn" data-tab="directory" type="button">📂 01–12 完整目錄 (File Directory)</button>
+        <button class="tab-btn" data-tab="rationale" type="button">🧠 為什麼這樣整理 (Why This Order)</button>
+        <button class="tab-btn" data-tab="mnemonics" type="button">⚡ 全系列核心口訣 (Master Mnemonics)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+
+    <!-- ============================================================
+         TAB 1: 🗺️ 記憶宮殿地圖 (Interactive SVG Memory Palace Map)
+         ============================================================ -->
+    <section id="tab-palace" class="tab-panel active">
+      <div class="mnemonic-banner">
+        <div class="mnemonic-headline">
+          <span class="badge badge-cyan">全系列 8 字排序口訣</span>
+          <span class="mnemonic-code">「幹・網・頂・竇，耳・耳・翼・室」</span>
+        </div>
+        <p class="mnemonic-story">
+          <strong>故事聯想：</strong>趕（<strong>01 幹</strong>）緊上路（<strong>02 網</strong>），掀頂（<strong>03 頂</strong>）進竇（<strong>04 竇</strong>），鑽雙耳（<strong>05–06 耳</strong>）、展雙翼（<strong>07 翼</strong>），最後直衝大腦 C 型密室（<strong>08 室</strong>）！
+        </p>
+        <div class="cpso-strip">
+          <span style="font-size:0.78rem;color:#94a3b8;align-self:center;">🎯 隱藏支線｜C-P-S-O 四大副交感神經節尋寶（點擊直達）：</span>
+          <button class="cpso-pill" data-jump="07" type="button"><strong>★C</strong> Ciliary 睫狀 → 07 眼眶</button>
+          <button class="cpso-pill" data-jump="10" type="button"><strong>★P</strong> Pterygopalatine 翼腭 → 10 翼腭窩</button>
+          <button class="cpso-pill" data-jump="09" type="button"><strong>★S</strong> Submandibular 下頷下 → 02 &amp; 09 鼓索下路</button>
+          <button class="cpso-pill" data-jump="11" type="button"><strong>★O</strong> Otic 耳神經節 → 06 顳下窩</button>
+        </div>
+      </div>
+
+      <div class="palace-grid">
+        <!-- Left: Interactive Spatial SVG Map -->
+        <div class="svg-map-card">
+          <div class="svg-map-header">
+            <h2>顱底地鐵與高樓記憶宮殿地圖（點擊任一站點查看詳情）</h2>
+            <div class="svg-legend">
+              <span><i class="legend-dot" style="background:var(--cyan)"></i>中樞總站 (01–02)</span>
+              <span><i class="legend-dot" style="background:var(--amber)"></i>前路・中顱窩往眼眶 (03–04)</span>
+              <span><i class="legend-dot" style="background:var(--emerald)"></i>側路・岩部往微觀骨縫 (05–07)</span>
+              <span><i class="legend-dot" style="background:var(--violet)"></i>大腦深層 C 型宮 (08)</span>
+            </div>
+          </div>
+
+          <svg class="palace-svg" viewBox="0 0 820 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="顱底地鐵與高樓記憶宮殿互動地圖">
+            <defs>
+              <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" /></marker>
+              <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" /></marker>
+              <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" /></marker>
+              <marker id="arrow-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7" /></marker>
+              <filter id="glow-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+            </defs>
+            <rect x="20" y="200" width="375" height="310" rx="16" fill="rgba(245,158,11,0.04)" stroke="rgba(245,158,11,0.22)" stroke-dasharray="6 4" />
+            <text x="36" y="222" fill="#f59e0b" font-size="12" font-weight="700">BRANCH A｜前路 04→07：威利氏環 → 天幕屋頂 → 海綿竇 → 眼眶</text>
+            <rect x="415" y="200" width="385" height="310" rx="16" fill="rgba(16,185,129,0.04)" stroke="rgba(16,185,129,0.22)" stroke-dasharray="6 4" />
+            <text x="431" y="222" fill="#10b981" font-size="12" font-weight="700">BRANCH B｜側路 08→11：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)</text>
+            <line x1="410" y1="80" x2="310" y2="112" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrow-cyan)" />
+            <line x1="410" y1="80" x2="510" y2="112" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrow-cyan)" />
+            <line x1="395" y1="145" x2="425" y2="145" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="3 3" />
+            <path d="M 280 176 C 280 205, 125 205, 122 238" fill="none" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrow-amber)" />
+            <line x1="204" y1="272" x2="216" y2="272" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrow-amber)" />
+            <line x1="125" y1="304" x2="190" y2="334" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrow-amber)" />
+            <line x1="295" y1="304" x2="230" y2="334" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrow-amber)" />
+            <line x1="210" y1="398" x2="210" y2="426" stroke="#f59e0b" stroke-width="2.2" marker-end="url(#arrow-amber)" />
+            <path d="M 520 176 C 520 205, 608 205, 608 238" fill="none" stroke="#10b981" stroke-width="2.2" marker-end="url(#arrow-emerald)" />
+            <line x1="608" y1="304" x2="608" y2="334" stroke="#10b981" stroke-width="2.2" marker-end="url(#arrow-emerald)" />
+            <path d="M 575 398 C 555 414, 520 412, 515 428" fill="none" stroke="#10b981" stroke-width="2.2" marker-end="url(#arrow-emerald)" />
+            <path d="M 640 398 C 660 414, 695 412, 700 428" fill="none" stroke="#10b981" stroke-width="2.2" marker-end="url(#arrow-emerald)" />
+            <path d="M 410 176 L 410 538" fill="none" stroke="#a855f7" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrow-violet)" />
+            <g class="svg-node selected" data-id="01"><rect class="node-ring" x="281" y="13" width="258" height="68" rx="13" fill="none" stroke="#38bdf8" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="285" y="17" width="250" height="60" rx="10" fill="#0d1b2a" stroke="#38bdf8" stroke-width="1.6" /><text x="300" y="39" fill="#38bdf8" font-size="12" font-weight="800">01｜發車總站 (Brainstem)</text><text x="300" y="59" fill="#f8fafc" font-size="13" font-weight="700">腦幹與中腦 3D（2-2-4-4 樓層）</text></g>
+            <g class="svg-node" data-id="02"><rect class="node-ring" x="171" y="111" width="228" height="68" rx="13" fill="none" stroke="#38bdf8" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="175" y="115" width="220" height="60" rx="10" fill="#0d1b2a" stroke="#38bdf8" stroke-width="1.5" /><text x="188" y="137" fill="#38bdf8" font-size="12" font-weight="800">02｜3D 公路總網</text><text x="188" y="157" fill="#f8fafc" font-size="12.5" font-weight="700">12 對腦神經＋副交感借道</text></g>
+            <g class="svg-node" data-id="03"><rect class="node-ring" x="421" y="111" width="228" height="68" rx="13" fill="none" stroke="#38bdf8" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="425" y="115" width="220" height="60" rx="10" fill="#0d1b2a" stroke="#38bdf8" stroke-width="1.5" /><text x="438" y="137" fill="#38bdf8" font-size="12" font-weight="800">03｜4 層密碼本＋配合題</text><text x="438" y="157" fill="#f8fafc" font-size="12.5" font-weight="700">7 大纖維記憶宮殿＋口訣</text></g>
+            <g class="svg-node" data-id="04"><rect class="node-ring" x="34" y="239" width="170" height="66" rx="12" fill="none" stroke="#f59e0b" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="38" y="243" width="162" height="58" rx="10" fill="#1f170c" stroke="#f59e0b" stroke-width="1.5" /><text x="49" y="264" fill="#f59e0b" font-size="11.5" font-weight="800">04｜動脈天橋</text><text x="49" y="284" fill="#f8fafc" font-size="12.5" font-weight="700">威利氏環夾 CN III</text></g>
+            <g class="svg-node" data-id="05"><rect class="node-ring" x="214" y="239" width="172" height="66" rx="12" fill="none" stroke="#f59e0b" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="218" y="243" width="164" height="58" rx="10" fill="#1f170c" stroke="#f59e0b" stroke-width="1.5" /><text x="229" y="264" fill="#f59e0b" font-size="11.5" font-weight="800">05｜海綿竇屋頂</text><text x="229" y="284" fill="#f8fafc" font-size="12.5" font-weight="700">動眼神經三角與天幕</text></g>
+            <g class="svg-node" data-id="06"><rect class="node-ring" x="66" y="335" width="288" height="64" rx="12" fill="none" stroke="#f59e0b" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="70" y="339" width="280" height="56" rx="10" fill="#1f170c" stroke="#f59e0b" stroke-width="1.5" /><text x="84" y="359" fill="#f59e0b" font-size="11.5" font-weight="800">06｜掀頂下潛 (Cavernous Sinus)</text><text x="84" y="379" fill="#f8fafc" font-size="12.5" font-weight="700">海綿竇：壁 3-4-V1-V2 / 腔 ICA+6</text></g>
+            <g class="svg-node" data-id="07"><rect class="node-ring" x="66" y="429" width="288" height="64" rx="12" fill="none" stroke="#f59e0b" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="70" y="433" width="280" height="56" rx="10" fill="#1f170c" stroke="#f59e0b" stroke-width="1.5" /><text x="84" y="453" fill="#f59e0b" font-size="11.5" font-weight="800">07｜眼眶、眼外肌與 ★C 睫狀神經節</text><text x="84" y="473" fill="#f8fafc" font-size="12.5" font-weight="700">眶上裂 LFT＋眼眶軸與九方位注視</text></g>
+            <g class="svg-node" data-id="08"><rect class="node-ring" x="456" y="239" width="304" height="66" rx="12" fill="none" stroke="#10b981" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="460" y="243" width="296" height="58" rx="10" fill="#091f1a" stroke="#10b981" stroke-width="1.5" /><text x="474" y="264" fill="#10b981" font-size="11.5" font-weight="800">08｜十字窗入口 (CPA &amp; IAM)</text><text x="474" y="284" fill="#f8fafc" font-size="12.5" font-weight="700">內聽道四象限：7-Up / Coke-Down</text></g>
+            <g class="svg-node" data-id="09"><rect class="node-ring" x="456" y="335" width="304" height="64" rx="12" fill="none" stroke="#10b981" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="460" y="339" width="296" height="56" rx="10" fill="#091f1a" stroke="#10b981" stroke-width="1.5" /><text x="474" y="359" fill="#10b981" font-size="11.5" font-weight="800">09｜45° 扁斜中耳房 ★S 鼓索下路</text><text x="474" y="379" fill="#f8fafc" font-size="12.5" font-weight="700">外牆 7 鼓索 vs. 內牆 9 鼓室＋內耳迷路</text></g>
+            <g class="svg-node" data-id="10"><rect class="node-ring" x="427" y="429" width="174" height="64" rx="12" fill="none" stroke="#10b981" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="431" y="433" width="166" height="56" rx="10" fill="#091f1a" stroke="#10b981" stroke-width="1.5" /><text x="442" y="453" fill="#10b981" font-size="11.5" font-weight="800">10｜★P 翼腭窩＋鼻竇</text><text x="442" y="473" fill="#f8fafc" font-size="12" font-weight="700">大岩→七通道→淚腺/鼻腔</text></g>
+            <g class="svg-node" data-id="11"><rect class="node-ring" x="613" y="429" width="174" height="64" rx="12" fill="none" stroke="#10b981" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="617" y="433" width="166" height="56" rx="10" fill="#091f1a" stroke="#10b981" stroke-width="1.5" /><text x="628" y="453" fill="#10b981" font-size="11.5" font-weight="800">11｜★O 耳神經節＋TMJ</text><text x="628" y="473" fill="#f8fafc" font-size="12" font-weight="700">小岩→V3 耳顳→腮腺</text></g>
+            <g class="svg-node" data-id="12"><rect class="node-ring" x="211" y="544" width="398" height="68" rx="13" fill="none" stroke="#a855f7" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="215" y="548" width="390" height="60" rx="10" fill="#1a1026" stroke="#a855f7" stroke-width="1.6" /><text x="233" y="570" fill="#a855f7" font-size="12" font-weight="800">12｜大腦深層 C 型迴旋宮＋頭皮 SCALP 考點 (Deep Brain)</text><text x="233" y="590" fill="#f8fafc" font-size="13" font-weight="700">腦室系統＋尾狀核＋海馬迴＋穹窿（冠狀／水平虛擬切片）</text></g>
+          </svg>
+        </div>
+
+        <!-- Right: Interactive Station Inspector Card -->
+        <aside class="inspector-card" id="inspectorCard" aria-live="polite">
+          <!-- Populated dynamically by JS -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 2: 📂 01–08 完整檔案目錄 (File Directory & Checklist)
+         ============================================================ -->
+    <section id="tab-directory" class="tab-panel">
+      <div class="tip-box">
+        💡 <strong>本機零設定串聯提示：</strong>只要將這份 <code>00_head_atlas_guide.html</code> 與 01–08 所有檔案放在電腦<strong>同一個資料夾</strong>內，點擊下方清單或記憶宮殿地圖中的「開啟檔案」即可直接跳轉；勾選完成狀態會自動儲存在瀏覽器本機 <code>localStorage</code>。
+      </div>
+
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-pill active" data-filter="all" type="button">全部檔案 (15)</button>
+        <button class="filter-pill" data-filter="stage1" type="button">第 1 階段｜中樞與總網</button>
+        <button class="filter-pill" data-filter="stage2" type="button">第 2 階段｜中顱窩與眼眶</button>
+        <button class="filter-pill" data-filter="stage3" type="button">第 3 階段｜岩部與微觀骨縫</button>
+        <button class="filter-pill" data-filter="stage4" type="button">第 4 階段｜大腦 C 型系統</button>
+        <button class="filter-pill" data-filter="unchecked" type="button">⏳ 尚未複習</button>
+      </div>
+
+      <div id="directoryContainer"></div>
+    </section>
+
+    <!-- ============================================================
+         TAB 3: 🧠 為什麼適合這樣整理？ (Why This Order)
+         ============================================================ -->
+    <section id="tab-rationale" class="tab-panel">
+      <div class="rationale-grid">
+        <article class="rationale-card">
+          <span class="rationale-num">REASON 01｜架構設計</span>
+          <h3>為什麼「分檔整合」遠勝「全塞進同一個 3D 場景」？</h3>
+          <ul>
+            <li><strong>空間尺度落差超過 10 倍：</strong>腦幹與 12 對腦神經是公分級宏觀全貌，而中耳鼓室最窄處僅約 2 mm、耳神經節與翼腭窩皆為毫米級骨縫；硬疊在同一個座標空間只會嚴重失真或互相穿模。</li>
+            <li><strong>解剖座標傾角截然不同：</strong>中耳隨顳骨岩部斜插約 45°，而海綿竇與翼腭窩則以蝶骨體 <code>X=0</code> 正中矢狀面為對稱中心；分開建置才能維持每個區域最真實的觀察角度。</li>
+            <li><strong>視覺零干擾與 60fps 順滑度：</strong>單一翼腭窩已有 24 個獨立結構、腦神經總圖有 37 個分段，分檔管理能保持黑底高對比與流暢旋轉，也方便逐檔升級維護。</li>
+          </ul>
+        </article>
+
+        <article class="rationale-card">
+          <span class="rationale-num">REASON 02｜空間動線</span>
+          <h3>為什麼照 <code>01 → 02 → 03–04 → 05–07 → 08</code> 排最順？</h3>
+          <ul>
+            <li><strong>認知心理學「先建支架，再填細節」：</strong>先用 <code>01</code> 定腦幹樓層、用 <code>02/03</code> 建立 12 對腦神經公路網與 4 層邏輯，之後鑽進毫米級骨縫時，大腦永遠知道「我現在在整張地圖的哪裡」。</li>
+            <li><strong>前路（04 威利氏環 → 05 動眼神經三角 → 06 海綿竇 → 07 眼眶）：</strong>完整貼合 CN III/IV/VI/V1 與 ICA「出中腦 → 過動脈夾擊 → 穿海綿竇屋頂 → 掀頂進竇腔 → 衝過眶上裂總腱環抵達眼眶與睫狀神經節」。</li>
+            <li><strong>側路（08 內聽道 → 09 中耳 → 10 翼腭窩 ★P → 11 耳神經節 ★O）：</strong>完整貼合 CN VII/VIII/IX「進內聽道十字窗 → 走進中耳鼓室分清內外牆 → 分頭走出小岩（06 耳神經節）與大岩（07 翼腭窩）」。</li>
+            <li><strong>完美封閉與自然擴充：</strong><code>01–07</code> 完整收束「腦幹＋顱底＋12 對腦神經＋C-P-S-O 四大副交感神經節」，<code>08</code> 自然開啟大腦深層 C 型系統新篇。</li>
+          </ul>
+        </article>
+
+        <article class="rationale-card">
+          <span class="rationale-num">REASON 03｜雙腦分工</span>
+          <h3>為什麼把腦神經總覽排成 <code>02</code>（3D 模型）緊接 <code>03</code>（4 層記憶法）？</h3>
+          <ul>
+            <li><strong>解決神經解剖最大痛點：</strong>「空間圖像記憶」與「語意口訣推導」原本就由不同認知通道處理，強行塞在同一頁只會互相干擾。</li>
+            <li><strong>雙開對照效率加倍：</strong><code>03</code> 專心負責 12 對順序、7 大纖維字形變換與 5 站表格；<code>02</code> 專心讓手轉動 37 個獨立段落與動態脈衝。先花 1 分鐘掃過 <code>03</code>，再進 <code>02</code> 點選驗證，記憶提取速度最快。</li>
+          </ul>
+        </article>
+
+        <article class="rationale-card">
+          <span class="rationale-num">REASON 04｜介面人體工學</span>
+          <h3>為什麼統一升級「上固定 3D 畫布 ＋ 下獨立滾動文字」？</h3>
+          <ul>
+            <li><strong>視線零斷層：</strong>整頁鎖定 <code>100dvh</code>，上半部固定顯示零遮蔽 3D 模型，下半部文字筆記、表格與眼睛開關獨立滾動。</li>
+            <li><strong>邊看筆記邊核對 3D：</strong>往下滑閱讀臨床考點或勾選結構顯示／隱藏時，上方 3D 構造不會跟著捲出視窗，眼睛只需上下微掃即可即時對應。</li>
+          </ul>
+        </article>
+
+        <article class="rationale-card">
+          <span class="rationale-num">REASON 05｜主動回想 SOP</span>
+          <h3>推薦的日常複習節奏（比死盯課本快 3 倍）</h3>
+          <ul>
+            <li><strong>5 分鐘宏觀帶微觀：</strong>每次複習先開 <code>02</code> / <code>03</code> 快速跑過路線，腦中卡在某個轉折（例如「鼓室神經從哪面牆進中耳？」）就立刻點進對應的 <code>03–07</code> 轉動確認。</li>
+            <li><strong>眼睛開關盲測法：</strong>在 <code>06</code> 海綿竇、<code>09</code> 中耳或 <code>10</code> 翼腭窩中，先隱藏所有神經血管、只留骨殼或硬腦膜，在腦中指認完空間位置後，再逐顆點開眼睛對答案。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         TAB 4: ⚡ 全系列核心口訣速查 (Master Mnemonics)
+         ============================================================ -->
+    <section id="tab-mnemonics" class="tab-panel">
+      <div class="mnemonics-grid">
+        <div class="mnemonic-card">
+          <span class="badge badge-cyan">01–03｜基礎骨架、總網與 7 大纖維</span>
+          <h3>腦幹樓層、副交感與纖維密碼</h3>
+          <ul class="mnemonic-list">
+            <li><strong>總圖排序：</strong>幹・網・頂・竇，耳・耳・翼・室（01–08）</li>
+            <li><strong>腦幹 2-2-4-4：</strong>大腦(1,2) → 中腦(3,4) → 橋腦(5,6,7,8) → 延腦(9,10,11,12)</li>
+            <li><strong>副交感 GVE：</strong>記年份 <strong>1973</strong> → 10, 9, 7, 3（上到下：3, 7, 9, 10）</li>
+            <li><strong>GSE 轉眼伸舌：</strong><strong>12 的因數</strong>（扣 1,2）= 3, 4, 6, 12 ＋ <strong>LR6 SO4</strong></li>
+            <li><strong>雙數字字母變形：</strong><strong>GVA</strong> (g→9, V+倒A→X=10)、<strong>SSA</strong> (S→2, 雙S疊→8)</li>
+            <li><strong>7-9-10 家族：</strong>尾巴全是 7,9,10，只記帶頭大哥 → <strong>SVA(1)</strong>、<strong>GVE(3)</strong>、<strong>SVE &amp; GSA(5)</strong></li>
+          </ul>
+        </div>
+
+        <div class="mnemonic-card">
+          <span class="badge badge-amber">04–07｜威利氏環、天幕、海綿竇與眼眶</span>
+          <h3>動脈夾擊、竇壁排隊與三叉孔道</h3>
+          <ul class="mnemonic-list">
+            <li><strong>威利氏環夾擊：</strong>CN III 剛好夾在 <strong>PCA（上）</strong> 與 <strong>SCA（下）</strong> 之間</li>
+            <li><strong>海綿竇外側壁：</strong>由上往下 <strong>3 - 4 - V1 - V2</strong></li>
+            <li><strong>海綿竇腔內：</strong><strong>ICA（S 型）＋ CN VI</strong> 單獨漂浮（經 Dorello 氏管）</li>
+            <li><strong>CN V 顱底孔道：</strong><strong>S-R-O</strong> (Standing Room Only) → V1 眶上裂 / V2 圓孔 / V3 卵圓孔</li>
+            <li><strong>V1 與 V3 分支：</strong>V1 <strong>L-F-N</strong> (Lacrimal, Frontal, Nasociliary)；V3 <strong>A-L-I-B</strong>（僅 A 耳顳、L 舌神經被借道）</li>
+          </ul>
+        </div>
+
+        <div class="mnemonic-card">
+          <span class="badge badge-emerald">08–11｜內聽道、中耳、翼腭窩與耳神經節</span>
+          <h3>內聽道、中耳雙胞胎與大小岩神經</h3>
+          <ul class="mnemonic-list">
+            <li><strong>內聽道四象限：</strong><strong>Seven-Up, Coke-Down</strong>（前上 CN VII、前下 Cochlear、後上下 Vestibular）</li>
+            <li><strong>中耳雙胞胎：</strong><strong>7 貼外牆純過路</strong>（Chorda tympani），<strong>9 鋪內牆本地戶</strong>（Tympanic nerve）</li>
+            <li><strong>大岩 vs. 小岩：</strong><strong>7 is Greater than 9</strong>（CN VII 走 Greater petrosal；CN IX 走 Lesser petrosal）</li>
+            <li><strong>頸動脈鞘：</strong><strong>外靜（IJV）、內動（ICA）、後中間迷走（CN X）</strong></li>
+            <li><strong>翼腭窩三層由外而內：</strong>翼上頷裂（縫）→ 翼腭窩（房）→ 蝶腭孔（門洞入鼻腔）</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <h3 style="font-size:1rem;margin-bottom:12px;color:#fff;">🎯 C-P-S-O 四大副交感換元神經節總表（口訣：Can Parasympathetics Stop Over? ＝ 3-7-7-9｜感覺神經節一律直穿不換元）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>神經節 (C-P-S-O)</th>
+              <th>歸屬腦神經</th>
+              <th>腦幹副交感核</th>
+              <th>掛靠 CN V</th>
+              <th>節前路徑 → 借道分支</th>
+              <th>目標器官</th>
+              <th>對應模型</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>C</strong>iliary（睫狀）</td>
+              <td>CN III (3)</td>
+              <td>Edinger-Westphal (EW)</td>
+              <td>V1</td>
+              <td>CN III 下支 → Short ciliary nerves</td>
+              <td>瞳孔括約肌、睫狀肌</td>
+              <td><span class="badge badge-amber">07</span></td>
+            </tr>
+            <tr>
+              <td><strong>P</strong>terygopalatine（翼腭）</td>
+              <td>CN VII (7 上路)</td>
+              <td>Superior salivatory</td>
+              <td>V2</td>
+              <td>Greater petrosal → Vidian → V2 顴顳轉 V1 淚腺 / V2 鼻腭</td>
+              <td>淚腺、鼻腔與硬軟腭腺體</td>
+              <td><span class="badge badge-emerald">10</span></td>
+            </tr>
+            <tr>
+              <td><strong>S</strong>ubmandibular（下頷下）</td>
+              <td>CN VII (7 下路)</td>
+              <td>Superior salivatory</td>
+              <td>V3 (前內)</td>
+              <td>Chorda tympani（<strong>唯一先併入 V3 Lingual 再換元</strong>）</td>
+              <td>下頷下腺、舌下腺</td>
+              <td><span class="badge badge-emerald">09</span> / <span class="badge badge-cyan">02</span></td>
+            </tr>
+            <tr>
+              <td><strong>O</strong>tic（耳神經節）</td>
+              <td>CN IX (9)</td>
+              <td>Inferior salivatory</td>
+              <td>V3 (後內)</td>
+              <td>Tympanic n. → Lesser petrosal → 搭 V3 Auriculotemporal</td>
+              <td>腮腺 (Parotid gland)</td>
+              <td><span class="badge badge-emerald">11</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         Master Data: 01–08 Core Modules + Supporting Files
+         ============================================================ */
+      const ATLAS_ITEMS = [
+        { id: '01', stage: 'stage1', stageLabel: '第 1 階段｜中樞骨架與總路網', color: 'cyan', name: '腦幹與中腦 3D 模型', en: 'Brainstem & Midbrain 3D', filename: '01_brainstem_midbrain_3d.html', shortDesc: '發車總站：Tectum/Tegmentum、橋腦、延腦、CN III–XII (2-2-4-4) 與椎基底動脈', imagery: '三層樓中央發車總站：中腦發 3/4、橋腦發 5–8、延腦發 9–12，椎基底動脈貼正面爬升。', mnemonics: '2-2-4-4 樓層；IV 唯一背側出且交叉；VI 橋延溝出不交叉；頸靜脈孔 Vernet 傷 IX–XI。', prevNext: '起點站 → 接續 02（12 對腦神經總路網）與 04（威利氏環）', cpso: '包含 4 大副交感核發車點（EW、上下唾液核、迷走背核）' },
+        { id: '02', stage: 'stage1', stageLabel: '第 1 階段｜中樞骨架與總路網', color: 'cyan', name: '12 對腦神經＋副交感核＋借道 3D', en: '12 Cranial Nerves & Hitchhiking 3D', filename: '02_cranial_nerves_hitchhiking_3d.html', shortDesc: '37 獨立段落、CN V 公路網、整條腦神經高亮＋Solo 獨顯＋多對複選 Mix＋空白畫布', imagery: '全臉高速公路總圖：琥珀色 CN V 鋪滿全臉，副交感乘客在 4 大轉運站換車借道。', mnemonics: '保留整條 CN 同時顯示＋新增 Solo/Mix/空白畫布；味覺 VII/IX/X 無 V；SVE＝咽弓肌。', prevNext: '承接 01 腦幹 ＋ 與 03 密碼本雙開對照 → 分流進前路 04 與側路 08', cpso: '全景標示 C-P-S-O 四大轉運站與 ★S 下頷下腺完整走線' },
+        { id: '03', stage: 'stage1', stageLabel: '第 1 階段｜中樞骨架與總路網', color: 'cyan', name: '12 對腦神經 4 層次記憶法與配合題', en: '4-Layer Memory Guide, Palace & Exam Matching', filename: '03_cranial_nerves_4layer_memory.html', shortDesc: '黑底四層速查筆記＋7 大纖維記憶宮殿圖卡＋考古題 Ch 14 三欄配合題總表', imagery: '隨身四層密碼本：12 對順序、7 大纖維宮殿、孔道借道，加上期末考 15 題三欄配合題速查。', mnemonics: 'GVA: g→9, V+A→X=10; SSA: S→2, SS→8；配合題務必留意 Part C 羅馬數字代號陷阱！', prevNext: '緊接 02 雙開對照 → 隨時回查各站口訣與三欄配合題', cpso: '收錄 5 站借道公式：「誰管那塊地盤的感覺，就搭誰的車！」' },
+        { id: '04', stage: 'stage2', stageLabel: '第 2 階段｜前路：威利氏環 → 海綿竇 → 眼眶', color: 'amber', name: '威利氏環與腦神經夾擊關係', en: 'Circle of Willis & CN Relationships 3D', filename: '04_circle_of_willis_3d.html', shortDesc: '前路起點：CN III/IV 夾於 PCA 與 SCA 之間、PComA 動脈瘤、視交叉與腦垂體腫瘤', imagery: '中腦上方紅色動脈天橋：CN III 出中腦先遇 PCA/SCA 夾擊與 PComA，視神經貼 ACA 與 ICA。', mnemonics: '威利氏環不含 MCA/SCA；ICA 發 PComA 非 PCA；ACA 瘤單眼失明、垂體瘤雙顳側偏盲。', prevNext: '承接 01 中腦 → 往前銜接 05 動眼神經三角與 06 海綿竇 ICA', cpso: '臨床考點：CN III 外層副交感纖維最易先被 PComA 動脈瘤壓迫' },
+        { id: '05', stage: 'stage2', stageLabel: '第 2 階段｜前路：威利氏環 → 海綿竇 → 眼眶', color: 'amber', name: '動眼神經三角與小腦天幕', en: 'Oculomotor Triangle & Tentorium 3D', filename: '05_oculomotor_triangle_3d.html', shortDesc: '海綿竇屋頂入口：前後岩床皺襞交錯、CN III 穿袖套、硬腦膜皺襞與感覺神經', imagery: '海綿竇正上方三角形天窗：小腦天幕附前後床突，CN III 穿中央硬腦膜袖套，CN IV 貼游離緣。', mnemonics: '天幕後緣橫竇／岩部上岩竇；小腦鐮內為枕竇；硬腦膜感覺 V1–V3+X+C1–C3（不含 XI）。', prevNext: '承接 04 威利氏環 → 往下掀頂進入 06 海綿竇', cpso: 'CN III 副交感節前纖維隨主幹穿過此屋頂入口' },
+        { id: '06', stage: 'stage2', stageLabel: '第 2 階段｜前路：威利氏環 → 海綿竇 → 眼眶', color: 'amber', name: '海綿竇內部層次與靜脈竇交通', en: 'Cavernous Sinus Internal Layers 3D', filename: '06_cavernous_sinus_3d.html', shortDesc: '掀開屋頂往內看：外側壁 3-4-V1-V2、腔內 ICA＋CN VI、眼動脈不穿海綿竇與感染逆流', imagery: '掀開 05 屋頂潛入靜脈池：壁掛 3-4-V1-V2、腔泡 ICA+CN VI；上唇與上排後牙感染可無瓣膜逆流。', mnemonics: '眼動脈不穿海綿竇！上岩竇→橫竇、下岩竇→IJV；SSS 轉右橫竇、直竇轉左橫竇。', prevNext: '承接 05 屋頂 → 往前穿過眶上裂進入 07 眼眶', cpso: 'ICA 表面纏繞交感神經叢，與外側壁 CN III 副交感並行往前' },
+        { id: '07', stage: 'stage2', stageLabel: '第 2 階段｜前路：威利氏環 → 海綿竇 → 眼眶', color: 'amber', name: '眼眶、總腱環、眼外肌與睫狀節', en: 'Orbit, Annulus of Zinn & Ciliary Ganglion 3D', filename: '07_orbit_ciliary_ganglion_3d.html', shortDesc: '★C 睫狀神經節＋LFT 環外分流＋眼眶 90°/45°/0° 軸線＋Intorsion 與九方位注視考點', imagery: '7 塊眶骨無下頷骨；總腱環外 LFT+SOV；前後軸內旋 Intorsion=SR+SO；CN III 下支入 ★C 換元。', mnemonics: '外側壁 90°、眶軸 45°、視軸與內壁平行；Intorsion=SR+SO；眶下動脈屬上頷動脈非眼動脈。', prevNext: '承接 06 海綿竇 → 前路終點（對照 10 翼腭窩傳來的淚腺借道）', cpso: '★C 打卡點｜Ciliary Ganglion（CN III 下支 → 短睫狀神經 → 瞳孔括約肌、睫狀肌）' },
+        { id: '08', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '橋腦小腦角與內聽道四象限', en: 'CPA & Internal Acoustic Meatus 3D', filename: '08_cpa_iam_3d.html', shortDesc: '側路入口：水平脊與 Bill's bar、Seven-Up Coke-Down、聽神經瘤與岩部骨折考點', imagery: '顳骨岩部四格十字窗：前上 7-Up (CN VII)、前下 Coke-Down (耳蝸)、後兩格前庭。', mnemonics: 'Seven-Up, Coke-Down；岩部粉碎性骨折傷味覺/唾液/表情，絕非 Ataxia（小腦/背柱問題）。', prevNext: '承接 01 橋延溝 → 往顳骨深處銜接 09 中耳鼓室', cpso: 'CN VII 副交感由此進入顳骨，於膝狀神經節（感覺節不換元）分出大岩神經' },
+        { id: '09', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '中耳鼓室（耳蝸修正版）與內耳迷路', en: 'Middle Ear, Facial Canal & Inner Ear 3D', filename: '09_middle_ear_tympanic_3d.html', shortDesc: '✅耳蝸修正版｜外牆 7 鼓索 vs. 內牆 9 鼓室＋鐙骨肌聽覺過敏＋骨/膜迷路對照', imagery: '45° 扁斜中耳房：鐙骨底貼卵圓窗、錘骨柄貼鼓膜；光錐前下、切開選下方；骨迷路 canal 包膜迷路 duct。', mnemonics: '7 貼外牆過路、9 鋪內牆本地戶；聽覺過敏＝鐙骨肌 (VII)；大岩不在中耳、小岩不在內耳。', prevNext: '承接 08 內聽道 → 沿大岩進 10 翼腭窩 (★P)、沿小岩進 11 耳神經節 (★O)', cpso: '★S 通道點｜Chorda tympani 經岩鼓裂併入 V3 舌神經 → 下頷下神經節' },
+        { id: '10', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '雙側翼腭窩 (★P) 與鼻腔副鼻竇', en: 'Pterygopalatine Fossa, PPG & Nasal Cavity 3D', filename: '10_pterygopalatine_fossa_3d.html', shortDesc: '接續 CN VII 大岩→翼管神經：七大通道＋★P 翼腭節＋副鼻竇開口與鼻腔五動脈', imagery: '三層骨縫漏斗（翼上頷裂→翼腭窩→蝶腭孔）：7 通道連 6 區；順手釘死鼻淚管開下鼻道與 Kiesselbach 五動脈。', mnemonics: '先收完 CN VII（C→P→O 順序）！不通視神經管/卵圓孔/棘孔/前顱窩；不管腮腺/舌/喉咽/瞳孔。', prevNext: '承接 09 中耳大岩神經 → 經翼上頷裂往外無縫銜接 11 顳下窩與耳神經節', cpso: '★P 打卡點｜Pterygopalatine Ganglion（CN VII 上路 → 淚腺、鼻腺、腭腺）' },
+        { id: '11', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '雙側耳神經節 (★O)、顳下窩與 TMJ', en: 'Otic Ganglion, ITF, TMJ & Parotid 3D', filename: '11_otic_ganglion_3d.html', shortDesc: '接續 CN IX 小岩神經：卵圓孔下 ★O 耳節＋耳顳神經夾 MMA＋TMJ/咀嚼肌/腮腺三明治', imagery: '卵圓孔正下方（顱外）換乘站：小岩進 ★O 搭耳顳神經（夾 MMA）去腮腺；腮腺淺到深 N-V-A。', mnemonics: '蝶下頷韌帶→小舌、莖突下頷→下頷角；翼外肌前引開口；頰肌歸 VII；乳齒 20 顆無前臼齒。', prevNext: '承接 09 小岩神經與 10 翼上頷裂 → 完成顱底 C-P-S-O 全部拼圖', cpso: '★O 打卡點｜Otic Ganglion（CN IX → V3 耳顳神經 → 腮腺）' },
+        { id: '12', stage: 'stage4', stageLabel: '第 4 階段｜大腦深層 C 型系統與頭皮腦膜', color: 'violet', name: '腦室系統、邊緣 C 型與 SCALP 考點', en: 'Ventricles, Limbic C-Arch & Scalp 3D', filename: '12_ventricles_limbic_3d.html', shortDesc: '側腦室骨架＋尾狀核＋海馬迴＋穹窿 C 型嵌套＋基底核陷阱＋頭皮 SCALP 五層考點', imagery: '大腦深處 C 型迴旋密室，順手收尾基底核（非副交感節）與頭皮 SCALP 五層考點。', mnemonics: 'Basal ganglia 是運動灰質不是副交感節；Scalp proper＝S+C+A；後半頭皮 C2–C3 非三叉。', prevNext: '頭部顱底系列 (01–11) 封閉後的大腦深層收尾篇', cpso: '獨立進階模組（內附 Basal ganglia 陷阱與 SCALP 五層速查）' }
+      ];
+
+      const SUPPORT_FILES = [
+        { id: '00', color: 'cyan', name: '頭部總指南與記憶宮殿', filename: '00_head_atlas_guide.html', shortDesc: '全系列學習順序、互動記憶宮殿 SVG 地圖、進度勾選與核心口訣速查（目前所在檔案）' },
+        { id: 'IDX', color: 'slate', name: '全身可擴充雙欄總控台', filename: '../index.html', shortDesc: '整合頭部 00–12、頸部 00–08、血流淋巴 01–02、黑白底切換與考古題總覽的總入口' },
+        { id: 'IMG', color: 'slate', name: '03 七大纖維記憶宮殿圖卡', filename: '../extras/cranial_nerves_memory_palace.jpg', shortDesc: '4×2 左右對稱記憶宮殿最終版圖卡（已內嵌於 03 網頁並備份於 extras/）' }
+      ];
+
+      /* ============================================================
+         LocalStorage State Management
+         ============================================================ */
+      const STORAGE_KEY = 'neuro_atlas_00_completed_v1';
+      let completedSet = new Set();
+      const V4_HEAD_ID_MIGRATE = {
+        '01':'01','02a':'02','02b':'03','03b':'04','03a':'05',
+        '04a':'06','04b':'07','05a':'08','05b':'09','07':'10','06':'11','08':'12'
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        const migratedFlag = localStorage.getItem(STORAGE_KEY + '_v4migrated');
+        if (Array.isArray(saved)) {
+          if (!migratedFlag && saved.some(x => ['02a','02b','03a','03b','04a','04b','05a','05b'].includes(x))) {
+            completedSet = new Set(saved.map(x => V4_HEAD_ID_MIGRATE[x] || x));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedSet]));
+            localStorage.setItem(STORAGE_KEY + '_v4migrated', '1');
+          } else {
+            completedSet = new Set(saved);
+          }
+        }
+      } catch (e) {
+        completedSet = new Set();
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(completedSet)));
+        } catch (e) {}
+        updateProgressUI();
+      }
+
+      function updateProgressUI() {
+        const total = ATLAS_ITEMS.length;
+        const doneCount = ATLAS_ITEMS.filter(item => completedSet.has(item.id)).length;
+        const pct = Math.round((doneCount / total) * 100);
+        document.getElementById('progressText').textContent = `已完成 ${doneCount} / ${total} (${pct}%)`;
+        document.getElementById('progressBarFill').style.width = `${pct}%`;
+      }
+
+      /* ============================================================
+         Toast Helper
+         ============================================================ */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function copyFilename(filename) {
+        const ta = document.createElement('textarea');
+        ta.value = filename;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`已複製檔名：${filename}`);
+        } catch (e) {
+          showToast(`檔名：${filename}`);
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* ============================================================
+         Tab Navigation
+         ============================================================ */
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+          tabPanels.forEach(p => p.classList.toggle('active', p.id === `tab-${target}`));
+        });
+      });
+
+      /* ============================================================
+         TAB 1: Interactive SVG Palace & Inspector
+         ============================================================ */
+      let selectedStationId = '01';
+      const svgNodes = document.querySelectorAll('.svg-node');
+      const inspectorCard = document.getElementById('inspectorCard');
+
+      function selectStation(id) {
+        const item = ATLAS_ITEMS.find(x => x.id === id) || ATLAS_ITEMS[0];
+        selectedStationId = item.id;
+
+        svgNodes.forEach(node => {
+          const nid = node.getAttribute('data-id');
+          if (nid === item.id) {
+            node.classList.add('selected');
+            node.classList.remove('dimmed');
+          } else {
+            node.classList.remove('selected');
+            node.classList.add('dimmed');
+          }
+        });
+
+        const isDone = completedSet.has(item.id);
+        inspectorCard.innerHTML = `
+          <div class="inspector-top">
+            <div>
+              <span class="badge badge-${item.color}">${item.id}｜${item.en}</span>
+              <h3 class="inspector-title">${item.name}</h3>
+              <div class="inspector-filename">${item.filename}</div>
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <div class="inspector-label">🏛️ 宮殿畫面聯想 (Memory Palace Imagery)</div>
+            <p class="inspector-text">${item.imagery}</p>
+          </div>
+
+          <div class="inspector-section">
+            <div class="inspector-label">⚡ 核心口訣與考點 (Key Mnemonics)</div>
+            <p class="inspector-text">${item.mnemonics}</p>
+          </div>
+
+          <div class="inspector-section">
+            <div class="inspector-label">🧭 空間銜接 (Prev → Next)</div>
+            <p class="inspector-text">${item.prevNext}</p>
+          </div>
+
+          <div class="inspector-section">
+            <div class="inspector-label">🎯 C-P-S-O 對應打卡</div>
+            <p class="inspector-text">${item.cpso}</p>
+          </div>
+
+          <div class="inspector-actions">
+            <a class="btn-primary" href="${item.filename}" target="_blank" rel="noopener">
+              🚀 開啟同資料夾檔案
+            </a>
+            <button class="btn-secondary ${isDone ? 'done' : ''}" id="inspectorToggleDone" type="button">
+              ${isDone ? '✅ 已完成複習' : '⬜ 標記已完成複習'}
+            </button>
+          </div>
+        `;
+
+        document.getElementById('inspectorToggleDone').addEventListener('click', () => {
+          if (completedSet.has(item.id)) {
+            completedSet.delete(item.id);
+            showToast(`已取消完成：${item.id} ${item.name}`);
+          } else {
+            completedSet.add(item.id);
+            showToast(`✅ 已標記完成：${item.id} ${item.name}`);
+          }
+          saveProgress();
+          selectStation(item.id);
+          renderDirectory(currentFilter);
+        });
+      }
+
+      svgNodes.forEach(node => {
+        node.addEventListener('click', () => selectStation(node.getAttribute('data-id')));
+      });
+
+      document.querySelectorAll('.cpso-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          const targetId = pill.getAttribute('data-jump');
+          selectStation(targetId);
+          inspectorCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+
+      /* ============================================================
+         TAB 2: File Directory Renderer & Filters
+         ============================================================ */
+      let currentFilter = 'all';
+      const directoryContainer = document.getElementById('directoryContainer');
+
+      function renderDirectory(filter) {
+        currentFilter = filter;
+        const stages = [
+          { key: 'stage1', title: '第 1 階段｜中樞骨架與總路網', badge: 'cyan' },
+          { key: 'stage2', title: '第 2 階段｜前路：中顱窩交通樞紐 → 眼眶', badge: 'amber' },
+          { key: 'stage3', title: '第 3 階段｜側路：顳骨岩部 → 中耳 → 兩大微觀骨縫', badge: 'emerald' },
+          { key: 'stage4', title: '第 4 階段｜進階延伸：大腦深層 C 型系統', badge: 'violet' }
+        ];
+
+        let html = '';
+
+        stages.forEach(st => {
+          if (filter !== 'all' && filter !== 'unchecked' && filter !== st.key) return;
+          const items = ATLAS_ITEMS.filter(item => {
+            if (item.stage !== st.key) return false;
+            if (filter === 'unchecked') return !completedSet.has(item.id);
+            return true;
+          });
+          if (items.length === 0) return;
+
+          html += `
+            <div class="stage-group">
+              <div class="stage-header">
+                <span class="badge badge-${st.badge}">${items.length} 檔</span>
+                <h3>${st.title}</h3>
+              </div>
+              <div class="file-list">
+                ${items.map(item => {
+                  const checked = completedSet.has(item.id);
+                  return `
+                    <div class="file-row ${checked ? 'completed' : ''}">
+                      <div class="check-wrap">
+                        <input type="checkbox" data-check-id="${item.id}" ${checked ? 'checked' : ''} aria-label="標記 ${item.name} 已完成" />
+                      </div>
+                      <div class="file-code badge-${item.color}">${item.id}</div>
+                      <div class="file-title-col">
+                        <strong>${item.name}</strong>
+                        <code>${item.filename}</code>
+                      </div>
+                      <div class="file-desc">${item.shortDesc}</div>
+                      <div class="file-btns">
+                        <button class="btn-mini" data-copy="${item.filename}" type="button">📋 複製檔名</button>
+                        <a class="btn-mini btn-mini-open" href="${item.filename}" target="_blank" rel="noopener">開啟檔案 ↗</a>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        });
+
+        if (filter === 'all') {
+          html += `
+            <div class="stage-group">
+              <div class="stage-header">
+                <span class="badge badge-slate">附屬配合檔案</span>
+                <h3>總導覽頁與搭配圖檔</h3>
+              </div>
+              <div class="file-list">
+                ${SUPPORT_FILES.map(sf => `
+                  <div class="file-row">
+                    <div style="width:18px;text-align:center;color:var(--text-muted);">•</div>
+                    <div class="file-code badge-${sf.color}">${sf.id}</div>
+                    <div class="file-title-col">
+                      <strong>${sf.name}</strong>
+                      <code>${sf.filename}</code>
+                    </div>
+                    <div class="file-desc">${sf.shortDesc}</div>
+                    <div class="file-btns">
+                      <button class="btn-mini" data-copy="${sf.filename}" type="button">📋 複製檔名</button>
+                      <a class="btn-mini btn-mini-open" href="${sf.filename}" target="_blank" rel="noopener">開啟檔案 ↗</a>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        if (!html) {
+          html = `<div class="card" style="text-align:center;color:var(--emerald);padding:36px;">🎉 太棒了！這個篩選條件下的所有檔案都已經完成複習！</div>`;
+        }
+
+        directoryContainer.innerHTML = html;
+
+        // Bind checkbox & copy events
+        directoryContainer.querySelectorAll('input[data-check-id]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const id = cb.getAttribute('data-check-id');
+            if (cb.checked) completedSet.add(id);
+            else completedSet.delete(id);
+            saveProgress();
+            selectStation(selectedStationId);
+            renderDirectory(currentFilter);
+          });
+        });
+
+        directoryContainer.querySelectorAll('button[data-copy]').forEach(btn => {
+          btn.addEventListener('click', () => copyFilename(btn.getAttribute('data-copy')));
+        });
+      }
+
+      document.querySelectorAll('.filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          renderDirectory(pill.getAttribute('data-filter'));
+        });
+      });
+
+      /* ============================================================
+         Standalone Offline HTML Download
+         ============================================================ */
+      document.getElementById('downloadBtn').addEventListener('click', () => {
+        const clone = document.documentElement.cloneNode(true);
+        const toastEl = clone.querySelector('#toast');
+        if (toastEl) {
+          toastEl.classList.remove('show');
+          toastEl.textContent = '';
+        }
+        const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '00_head_atlas_guide.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('已開始下載 00_head_atlas_guide.html');
+      });
+
+      /* ============================================================
+         Initial Boot
+         ============================================================ */
+      updateProgressUI();
+      selectStation('01');
+      renderDirectory('all');
+    })();
+  </script>
+
+<script>
+(function(){
+  if (window.parent && window.parent !== window) {
+    document.addEventListener('click', function(e) {
+      var el = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!el) return;
+      var href = el.getAttribute('href') || '';
+      var m = href.match(/([^\/#?]+\.html)(?:[#?].*)?$/i);
+      if (m && m[1].toLowerCase() !== 'index.html') {
+        e.preventDefault();
+        window.parent.postMessage({ type: 'UNIFIED_ATLAS_OPEN', region: 'head', file: m[1] }, '*');
+      }
+    }, true);
+  }
+})();
+</script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "filterBar", "chipSel": ".file-row", "grpSel": ".stage-section", "eyeSel": "", "hidCls": [], "hasBatch": false, "isGuide": true};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+
+<script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 1–9 & 14｜Head & Cranial Nerves Master Review", "title": "📝 頭部與腦神經｜期末考古題必考總覽（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 全頭頸最常重複考的 5 大核心架構 (High-Yield Core)</h4>\n              <ul>\n                <li><strong>Cranial Nerves 三大核心（Ch 1）</strong>：7 種功能成分（<strong>Special Visceral Efferent, SVE 特殊臟器運動</strong>＝咽弓肌肉）、顱底出顱孔洞（Skull Base Foramina）、4 大副交感換元神經節（<strong>Ciliary 睫狀、Pterygopalatine 翼腭、Submandibular 下頷下、Otic 耳神經節</strong>）搭 <strong>Trigeminal Nerve (CN V, 三叉神經)</strong> 便車。</li>\n                <li><strong>Facial Nerve (CN VII, 顏面神經) 公車定位（Ch 2）</strong>：<strong>Internal Acoustic Meatus (內聽道)</strong> → <strong>Greater Petrosal Nerve (大岩神經)</strong> → <strong>Nerve to Stapedius (鐙骨肌神經，傷致 Hyperacusis 聽覺過敏)</strong> → <strong>Chorda Tympani (鼓索神經)</strong> → <strong>Stylomastoid Foramen (莖乳孔，Bell's Palsy 貝爾氏麻痺)</strong>。</li>\n                <li><strong>Orbit Axes &amp; Ocular Torsion（Ch 4）</strong>：兩外側壁延伸夾 <strong>90°</strong>、兩 <strong>Orbital Axes (眼眶軸)</strong> 夾 <strong>45°</strong>、兩 <strong>Optical Axes (視軸)</strong> 與內側壁互相平行；繞 <strong>Anteroposterior Axis (前後軸)</strong> 旋轉時，<strong>Intorsion (內旋)</strong>＝<strong>Superior Rectus (上直肌) ＋ Superior Oblique (上斜肌)</strong>。</li>\n                <li><strong>Pterygopalatine Fossa (翼腭窩) 七通道＆副鼻竇開口（Ch 6 &amp; 8）</strong>：翼腭窩不通 <strong>Optic Canal (視神經管)／Foramen Ovale (卵圓孔)／Foramen Spinosum (棘孔)／Anterior Cranial Fossa (前顱窩)</strong>；<strong>Nasolacrimal Duct (鼻淚管)</strong> 獨開 <strong>Inferior Meatus (下鼻道)</strong>；鼻出血熱區 <strong>Kiesselbach's Area (基氏叢)</strong> 五動脈。</li>\n                <li><strong>全頭頸「唯一例外」肌肉總表 (The 5 Unique Exceptions)</strong>：軟腭唯一 <strong>Mandibular Nerve (CN V3)</strong>＝<strong>Tensor Veli Palatini (腭帆張肌)</strong>；舌肌唯一 <strong>Vagus Nerve (CN X)</strong>＝<strong>Palatoglossus (腭舌肌)</strong>；咽肌唯一 <strong>Glossopharyngeal Nerve (CN IX)</strong>＝<strong>Stylopharyngeus (莖突咽肌)</strong>；喉內肌唯一 <strong>External Laryngeal Nerve (外喉神經)</strong>＝<strong>Cricothyroid (環甲肌)</strong>；唯一打開聲門＝<strong>Posterior Cricoarytenoid (後環杓肌)</strong>。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 講義特註＆歷屆必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>講義特殊寫法（依謝侑霖老師講義）</strong>：<strong>Palatine Tonsil (腭扁桃腺)</strong> 感覺依講義含 <strong>Facial Nerve (CN VII)</strong>（經 Lesser Palatine Nerve 小腭神經）；<strong>Anterior/Posterior Ethmoidal Arteries (前／後篩動脈)</strong> 講義列於 <strong>Supratrochlear Artery (滑車上動脈)</strong> 下；<strong>Frontal Sinus (額竇)</strong> 講義另列於 <strong>Semilunar Hiatus (半月裂孔)</strong>；<strong>Geniohyoid (頦舌骨肌)</strong> 屬 <strong>C1 via Hypoglossal Nerve (CN XII)</strong>。</li>\n                <li><strong>三欄配合題羅馬數字陷阱（Ch 14）</strong>：Part C 的羅馬數字只是字母排序的選項代號，<strong>不是腦神經編號</strong>（例如 <strong>VIII＝Glossopharyngeal Nerve 舌咽 CN IX、XII＝Vagus Nerve 迷走 CN X</strong>）。</li>\n                <li><strong>名字陷阱三巨頭</strong>：<strong>Basal Ganglia (基底核)</strong> 不是副交感神經節；<strong>Macula Densa (緻密斑)</strong> 在腎臟不在眼眶；<strong>Foramen Lacerum (破裂孔)</strong> 活體被軟骨填塞無腦神經穿過。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>五大「唯一例外」肌肉秒殺句</strong>：「<strong>張腭 V3、腭舌 X、莖咽 IX、環甲外喉、後環開門</strong>」（<strong>T</strong>ensor veli palatini = V3, <strong>P</strong>alatoglossus = X, <strong>S</strong>tylopharyngeus = IX, <strong>C</strong>ricothyroid = External laryngeal n., <strong>P</strong>osterior cricoarytenoid = Abducts vocal folds）。</li>\n              <li><strong>四個副交感神經節＋便車</strong>：「<strong>C-P-S-O 找 3-7-7-9</strong>」— <strong>C</strong>iliary (睫狀, CN III)、<strong>P</strong>terygopalatine (翼腭, CN VII 上)、<strong>S</strong>ubmandibular (下頷下, CN VII 下)、<strong>O</strong>tic (耳, CN IX)。</li>\n            </ul>\n          </div>\n        "};
+  function buildAndMount() {
+    if (document.getElementById('atlas-exam-hints')) return;
+    const candidates = [
+      '#panel-scroll > .max-w-7xl',
+      '#panel-scroll > .panel-inner',
+      '#panel-scroll',
+      '#control-panel > .panel-inner',
+      '#control-panel > .panel-container',
+      '#control-panel',
+      '#bottom-panel > .max-w-7xl',
+      '#bottom-panel',
+      '#bottom-scroll > .max-w-7xl',
+      '#bottom-scroll',
+      '#control-section > .max-w-7xl',
+      '#control-section',
+      '#panel-wrap > .panel-inner',
+      '#panel-wrap',
+      'main.controls-wrapper',
+      '#mainScroll',
+      'main.main-wrap',
+      'main.container',
+      'main'
+    ];
+    let target = null;
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (el) { target = el; break; }
+    }
+    if (!target) target = document.body;
+
+    const details = document.createElement('details');
+    details.id = 'atlas-exam-hints';
+    details.className = 'atlas-exam-card';
+    details.open = true;
+    details.innerHTML = `
+      <summary>
+        <span class="atlas-exam-sum-left">
+          <span>${EXAM_CFG.title}</span>
+          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+        </span>
+        <span class="atlas-exam-chev"></span>
+      </summary>
+      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+    `;
+    target.appendChild(details);
+
+    if (!document.querySelector('.atlas-exam-jump-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-exam-jump-btn';
+      btn.textContent = '📝 考點提示';
+      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+      btn.addEventListener('click', () => {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        details.classList.add('pulse-hl');
+        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+      });
+      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+      if (bar) {
+        bar.appendChild(btn);
+      } else {
+        const chipSearch = document.getElementById('chip-search-input');
+        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+        if (hdr) hdr.appendChild(btn);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+})();
+</script>
+
+</body>
+</html>

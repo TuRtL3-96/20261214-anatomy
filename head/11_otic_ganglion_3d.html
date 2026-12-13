@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>11_otic_ganglion_3d — Bilateral Otic Ganglion 3D Atlas</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & Noto Sans TC Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- High-Compatibility Standard Three.js r128 Scripts (No importmap) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #05080f;
+      color: #e2e8f0;
+    }
+
+    /* Fixed 100dvh Split Layout: Top 3D Viewport (~52%) + Bottom Scrollable Panel (~48%) */
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Unobstructed 3D Viewport (ZERO overlays, ZERO floating labels) */
+    #viewport-container {
+      flex: 0 0 52%;
+      width: 100%;
+      min-height: 240px;
+      background: radial-gradient(circle at 50% 42%, #131e30 0%, #060911 100%);
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      touch-action: none;
+    }
+
+    #viewport-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Independently Scrollable Bottom Panel */
+    #bottom-panel {
+      flex: 1 1 48%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: #080c14;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Custom subtle scrollbars */
+    #bottom-panel::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    #bottom-panel::-webkit-scrollbar-track {
+      background: #080c14;
+    }
+    #bottom-panel::-webkit-scrollbar-thumb {
+      background: #283548;
+      border-radius: 9999px;
+    }
+    #bottom-panel::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    .toggle-track {
+      transition: background-color 0.2s ease;
+    }
+    .toggle-thumb {
+      transition: transform 0.2s ease;
+    }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+
+<style id="atlas-exam-hints-css">
+  .atlas-exam-card {
+    margin: 14px 0 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+
+</style>
+
+</head>
+<body class="bg-[#05080f] text-slate-200 selection:bg-amber-500/30 selection:text-amber-100">
+
+  <div id="app-shell">
+    <!-- TOP SECTION: Unobstructed 3D Viewport (~52% height, zero overlays) -->
+    <div id="viewport-container" aria-label="11_otic_ganglion_3d Bilateral Otic Ganglion 3D Viewport"></div>
+
+    <!-- BOTTOM SECTION: Independently Scrollable Header, Controls & Bilingual Info Panel -->
+    <div id="bottom-panel">
+      <!-- COMPACT HEADER STRIP BELOW CANVAS -->
+      <header class="w-full bg-[#0d1420] border-b border-slate-800/90 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-mono font-bold">
+              11_otic_ganglion_3d
+            </span>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">
+              Bilateral Otic Ganglion 3D Atlas
+            </h1>
+            <span class="text-xs font-medium text-amber-300/90">
+              雙側耳神經節與顳下窩立體解剖圖譜
+            </span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-[11px] text-slate-400 hidden lg:inline">
+              Drag to orbit · Scroll to zoom · Click 3D structure to inspect
+            </span>
+            <button id="btn-download-html" class="px-3 py-1.5 rounded-lg bg-emerald-600/25 border border-emerald-400/50 text-emerald-200 hover:bg-emerald-600/40 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+              </svg>
+              <span>Download Standalone HTML</span>
+              <span class="text-[10px] opacity-85 hidden sm:inline">(下載離線版 HTML)</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="w-full max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-3.5 pb-8">
+        <!-- Status Banner (hidden unless WebGL/CDN error) -->
+        <div id="status-banner" class="hidden bg-red-950/70 border border-red-500/50 text-red-200 rounded-xl p-3 text-xs"></div>
+
+        <!-- ROW 1: Camera Presets -->
+        <section class="bg-[#0f1624] border border-slate-800/90 rounded-xl p-3 shadow-lg">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1 hidden md:inline">
+              Views / 視角
+            </span>
+            <button data-preset="posterior" class="preset-btn px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-100 hover:bg-amber-500/30 transition text-left flex flex-col leading-tight">
+              <span class="text-xs font-semibold">Posterior Bilateral</span>
+              <span class="text-[10px] text-amber-200/80">雙側後視</span>
+            </button>
+            <button data-preset="anterior" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-800/75 border border-slate-700/70 text-slate-200 hover:bg-slate-700/80 transition text-left flex flex-col leading-tight">
+              <span class="text-xs font-semibold">Anterior Bilateral</span>
+              <span class="text-[10px] text-slate-400">雙側前視</span>
+            </button>
+            <button data-preset="superior" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-800/75 border border-slate-700/70 text-slate-200 hover:bg-slate-700/80 transition text-left flex flex-col leading-tight">
+              <span class="text-xs font-semibold">Superior Skull Base</span>
+              <span class="text-[10px] text-slate-400">顱底俯視</span>
+            </button>
+            <button data-preset="inferior" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-800/75 border border-slate-700/70 text-slate-200 hover:bg-slate-700/80 transition text-left flex flex-col leading-tight">
+              <span class="text-xs font-semibold">Inferior Skull Base</span>
+              <span class="text-[10px] text-slate-400">顱底仰視</span>
+            </button>
+            <button data-preset="right_close" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-800/75 border border-slate-700/70 text-slate-200 hover:bg-slate-700/80 transition text-left flex flex-col leading-tight">
+              <span class="text-xs font-semibold">Right Posteromedial</span>
+              <span class="text-[10px] text-slate-400">右側後內特寫</span>
+            </button>
+            <button data-preset="left_close" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-800/75 border border-slate-700/70 text-slate-200 hover:bg-slate-700/80 transition text-left flex flex-col leading-tight">
+              <span class="text-xs font-semibold">Left Posteromedial</span>
+              <span class="text-[10px] text-slate-400">左側後內特寫</span>
+            </button>
+            <button data-preset="reset" class="preset-btn ml-auto px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600/80 text-slate-200 hover:bg-slate-700 transition text-left flex flex-col leading-tight">
+              <span class="text-xs font-semibold">Reset</span>
+              <span class="text-[10px] text-slate-400">重設</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ROW 2: Side Filter, Display Toggles & Inline Axes Legend -->
+        <section class="bg-[#0f1624] border border-slate-800/90 rounded-xl p-3 shadow-lg flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+            <!-- Side Filter Segmented Control -->
+            <div class="inline-flex rounded-lg bg-slate-900/90 p-1 border border-slate-800" role="group" aria-label="Side Filter">
+              <button data-side="both" class="side-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/50 transition">
+                Both Sides <span class="text-[10px] opacity-80">雙側</span>
+              </button>
+              <button data-side="right" class="side-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition">
+                Right Only <span class="text-[10px] opacity-80">僅右側</span>
+              </button>
+              <button data-side="left" class="side-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition">
+                Left Only <span class="text-[10px] opacity-80">僅左側</span>
+              </button>
+            </div>
+
+            <div class="h-6 w-px bg-slate-800 hidden sm:block"></div>
+
+            <!-- Toggle: Axes (OFF by default) -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-axes" type="checkbox" class="sr-only peer" />
+              <div class="toggle-track w-9 h-5 bg-slate-700 rounded-full relative peer-checked:bg-sky-500">
+                <div class="toggle-thumb w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 left-0.5 peer-checked:translate-x-4"></div>
+              </div>
+              <div class="flex flex-col leading-tight">
+                <span class="text-xs font-semibold text-slate-200">Axes</span>
+                <span class="text-[10px] text-slate-400">軸向</span>
+              </div>
+            </label>
+
+            <!-- Toggle: Grid (OFF by default) -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-grid" type="checkbox" class="sr-only peer" />
+              <div class="toggle-track w-9 h-5 bg-slate-700 rounded-full relative peer-checked:bg-sky-500">
+                <div class="toggle-thumb w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 left-0.5 peer-checked:translate-x-4"></div>
+              </div>
+              <div class="flex flex-col leading-tight">
+                <span class="text-xs font-semibold text-slate-200">Grid</span>
+                <span class="text-[10px] text-slate-400">網格</span>
+              </div>
+            </label>
+
+            <!-- Toggle: Transparent Outer Layer (ON by default) -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-outer" type="checkbox" checked class="sr-only peer" />
+              <div class="toggle-track w-9 h-5 bg-slate-700 rounded-full relative peer-checked:bg-emerald-500">
+                <div class="toggle-thumb w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 left-0.5 peer-checked:translate-x-4"></div>
+              </div>
+              <div class="flex flex-col leading-tight">
+                <span class="text-xs font-semibold text-slate-200">Transparent Outer Layer</span>
+                <span class="text-[10px] text-slate-400">外層半透明</span>
+              </div>
+            </label>
+
+            <!-- Toggle: Autonomic Flow (ON by default) -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-flow" type="checkbox" checked class="sr-only peer" />
+              <div class="toggle-track w-9 h-5 bg-slate-700 rounded-full relative peer-checked:bg-cyan-500">
+                <div class="toggle-thumb w-3.5 h-3.5 bg-white rounded-full absolute top-0.5 left-0.5 peer-checked:translate-x-4"></div>
+              </div>
+              <div class="flex flex-col leading-tight">
+                <span class="text-xs font-semibold text-slate-200">Autonomic Flow</span>
+                <span class="text-[10px] text-slate-400">自律神經脈衝</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Inline Axes Color Legend -->
+          <div id="axes-legend" class="text-[11px] bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-1.5 text-slate-400 flex flex-wrap items-center gap-x-2.5 gap-y-1 transition-colors">
+            <span><span class="inline-block w-2 h-2 rounded-full bg-red-500 mr-1"></span>X: L(+) / R(−) 左右</span>
+            <span class="text-slate-600">|</span>
+            <span><span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-1"></span>Y: S(+) / I(−) 上下</span>
+            <span class="text-slate-600">|</span>
+            <span><span class="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1"></span>Z: A(+) / P(−) 前後</span>
+          </div>
+        </section>
+
+        <!-- ROW 3: Grouped Structure Selector Chips with Individual Eye Toggles -->
+        <section class="bg-[#0f1624] border border-slate-800/90 rounded-xl p-3.5 shadow-lg space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Anatomical Structures
+              <span class="text-slate-400 font-normal normal-case ml-1.5">解剖結構選擇（點擊標籤聚焦，點擊右側眼睛單獨顯示／隱藏）</span>
+            </h2>
+            <div class="flex items-center gap-2">
+              <button id="btn-show-all-vis" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 text-xs font-semibold transition">
+                Show All / 全部顯示
+              </button>
+              <button id="btn-clear-selection" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 text-xs font-semibold transition">
+                Clear Selection / 取消選取
+              </button>
+            </div>
+          </div>
+          <div id="structure-groups-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Dynamically populated -->
+          </div>
+        </section>
+
+        <!-- ROW 4: Bilingual Detail Card -->
+        <section id="detail-card" class="bg-[#0f1624] border border-slate-800/90 rounded-xl p-4 sm:p-5 shadow-lg">
+          <!-- Dynamically populated -->
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Guard against missing Three.js CDN
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        const banner = document.getElementById('status-banner');
+        banner.textContent = '3D engine (Three.js r128) failed to load. Please check your internet connection and reload.';
+        banner.classList.remove('hidden');
+        return;
+      }
+
+      // =========================================================================
+      // 1. ANATOMICAL METADATA (15 Structures, 4 Groups, English + Traditional Chinese)
+      // =========================================================================
+      const STRUCTURE_GROUPS = [
+        {
+          id: 'group1',
+          en: 'Ganglion & Autonomic Pathways',
+          zh: '神經節與自律路徑',
+          ids: ['otic_ganglion', 'lesser_petrosal', 'auriculotemporal', 'mma']
+        },
+        {
+          id: 'group2',
+          en: 'Mandibular Nerve (V3) & Branches',
+          zh: '下頷神經與分支',
+          ids: ['v3_trunk', 'v3_inferior', 'motor_branches']
+        },
+        {
+          id: 'group3',
+          en: 'Adjacent Muscles, Tube & Gland',
+          zh: '鄰近肌肉、耳咽管與腺體',
+          ids: ['tensor_veli_palatini', 'eustachian_tube', 'medial_pterygoid', 'parotid_gland']
+        },
+        {
+          id: 'group4',
+          en: 'Skull Base & Midline Landmarks',
+          zh: '顱底與中線骨性標誌',
+          ids: ['sphenoid_midline', 'greater_wing', 'pterygoid_plates', 'mandible']
+        }
+      ];
+
+      const STRUCTURES = {
+        otic_ganglion: {
+          en: 'Otic Ganglion',
+          zh: '耳神經節',
+          color: '#f59e0b',
+          category: 'Parasympathetic Ganglion · 副交感神經節',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Suspended bilaterally in the infratemporal fossa strictly MEDIAL to the Mandibular Nerve (V3) trunk, immediately INFERIOR to Foramen Ovale, LATERAL to Tensor Veli Palatini, and ANTERIOR to the Middle Meningeal Artery. (雙側對稱位於顳下窩內，緊貼下頷神經主幹內側、卵圓孔正下方、顎帆張肌外側、中腦膜動脈前方。)',
+          pathway: 'Exclusive site of SYNAPSE for preganglionic parasympathetic fibers arriving via the Lesser Petrosal Nerve (CN IX). Postganglionic secretomotor fibers exit via a short communicating ramus to join the Auriculotemporal Nerve toward the Parotid Gland. Sympathetic and V3 somatic motor fibers pass straight through WITHOUT synapsing. (僅小岩神經之節前副交感纖維在此換元；交感與 V3 運動纖維僅穿過而不換元。)',
+          clinical: 'Aberrant regeneration of postganglionic parasympathetic fibers after parotidectomy causes Frey syndrome (gustatory sweating). Bilateral symmetry helps distinguish unilateral infratemporal masses on skull base MRI. (腮腺術後節後副交感纖維異常再生支配汗腺會導致 Frey 氏症候群／味覺性出汗。)'
+        },
+        lesser_petrosal: {
+          en: 'Lesser Petrosal Nerve (CN IX)',
+          zh: '小岩神經 · 節前副交感',
+          color: '#06b6d4',
+          category: 'Preganglionic Parasympathetic · 節前副交感纖維',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Courses anteromedially across the anterior slope of the petrous temporal bone and superior skull base from the tympanic plexus region, descending through Foramen Ovale (or canaliculus innominatus) into the superoposterior pole of the Otic Ganglion. (源自中耳鼓室神經叢，沿岩部前斜面與顱底上表面向前內側走行，經卵圓孔或無名小管下行進入耳神經節後上極。)',
+          pathway: 'Inferior Salivatory Nucleus → CN IX → Tympanic Nerve (Jacobson) → Tympanic Plexus → Lesser Petrosal Nerve → SYNAPSES in Otic Ganglion. (下唾液核 → 舌咽神經 → 鼓室神經 → 鼓室神經叢 → 小岩神經 → 於耳神經節換元。)',
+          clinical: 'Temporal bone fractures or chronic otitis media can damage the tympanic plexus or lesser petrosal nerve, causing ipsilateral xerostomia (reduced parotid salivation). (顳骨骨折或中耳炎可能傷及此路徑，導致同側腮腺分泌減少。)'
+        },
+        auriculotemporal: {
+          en: 'Auriculotemporal Nerve (ATN)',
+          zh: '耳顳神經 · 雙根包繞動脈',
+          color: '#facc15',
+          category: 'V3 Posterior Division · 感覺與搭便車通道',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Arises posteriorly from V3 below the Otic Ganglion via TWO distinct roots (medial and lateral) that encircle the Middle Meningeal Artery, unite into a single trunk curving posteriorly around the mandibular neck, and ascend laterally into the Parotid Gland and temporal region. (自 V3 後方發出雙根包繞中腦膜動脈後匯合，繞經下頷骨頸後方上行至腮腺與顳區。)',
+          pathway: 'Provides general sensation to the TMJ, external ear, and temple while serving as the anatomical carrier ("hitchhiking highway") for postganglionic parasympathetic and sympathetic fibers to the Parotid Gland. (支配顳顎關節與顳部感覺，並負責攜帶耳神經節節後副交感與交感纖維進入腮腺。)',
+          clinical: 'Compression behind the mandibular condyle can trigger auriculotemporal neuralgia or referred otalgia. (於下頷髁後方受壓可引發耳顳神經痛或牽涉性耳痛。)'
+        },
+        mma: {
+          en: 'Middle Meningeal Artery & Sympathetic Plexus',
+          zh: '中腦膜動脈與交感神經叢',
+          color: '#ef4444',
+          category: 'Artery & Sympathetic Root · 動脈與交感神經根',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Ascends vertically from the Maxillary Artery, passes DIRECTLY BETWEEN the two roots of the Auriculotemporal Nerve, lies immediately POSTERIOR to the Otic Ganglion, and enters the middle cranial fossa cleanly through Foramen Spinosum. (自上頷動脈垂直上行，穿過耳顳神經雙根之間，位於耳神經節正後方，經棘孔進入顱腔分支。)',
+          pathway: 'Postganglionic sympathetic fibers (from Superior Cervical Ganglion) coil around the MMA as a periarterial plexus and send a fine sympathetic root through the Otic Ganglion WITHOUT synapsing to join the ATN for parotid vasoconstriction. (源自上頸神經節的節後交感纖維環繞動脈，經交感根穿過耳神經節不換元，負責腮腺血管收縮。)',
+          clinical: 'Trauma to the pterion ruptures the intracranial branches of the MMA, producing a classic lens-shaped epidural hematoma. (翼點外傷易致中腦膜動脈破裂，引發硬腦膜外血腫。)'
+        },
+        v3_trunk: {
+          en: 'Mandibular Nerve (V3) Trunk',
+          zh: '下頷神經主幹',
+          color: '#fef08a',
+          category: 'CN V3 · Mixed Sensory & Motor · 混合神經',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Descends vertically through Foramen Ovale into the infratemporal fossa, positioned strictly LATERAL to the Otic Ganglion with short connecting stalks anchoring the ganglion to its medial surface. (經卵圓孔垂直下行進入顳下窩，正位於耳神經節外側，並以短纖維束相連。)',
+          pathway: 'Carries general sensory fibers from the lower third of the face/mandible and branchial motor fibers to the muscles of mastication, tensor veli palatini, and tensor tympani. (傳遞下臉部感覺，並支配咀嚼肌、顎帆張肌與鼓膜張肌運動。)',
+          clinical: 'Percutaneous radiofrequency rhizotomy for trigeminal neuralgia targets V3 precisely at Foramen Ovale. (三叉神經痛經皮射頻治療即以卵圓孔處的 V3 為定位目標。)'
+        },
+        v3_inferior: {
+          en: 'Lingual & Inferior Alveolar Nerves',
+          zh: '舌神經與下齒槽神經',
+          color: '#fde047',
+          category: 'V3 Descending Branches · 下行感覺與運動支',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Descend anteroinferiorly from V3 below the Otic Ganglion into the infratemporal fossa between the medial and lateral pterygoid muscles toward the mandibular foramen and floor of the mouth. (自 V3 下方前下行，行經內外翼肌之間前往下頷孔與口腔底部。)',
+          pathway: 'Inferior Alveolar Nerve innervates lower teeth and chin; Lingual Nerve provides general sensation to the anterior 2/3 of the tongue (and carries taste & submandibular parasympathetic fibers from Chorda Tympani). (下齒槽神經支配下排牙齒；舌神經支配舌前 2/3 一般感覺並攜帶鼓索神經。)',
+          clinical: 'Inferior alveolar nerve block is a cornerstone of dental anesthesia; the lingual nerve is vulnerable during impacted third molar surgery. (下齒槽神經阻滯術為牙科常用麻醉；拔除阻生智齒時須保護舌神經。)'
+        },
+        motor_branches: {
+          en: 'Motor Fibers (Medial Pterygoid & Tensors)',
+          zh: '內翼肌與顎帆張肌運動支',
+          color: '#4ade80',
+          category: 'Somatic Motor (V3) · 穿過不換元',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Fine motor branches arising from the medial side of V3 that pass directly through the Otic Ganglion without synapsing to reach Medial Pterygoid inferiorly, Tensor Veli Palatini medially, and Tensor Tympani posteromedially. (自 V3 內側發出，直接穿過耳神經節不換元，分別支配內翼肌、顎帆張肌與鼓膜張肌。)',
+          pathway: 'Trigeminal Motor Nucleus → V3 motor root → traverses Otic Ganglion WITHOUT synapsing → neuromuscular junctions of target muscles. (三叉神經運動核 → 穿過耳神經節不換元 → 支配目標肌肉。)',
+          clinical: 'Injury to V3 motor fibers can cause hyperacusis (loss of tensor tympani dampening) and Eustachian tube opening dysfunction (tensor veli palatini). (V3 運動支受損可能導致聽覺過敏或耳咽管開啟障礙。)'
+        },
+        tensor_veli_palatini: {
+          en: 'Tensor Veli Palatini Muscle',
+          zh: '顎帆張肌',
+          color: '#e07a7a',
+          category: 'Palatal Muscle · 內側壁肌肉關係',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Flat triangular muscle sheet positioned immediately MEDIAL to the Otic Ganglion, descending along the medial pterygoid plate and curving medially around the pterygoid hamulus toward the soft palate. (扁平三角形肌肉片，緊貼耳神經節正內側，沿翼突內側板下行並繞過翼鉤進入軟顎。)',
+          pathway: 'The only palatal muscle innervated by CN V3 (via motor fibers passing through the Otic Ganglion) rather than the vagus nerve (CN X). (唯一由下頷神經 V3 而非迷走神經支配的軟顎肌肉。)',
+          clinical: 'Tenses the soft palate and actively opens the Pharyngotympanic (Eustachian) Tube during swallowing and yawning to equalize middle ear pressure. (吞嚥與打哈欠時可拉緊軟顎並開啟耳咽管，平衡中耳氣壓。)'
+        },
+        eustachian_tube: {
+          en: 'Pharyngotympanic (Eustachian) Tube',
+          zh: '耳咽管',
+          color: '#d8a7b1',
+          category: 'Auditory Conduit · 鼻咽與中耳通道',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Courses posterolaterally and superiorly from the lateral wall of the nasopharynx toward the middle ear cavity, lying directly medial and posterior to Tensor Veli Palatini. (自鼻咽外側壁向後外上方走行至中耳鼓室，位於顎帆張肌正內後方。)',
+          pathway: 'Connects the nasopharynx to the tympanic cavity, allowing pressure equalization and mucus drainage. (連通鼻咽部與中耳鼓室，負責氣壓平衡與黏液引流。)',
+          clinical: 'Forms the innermost layer of the classic medial-to-lateral infratemporal sandwich: Eustachian Tube → Tensor Veli Palatini → Otic Ganglion → V3 Trunk → Mandible. (構成由內到外經典層次的最內層：耳咽管 → 顎帆張肌 → 耳神經節 → V3 → 下頷支。)'
+        },
+        medial_pterygoid: {
+          en: 'Medial Pterygoid Muscle',
+          zh: '內翼肌',
+          color: '#b94a48',
+          category: 'Muscle of Mastication · 咀嚼肌（外層）',
+          isOuter: true,
+          bilateral: true,
+          relations: 'Descends inferolaterally from the pterygoid fossa toward the medial surface of the mandibular angle, forming a muscular sling with the masseter. (自翼窩向後外下方下行至下頷角內側面，與咬肌共同形成咀嚼肌吊帶。)',
+          pathway: 'Innervated by the Nerve to Medial Pterygoid (V3), whose fibers pass directly through the Otic Ganglion without synapsing. (由穿過耳神經節的 V3 內翼肌神經支配，負責閉口與咀嚼。)',
+          clinical: 'Trismus (jaw-opening restriction) can occur from spasm or inflammation of the medial pterygoid after dental injections. (牙科麻醉針頭刺激內翼肌可能引起牙關緊閉。)'
+        },
+        parotid_gland: {
+          en: 'Parotid Gland',
+          zh: '腮腺',
+          color: '#f2b895',
+          category: 'Target Salivary Gland · 目標唾液腺（外層）',
+          isOuter: true,
+          bilateral: true,
+          relations: 'Sculpted lobulated serous salivary gland located laterally and posteriorly behind the mandibular ramus, receiving terminal secretomotor twigs from the Auriculotemporal Nerve. (位於下頷支後外側的漿液性唾液腺，接收來自耳顳神經的分泌運動終末支。)',
+          pathway: 'Final effector organ for the Otic Ganglion parasympathetic secretomotor pathway (watery, enzyme-rich saliva) and sympathetic vasomotor fibers. (耳神經節副交感分泌運動路徑與交感血管運動纖維的最終作用器官。)',
+          clinical: 'Parotid tumors or parotidectomy risk both the Facial Nerve (CN VII, traversing the gland) and Auriculotemporal postganglionic fibers (Frey syndrome). (腮腺手術須同時注意保護顏面神經及預防 Frey 氏症候群。)'
+        },
+        sphenoid_midline: {
+          en: 'Sphenoid Body & Clivus (Midline)',
+          zh: '蝶骨體與斜坡（中線）',
+          color: '#d6cbb8',
+          category: 'Midline Skull Base · 中線顱底錨點',
+          isOuter: false,
+          bilateral: false,
+          relations: 'Central sagittal anchor (x = 0) connecting the left and right Greater Wings of the Sphenoid and sloping posteriorly as the clivus, providing a clear anatomical midline reference. (位於矢狀中線 x = 0 的核心骨骼結構，連接左右蝶骨大翼並向後傾斜形成斜坡。)',
+          pathway: 'Houses the sphenoid sinus anteriorly and supports the pituitary gland (sella turcica) superiorly. (前方含蝶竇，上方承托腦下垂體窩。)',
+          clinical: 'Essential midline landmark for orienting bilateral skull base imaging (CT/MRI) and endoscopic transsphenoidal approaches. (顱底影像判讀與經蝶竇內視鏡手術的重要中線基準。)'
+        },
+        greater_wing: {
+          en: 'Greater Wing: Foramen Ovale & Spinosum',
+          zh: '蝶骨大翼：卵圓孔與棘孔',
+          color: '#dfd5c3',
+          category: 'Skull Base Roof · 顱底孔道（外層）',
+          isOuter: true,
+          bilateral: true,
+          relations: 'Bilateral horizontal-curved skull base plates extending laterally from the sphenoid body, pierced by the larger oval Foramen Ovale (transmitting V3) and posterolateral circular Foramen Spinosum (transmitting MMA). (自蝶骨體向雙側延伸的顱底骨板，具明顯卵圓孔供 V3 穿出，以及後外側棘孔供中腦膜動脈穿入。)',
+          pathway: 'Separates the middle cranial fossa superiorly from the infratemporal fossa inferiorly. (分隔上方的中顱窩與下方的顳下窩。)',
+          clinical: 'Foramen Ovale and Foramen Spinosum are critical surgical landmarks on submentovertex radiographs and skull base CT. (卵圓孔與棘孔為顱底電腦斷層與神經外科定位的關鍵孔道。)'
+        },
+        pterygoid_plates: {
+          en: 'Pterygoid Plates (Medial & Lateral)',
+          zh: '翼突內外側板',
+          color: '#cbbda6',
+          category: 'Anterior Bony Landmark · 前方骨性標誌',
+          isOuter: false,
+          bilateral: true,
+          relations: 'Bilateral vertical bony plates descending anteriorly from the sphenoid base. The medial plate anchors Tensor Veli Palatini; the lateral plate provides origin for the pterygoid muscles. (自蝶骨底向前下方垂降的雙側骨板；內側板附著顎帆張肌，外側板為翼肌起點。)',
+          pathway: 'Forms the anterior bony boundary of the infratemporal fossa and lateral wall of the posterior nasal choanae. (構成顳下窩前方骨性邊界與後鼻孔外側壁。)',
+          clinical: 'The pterygoid hamulus at the inferior tip of the medial plate acts as a pulley for the Tensor Veli Palatini tendon. (內側板下端的翼鉤為顎帆張肌肌腱的滑車支點。)'
+        },
+        mandible: {
+          en: 'Mandibular Ramus & Condyle',
+          zh: '下頷支與髁突',
+          color: '#d8ceb9',
+          category: 'Lateral Bony Boundary · 外側骨性邊界（外層）',
+          isOuter: true,
+          bilateral: true,
+          relations: 'Forms the lateral bony wall of each infratemporal fossa. The narrowed condylar neck lies directly anterolateral to the Auriculotemporal Nerve and Maxillary Artery. (構成雙側顳下窩的外側骨性屏障；下頷頸緊鄰耳顳神經與上頷動脈前外側。)',
+          pathway: 'Articulates with the temporal bone at the temporomandibular joint (TMJ) and transmits the Inferior Alveolar Nerve via the mandibular foramen. (上方構成顳顎關節，內側面下頷孔供下齒槽神經進入。)',
+          clinical: 'Subcondylar fractures with medial displacement can directly injure the Maxillary Artery or Auriculotemporal Nerve. (下頷髁下骨折向內移位時可能傷及上頷動脈或耳顳神經。)'
+        }
+      };
+
+      // Independent visibility map for every structure
+      const structureVisibility = {};
+      Object.keys(STRUCTURES).forEach(function (id) {
+        structureVisibility[id] = true;
+      });
+
+      // =========================================================================
+      // 2. THREE.JS SCENE, RENDERER, CAMERA & CONTROLS
+      // =========================================================================
+      const container = document.getElementById('viewport-container');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(
+        40,
+        container.clientWidth / container.clientHeight,
+        0.1,
+        120
+      );
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 26;
+      controls.maxPolarAngle = Math.PI * 0.96;
+
+      // Coordinate System: +X Left, -X Right, +Y Superior, -Y Inferior, +Z Anterior, -Z Posterior
+      const CAMERA_PRESETS = {
+        posterior: {
+          pos: new THREE.Vector3(0.0, 1.8, -11.5),
+          target: new THREE.Vector3(0.0, 0.5, -0.2)
+        },
+        anterior: {
+          pos: new THREE.Vector3(0.0, 1.4, 11.8),
+          target: new THREE.Vector3(0.0, 0.45, 0.0)
+        },
+        superior: {
+          pos: new THREE.Vector3(0.0, 11.5, -0.6),
+          target: new THREE.Vector3(0.0, 1.2, -0.2)
+        },
+        inferior: {
+          pos: new THREE.Vector3(0.0, -10.5, -1.2),
+          target: new THREE.Vector3(0.0, 0.5, -0.2)
+        },
+        right_close: {
+          pos: new THREE.Vector3(0.95, 1.25, -4.65),
+          target: new THREE.Vector3(-1.95, 0.72, -0.25)
+        },
+        left_close: {
+          pos: new THREE.Vector3(-0.95, 1.25, -4.65),
+          target: new THREE.Vector3(1.95, 0.72, -0.25)
+        }
+      };
+
+      camera.position.copy(CAMERA_PRESETS.posterior.pos);
+      controls.target.copy(CAMERA_PRESETS.posterior.target);
+      controls.update();
+
+      const cameraLerp = {
+        active: false,
+        startPos: new THREE.Vector3(),
+        endPos: new THREE.Vector3(),
+        startTarget: new THREE.Vector3(),
+        endTarget: new THREE.Vector3(),
+        t: 0
+      };
+
+      function goToPreset(presetKey) {
+        const key = presetKey === 'reset' ? 'posterior' : presetKey;
+        const preset = CAMERA_PRESETS[key];
+        if (!preset) return;
+        cameraLerp.active = true;
+        cameraLerp.startPos.copy(camera.position);
+        cameraLerp.endPos.copy(preset.pos);
+        cameraLerp.startTarget.copy(controls.target);
+        cameraLerp.endTarget.copy(preset.target);
+        cameraLerp.t = 0;
+
+        document.querySelectorAll('.preset-btn').forEach(function (btn) {
+          if (btn.dataset.preset === 'reset') return;
+          const active = btn.dataset.preset === key;
+          btn.className = active
+            ? 'preset-btn px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-100 hover:bg-amber-500/30 transition text-left flex flex-col leading-tight'
+            : 'preset-btn px-3 py-1.5 rounded-lg bg-slate-800/75 border border-slate-700/70 text-slate-200 hover:bg-slate-700/80 transition text-left flex flex-col leading-tight';
+        });
+      }
+
+      // Cancel lerp immediately if user manually orbits
+      controls.addEventListener('start', function () {
+        cameraLerp.active = false;
+      });
+
+      // =========================================================================
+      // 3. STUDIO LIGHTING
+      // =========================================================================
+      scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.92));
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.3);
+      keyLight.position.set(4, 9, -8);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.7);
+      fillLight.position.set(-7, 4, 7);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xfde68a, 0.45);
+      rimLight.position.set(0, -5, -7);
+      scene.add(rimLight);
+
+      // =========================================================================
+      // 4. SCENE HIERARCHY & PER-MESH MATERIAL REGISTRATION
+      // =========================================================================
+      const midlineRoot = new THREE.Group();
+      const leftRoot = new THREE.Group();  // +X
+      const rightRoot = new THREE.Group(); // -X
+      scene.add(midlineRoot, leftRoot, rightRoot);
+
+      const allRegisteredMeshes = [];
+      const pickableMeshes = [];
+
+      function getParentRoot(side) {
+        if (side === 'left') return leftRoot;
+        if (side === 'right') return rightRoot;
+        return midlineRoot;
+      }
+
+      function registerMesh(id, side, mesh, baseOpacity, outerTransparentOpacity) {
+        baseOpacity = baseOpacity !== undefined ? baseOpacity : 1.0;
+        outerTransparentOpacity = outerTransparentOpacity !== undefined ? outerTransparentOpacity : 0.22;
+
+        mesh.material = mesh.material.clone();
+        mesh.userData.structureId = id;
+        mesh.userData.side = side;
+        mesh.userData.baseOpacity = baseOpacity;
+        mesh.userData.outerTransparentOpacity = outerTransparentOpacity;
+        mesh.userData.baseColor = mesh.material.color.clone();
+        mesh.userData.baseEmissive = mesh.material.emissive ? mesh.material.emissive.clone() : new THREE.Color(0x000000);
+        mesh.userData.baseEmissiveIntensity = mesh.material.emissiveIntensity || 0;
+
+        getParentRoot(side).add(mesh);
+        allRegisteredMeshes.push(mesh);
+        pickableMeshes.push(mesh);
+        return mesh;
+      }
+
+      function createTube(id, side, points, radius, colorHex, options) {
+        options = options || {};
+        const curve = new THREE.CatmullRomCurve3(points.map(function (p) {
+          return new THREE.Vector3(p[0], p[1], p[2]);
+        }));
+        const geo = new THREE.TubeGeometry(curve, options.segments || 44, radius, options.radialSegments || 12, false);
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: options.roughness !== undefined ? options.roughness : 0.36,
+          metalness: options.metalness !== undefined ? options.metalness : 0.08,
+          emissive: options.emissive !== undefined ? options.emissive : 0x000000,
+          emissiveIntensity: options.emissiveIntensity !== undefined ? options.emissiveIntensity : 0,
+          transparent: options.transparent !== undefined ? options.transparent : false,
+          opacity: options.opacity !== undefined ? options.opacity : 1.0
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        registerMesh(id, side, mesh, options.opacity !== undefined ? options.opacity : 1.0, options.outerOpacity !== undefined ? options.outerOpacity : 0.24);
+        return { mesh: mesh, curve: curve };
+      }
+
+      // =========================================================================
+      // 5. BUILD MIDLINE ANCHOR (Sphenoid Body & Clivus)
+      // =========================================================================
+      (function buildMidlineSphenoid() {
+        const id = 'sphenoid_midline';
+        const boneMat = new THREE.MeshStandardMaterial({
+          color: 0xd6cbb8,
+          roughness: 0.65,
+          metalness: 0.04
+        });
+
+        const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.05, 1.45), boneMat);
+        bodyMesh.position.set(0, 1.58, 0.28);
+        registerMesh(id, 'midline', bodyMesh, 0.94, 0.94);
+
+        const sellaMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 0.35, 18), boneMat);
+        sellaMesh.position.set(0, 2.15, 0.15);
+        sellaMesh.scale.set(1.4, 0.7, 1.0);
+        registerMesh(id, 'midline', sellaMesh, 0.94, 0.94);
+
+        const clivusMesh = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.35, 0.36), boneMat);
+        clivusMesh.position.set(0, 1.25, -0.78);
+        clivusMesh.rotation.x = 0.62;
+        registerMesh(id, 'midline', clivusMesh, 0.94, 0.94);
+      })();
+
+      // =========================================================================
+      // 6. BUILD SYMMETRIC BILATERAL ASSEMBLIES (Left: s = +1, Right: s = -1)
+      // =========================================================================
+      const flowTracks = { left: [], right: [] };
+
+      function buildBilateralSide(side) {
+        const s = side === 'left' ? 1 : -1;
+        const pt = function (x, y, z) { return [s * x, y, z]; };
+
+        // --- Greater Wing of Sphenoid with Foramen Ovale & Foramen Spinosum (Outer Layer) ---
+        (function buildGreaterWing() {
+          const id = 'greater_wing';
+          const shape = new THREE.Shape();
+          if (s > 0) {
+            shape.moveTo(0.92, -1.55);
+            shape.quadraticCurveTo(2.6, -1.85, 4.15, -1.25);
+            shape.quadraticCurveTo(4.45, 0.1, 4.05, 1.35);
+            shape.quadraticCurveTo(2.4, 1.65, 0.92, 1.25);
+            shape.lineTo(0.92, -1.55);
+          } else {
+            shape.moveTo(-0.92, -1.55);
+            shape.lineTo(-0.92, 1.25);
+            shape.quadraticCurveTo(-2.4, 1.65, -4.05, 1.35);
+            shape.quadraticCurveTo(-4.45, 0.1, -4.15, -1.25);
+            shape.quadraticCurveTo(-2.6, -1.85, -0.92, -1.55);
+          }
+
+          const ovaleHole = new THREE.Path();
+          const ovaleAngle = s * 0.25;
+          for (let i = 0; i <= 32; i++) {
+            const a = (i / 32) * Math.PI * 2;
+            const lx = Math.cos(a) * 0.44;
+            const lz = Math.sin(a) * 0.30;
+            const rx = s * 2.25 + lx * Math.cos(ovaleAngle) - lz * Math.sin(ovaleAngle);
+            const rz = 0.0 + lx * Math.sin(ovaleAngle) + lz * Math.cos(ovaleAngle);
+            if (i === 0) ovaleHole.moveTo(rx, rz);
+            else ovaleHole.lineTo(rx, rz);
+          }
+          shape.holes.push(ovaleHole);
+
+          const spinHole = new THREE.Path();
+          spinHole.absarc(s * 2.95, -0.68, 0.24, 0, Math.PI * 2, true);
+          shape.holes.push(spinHole);
+
+          const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+            depth: 0.24,
+            bevelEnabled: true,
+            bevelThickness: 0.035,
+            bevelSize: 0.035,
+            bevelSegments: 2
+          });
+          const wingMat = new THREE.MeshStandardMaterial({
+            color: 0xdfd5c3,
+            roughness: 0.62,
+            metalness: 0.04,
+            transparent: true,
+            opacity: 0.24
+          });
+          const wingMesh = new THREE.Mesh(extrudeGeo, wingMat);
+          wingMesh.rotation.x = Math.PI / 2;
+          wingMesh.position.y = 1.76;
+          registerMesh(id, side, wingMesh, 0.92, 0.24);
+
+          const rimMat = new THREE.MeshStandardMaterial({
+            color: 0xf5ecd9,
+            roughness: 0.45,
+            transparent: true,
+            opacity: 0.65
+          });
+          const ovalePts = [];
+          for (let i = 0; i <= 32; i++) {
+            const a = (i / 32) * Math.PI * 2;
+            const lx = Math.cos(a) * 0.45;
+            const lz = Math.sin(a) * 0.31;
+            const rx = s * 2.25 + lx * Math.cos(ovaleAngle) - lz * Math.sin(ovaleAngle);
+            const rz = 0.0 + lx * Math.sin(ovaleAngle) + lz * Math.cos(ovaleAngle);
+            ovalePts.push(new THREE.Vector3(rx, 1.64, rz));
+          }
+          const ovaleRim = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ovalePts, true), 40, 0.032, 8, true),
+            rimMat
+          );
+          registerMesh(id, side, ovaleRim, 0.95, 0.68);
+
+          const spinRim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.028, 8, 28), rimMat);
+          spinRim.rotation.x = Math.PI / 2;
+          spinRim.position.set(s * 2.95, 1.64, -0.68);
+          registerMesh(id, side, spinRim, 0.95, 0.68);
+        })();
+
+        // --- Pterygoid Plates (Medial & Lateral) ---
+        (function buildPterygoidPlates() {
+          const id = 'pterygoid_plates';
+          const mat = new THREE.MeshStandardMaterial({ color: 0xcbbda6, roughness: 0.68 });
+
+          const medialPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.45, 0.72), mat);
+          medialPlate.position.set(s * 1.15, 0.22, 1.05);
+          medialPlate.rotation.y = s * 0.12;
+          registerMesh(id, side, medialPlate, 0.92, 0.92);
+
+          const lateralPlate = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.35, 0.95), mat);
+          lateralPlate.position.set(s * 1.75, 0.25, 0.92);
+          lateralPlate.rotation.y = -s * 0.32;
+          registerMesh(id, side, lateralPlate, 0.92, 0.92);
+        })();
+
+        // --- Mandibular Ramus & Condyle (Outer Layer) ---
+        (function buildMandible() {
+          const id = 'mandible';
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0xd8ceb9,
+            roughness: 0.6,
+            transparent: true,
+            opacity: 0.20
+          });
+
+          const condyle = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), mat);
+          condyle.position.set(s * 4.25, 0.95, -0.82);
+          condyle.scale.set(1.15, 0.68, 0.75);
+          registerMesh(id, side, condyle, 0.90, 0.20);
+
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 1.2, 14), mat);
+          neck.position.set(s * 4.25, 0.15, -0.78);
+          registerMesh(id, side, neck, 0.90, 0.20);
+
+          const ramus = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.65, 1.55), mat);
+          ramus.position.set(s * 4.22, -1.65, -0.22);
+          registerMesh(id, side, ramus, 0.90, 0.20);
+        })();
+
+        // --- Otic Ganglion ---
+        (function buildOticGanglion() {
+          const id = 'otic_ganglion';
+          const geo = new THREE.SphereGeometry(0.32, 28, 22);
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: 0xf59e0b,
+            emissive: 0xb45309,
+            emissiveIntensity: 0.32,
+            roughness: 0.25,
+            metalness: 0.08,
+            clearcoat: 0.4
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(s * 1.85, 0.78, -0.02);
+          mesh.scale.set(0.85, 1.18, 0.92);
+          registerMesh(id, side, mesh, 1.0, 1.0);
+
+          createTube(id, side, [pt(2.02, 0.88, -0.02), pt(2.22, 0.90, 0.0)], 0.036, 0xfbbf24, { segments: 10 });
+          createTube(id, side, [pt(2.02, 0.68, -0.02), pt(2.22, 0.68, 0.0)], 0.036, 0xfbbf24, { segments: 10 });
+        })();
+
+        // --- Lesser Petrosal Nerve (CN IX Preganglionic, Cyan-Teal) ---
+        let lesserCurve;
+        (function buildLesserPetrosal() {
+          const id = 'lesser_petrosal';
+          const res = createTube(id, side, [
+            pt(3.60, 2.35, -2.20),
+            pt(3.05, 2.22, -1.55),
+            pt(2.55, 2.04, -0.95),
+            pt(2.12, 1.78, -0.35),
+            pt(1.94, 1.38, -0.18),
+            pt(1.85, 1.04, -0.08)
+          ], 0.058, 0x06b6d4, { segments: 48, emissive: 0x0e7490, emissiveIntensity: 0.25 });
+          lesserCurve = res.curve;
+
+          const synRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.095, 0.024, 10, 24),
+            new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.5 })
+          );
+          synRing.position.set(s * 1.85, 1.04, -0.06);
+          synRing.rotation.x = Math.PI / 2;
+          registerMesh(id, side, synRing, 1.0, 1.0);
+        })();
+
+        // --- Auriculotemporal Nerve (Two Roots Embracing MMA + Communicating Ramus) ---
+        let postParaCurve;
+        (function buildATN() {
+          const id = 'auriculotemporal';
+          createTube(id, side, [
+            pt(2.26, 0.42, -0.10),
+            pt(2.38, 0.38, -0.45),
+            pt(2.42, 0.34, -0.78),
+            pt(2.78, 0.26, -1.15),
+            pt(3.15, 0.18, -1.32)
+          ], 0.062, 0xfacc15, { segments: 28, emissive: 0x854d0e, emissiveIntensity: 0.14 });
+
+          createTube(id, side, [
+            pt(2.26, 0.42, -0.10),
+            pt(2.85, 0.28, -0.35),
+            pt(3.28, 0.18, -0.75),
+            pt(3.32, 0.18, -1.12),
+            pt(3.15, 0.18, -1.32)
+          ], 0.062, 0xfacc15, { segments: 28, emissive: 0x854d0e, emissiveIntensity: 0.14 });
+
+          createTube(id, side, [
+            pt(3.15, 0.18, -1.32),
+            pt(3.75, 0.12, -1.42),
+            pt(4.32, 0.08, -1.48),
+            pt(4.68, 0.25, -1.55),
+            pt(4.85, 0.95, -1.52)
+          ], 0.078, 0xfacc15, { segments: 34, emissive: 0x854d0e, emissiveIntensity: 0.14 });
+
+          const commPts = [
+            pt(1.92, 0.66, -0.12),
+            pt(2.20, 0.48, -0.35),
+            pt(2.45, 0.34, -0.78),
+            pt(3.15, 0.18, -1.32),
+            pt(4.15, 0.06, -1.48),
+            pt(4.68, -0.25, -1.60),
+            pt(4.82, -0.58, -1.68)
+          ];
+          const res = createTube(id, side, commPts, 0.036, 0x38bdf8, { segments: 44, emissive: 0x0284c7, emissiveIntensity: 0.28 });
+          postParaCurve = res.curve;
+        })();
+
+        // --- Middle Meningeal Artery (MMA) & Sympathetic Plexus ---
+        let sympCurve;
+        (function buildMMA() {
+          const id = 'mma';
+          createTube(id, side, [
+            pt(3.15, -1.65, -0.45),
+            pt(3.05, -0.75, -0.56),
+            pt(2.86, 0.22, -0.68),
+            pt(2.82, 0.68, -0.68),
+            pt(2.95, 1.65, -0.68),
+            pt(3.02, 2.25, -0.65)
+          ], 0.095, 0xef4444, { segments: 44, roughness: 0.32 });
+
+          createTube(id, side, [pt(3.02, 2.25, -0.65), pt(3.22, 2.58, 0.15), pt(3.35, 2.75, 0.95)], 0.056, 0xef4444, { segments: 20 });
+          createTube(id, side, [pt(3.02, 2.25, -0.65), pt(3.25, 2.52, -1.35), pt(3.45, 2.68, -1.95)], 0.052, 0xef4444, { segments: 20 });
+
+          createTube(id, side, [
+            pt(4.45, -1.95, -1.25),
+            pt(3.75, -1.78, -0.82),
+            pt(3.15, -1.65, -0.45),
+            pt(2.55, -1.52, 0.45)
+          ], 0.125, 0xdc2626, { segments: 28 });
+
+          const spiralPts = [];
+          for (let i = 0; i <= 22; i++) {
+            const t = i / 22;
+            const y = -0.95 + t * 1.75;
+            const angle = t * Math.PI * 4.5;
+            const cx = 3.02 - t * 0.20;
+            const cz = -0.58 - t * 0.10;
+            spiralPts.push([s * (cx + Math.cos(angle) * 0.125), y, cz + Math.sin(angle) * 0.125]);
+          }
+          createTube(id, side, spiralPts, 0.022, 0xd946ef, { segments: 44, emissive: 0x86198f, emissiveIntensity: 0.3 });
+
+          const sympPts = [
+            pt(2.96, -0.65, -0.58),
+            pt(2.85, 0.45, -0.68),
+            pt(2.45, 0.68, -0.45),
+            pt(1.90, 0.72, -0.12),
+            pt(2.40, 0.38, -0.65),
+            pt(3.25, 0.16, -1.35),
+            pt(4.55, -0.15, -1.58)
+          ];
+          createTube(id, side, sympPts.slice(1, 5), 0.03, 0xd946ef, { segments: 28, emissive: 0x86198f, emissiveIntensity: 0.3 });
+          sympCurve = new THREE.CatmullRomCurve3(sympPts.map(function (p) {
+            return new THREE.Vector3(p[0], p[1], p[2]);
+          }));
+        })();
+
+        // --- Mandibular Nerve (V3) Trunk ---
+        (function buildV3Trunk() {
+          const id = 'v3_trunk';
+          createTube(id, side, [
+            pt(2.15, 2.55, 0.12),
+            pt(2.25, 1.70, 0.00),
+            pt(2.28, 0.90, 0.00),
+            pt(2.28, 0.20, 0.02)
+          ], 0.22, 0xfef08a, { segments: 36, radialSegments: 16, roughness: 0.35 });
+
+          const trig = new THREE.Mesh(
+            new THREE.SphereGeometry(0.32, 18, 14),
+            new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.38 })
+          );
+          trig.position.set(s * 2.10, 2.58, 0.15);
+          trig.scale.set(1.15, 0.72, 1.0);
+          registerMesh(id, side, trig, 1.0, 1.0);
+        })();
+
+        // --- Lingual & Inferior Alveolar Nerves ---
+        (function buildV3Inferior() {
+          const id = 'v3_inferior';
+          createTube(id, side, [
+            pt(2.30, 0.22, -0.02),
+            pt(2.68, -0.65, -0.05),
+            pt(3.25, -1.65, -0.10),
+            pt(3.75, -2.55, 0.05)
+          ], 0.125, 0xfde047, { segments: 28 });
+
+          createTube(id, side, [
+            pt(2.22, 0.22, 0.08),
+            pt(2.20, -0.70, 0.38),
+            pt(2.32, -1.68, 0.78),
+            pt(2.45, -2.55, 1.15)
+          ], 0.11, 0xfde047, { segments: 28 });
+        })();
+
+        // --- Motor Fibers Passing Through ---
+        (function buildMotorBranches() {
+          const id = 'motor_branches';
+          createTube(id, side, [
+            pt(2.15, 0.78, 0.02),
+            pt(1.85, 0.76, 0.00),
+            pt(1.58, 0.65, 0.08)
+          ], 0.048, 0x4ade80, { segments: 16, emissive: 0x166534, emissiveIntensity: 0.22 });
+
+          createTube(id, side, [pt(1.58, 0.65, 0.08), pt(1.38, 0.58, 0.15)], 0.036, 0x4ade80, { segments: 12 });
+
+          createTube(id, side, [
+            pt(1.58, 0.65, 0.08),
+            pt(1.65, -0.25, 0.35),
+            pt(1.85, -1.25, 0.48)
+          ], 0.042, 0x4ade80, { segments: 20 });
+
+          createTube(id, side, [
+            pt(1.75, 0.85, -0.05),
+            pt(1.95, 1.18, -0.75),
+            pt(2.25, 1.45, -1.35)
+          ], 0.034, 0x4ade80, { segments: 18 });
+        })();
+
+        // --- Tensor Veli Palatini Muscle ---
+        (function buildTVP() {
+          const id = 'tensor_veli_palatini';
+          const tvpMat = new THREE.MeshStandardMaterial({
+            color: 0xe07a7a,
+            roughness: 0.55,
+            transparent: true,
+            opacity: 0.76
+          });
+          const tvpMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.35, 1.05), tvpMat);
+          tvpMesh.position.set(s * 1.35, 0.35, 0.18);
+          tvpMesh.rotation.y = -s * 0.10;
+          registerMesh(id, side, tvpMesh, 0.78, 0.78);
+
+          createTube(id, side, [
+            pt(1.30, -0.72, 0.35),
+            pt(0.75, -0.92, 0.52),
+            pt(0.05, -0.96, 0.58)
+          ], 0.095, 0xe8a5a5, { segments: 18, opacity: 0.82, transparent: true });
+        })();
+
+        // --- Pharyngotympanic (Eustachian) Tube ---
+        (function buildEustachianTube() {
+          const id = 'eustachian_tube';
+          createTube(id, side, [
+            pt(0.55, 0.35, 0.55),
+            pt(1.45, 0.82, -0.25),
+            pt(2.35, 1.18, -1.02),
+            pt(3.10, 1.45, -1.70)
+          ], 0.19, 0xd8a7b1, { segments: 28, transparent: true, opacity: 0.62, outerOpacity: 0.62 });
+        })();
+
+        // --- Medial Pterygoid Muscle (Outer Layer) ---
+        (function buildMedialPterygoid() {
+          const id = 'medial_pterygoid';
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0xb94a48,
+            roughness: 0.58,
+            transparent: true,
+            opacity: 0.22
+          });
+          const mpMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.55, 1.15), mat);
+          mpMesh.position.set(s * 2.85, -1.45, 0.25);
+          mpMesh.rotation.z = s * 0.42;
+          registerMesh(id, side, mpMesh, 0.86, 0.22);
+        })();
+
+        // --- Parotid Gland (Outer Layer) ---
+        (function buildParotidGland() {
+          const id = 'parotid_gland';
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0xf2b895,
+            roughness: 0.52,
+            transparent: true,
+            opacity: 0.24
+          });
+          const lobes = [
+            { pos: [4.75, -0.35, -1.65], scale: [0.65, 1.05, 0.82] },
+            { pos: [4.62, -1.22, -1.52], scale: [0.56, 0.85, 0.72] },
+            { pos: [4.82, 0.38, -1.62], scale: [0.48, 0.62, 0.62] }
+          ];
+          lobes.forEach(function (l) {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(0.82, 20, 16), mat);
+            m.position.set(s * l.pos[0], l.pos[1], l.pos[2]);
+            m.scale.set(l.scale[0], l.scale[1], l.scale[2]);
+            registerMesh(id, side, m, 0.86, 0.24);
+          });
+        })();
+
+        flowTracks[side].push({ curve: lesserCurve, color: 0x22d3ee, count: 4, speed: 0.26, structureId: 'lesser_petrosal' });
+        flowTracks[side].push({ curve: postParaCurve, color: 0x38bdf8, count: 5, speed: 0.24, structureId: 'auriculotemporal' });
+        flowTracks[side].push({ curve: sympCurve, color: 0xe879f9, count: 4, speed: 0.20, structureId: 'mma' });
+      }
+
+      buildBilateralSide('left');
+      buildBilateralSide('right');
+
+      // =========================================================================
+      // 7. DISPLAY HELPERS (Axes, Grid, Bilateral Autonomic Flow Particles)
+      // =========================================================================
+      const axesGroup = new THREE.Group();
+      axesGroup.visible = false;
+      (function buildAxes() {
+        const makeAxis = function (from, to, color) {
+          const geo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(from[0], from[1], from[2]),
+            new THREE.Vector3(to[0], to[1], to[2])
+          ]);
+          return new THREE.Line(geo, new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.85 }));
+        };
+        axesGroup.add(makeAxis([-6.2, 0, 0], [6.2, 0, 0], 0xef4444));
+        axesGroup.add(makeAxis([0, -3.5, 0], [0, 3.8, 0], 0x22c55e));
+        axesGroup.add(makeAxis([0, 0, -4.5], [0, 0, 4.5], 0x3b82f6));
+      })();
+      scene.add(axesGroup);
+
+      const gridHelper = new THREE.GridHelper(16, 20, 0x334155, 0x1e293b);
+      gridHelper.position.set(0, -3.3, 0);
+      gridHelper.visible = false;
+      scene.add(gridHelper);
+
+      const flowGroupLeft = new THREE.Group();
+      const flowGroupRight = new THREE.Group();
+      scene.add(flowGroupLeft, flowGroupRight);
+
+      const flowParticles = [];
+      ['left', 'right'].forEach(function (side) {
+        const parent = side === 'left' ? flowGroupLeft : flowGroupRight;
+        const geo = new THREE.SphereGeometry(0.082, 12, 12);
+        flowTracks[side].forEach(function (track) {
+          for (let i = 0; i < track.count; i++) {
+            const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: track.color }));
+            parent.add(mesh);
+            flowParticles.push({
+              mesh: mesh,
+              curve: track.curve,
+              offset: i / track.count,
+              speed: track.speed,
+              side: side,
+              structureId: track.structureId
+            });
+          }
+        });
+      });
+
+      // =========================================================================
+      // 8. STATE MANAGEMENT (Selection, Visibility, Side Filter, Outer Transparency)
+      // =========================================================================
+      let selectedId = null;
+      let selectedSide = null;
+      let sideFilter = 'both';
+      let transparentOuter = true;
+      let showFlow = true;
+
+      function updateVisualState() {
+        leftRoot.visible = (sideFilter === 'both' || sideFilter === 'left');
+        rightRoot.visible = (sideFilter === 'both' || sideFilter === 'right');
+        flowGroupLeft.visible = showFlow && leftRoot.visible;
+        flowGroupRight.visible = showFlow && rightRoot.visible;
+
+        for (let i = 0; i < allRegisteredMeshes.length; i++) {
+          const mesh = allRegisteredMeshes[i];
+          const id = mesh.userData.structureId;
+          const mSide = mesh.userData.side;
+          const info = STRUCTURES[id];
+          const mat = mesh.material;
+
+          // Respect independent per-structure eye visibility
+          mesh.visible = !!structureVisibility[id];
+          if (!mesh.visible) continue;
+
+          if (!selectedId) {
+            const targetOpacity = (info.isOuter && transparentOuter)
+              ? mesh.userData.outerTransparentOpacity
+              : mesh.userData.baseOpacity;
+            mat.transparent = targetOpacity < 0.99;
+            mat.opacity = targetOpacity;
+            mat.depthWrite = targetOpacity >= 0.85;
+            if (mat.emissive) {
+              mat.emissive.copy(mesh.userData.baseEmissive);
+              mat.emissiveIntensity = mesh.userData.baseEmissiveIntensity;
+            }
+          } else if (id === selectedId) {
+            const isExactSide = (!selectedSide || selectedSide === 'both' || selectedSide === mSide);
+            if (isExactSide) {
+              mat.transparent = false;
+              mat.opacity = 1.0;
+              mat.depthWrite = true;
+              if (mat.emissive) {
+                mat.emissive.copy(mesh.userData.baseColor);
+                mat.emissiveIntensity = 0.34;
+              }
+            } else {
+              mat.transparent = true;
+              mat.opacity = 0.42;
+              mat.depthWrite = false;
+              if (mat.emissive) {
+                mat.emissive.copy(mesh.userData.baseEmissive);
+                mat.emissiveIntensity = 0.12;
+              }
+            }
+          } else {
+            const ghostOpacity = info.isOuter ? 0.09 : 0.12;
+            mat.transparent = true;
+            mat.opacity = ghostOpacity;
+            mat.depthWrite = false;
+            if (mat.emissive) {
+              mat.emissive.setHex(0x000000);
+              mat.emissiveIntensity = 0;
+            }
+          }
+        }
+
+        // Sync flow particles with structure visibility
+        for (let i = 0; i < flowParticles.length; i++) {
+          const p = flowParticles[i];
+          p.mesh.visible = !!structureVisibility[p.structureId];
+        }
+
+        const clearBtn = document.getElementById('btn-clear-selection');
+        if (selectedId) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+
+        // Update chip & eye icon styling
+        document.querySelectorAll('.structure-chip-wrap').forEach(function (wrap) {
+          const id = wrap.dataset.id;
+          const active = id === selectedId;
+          const isVis = !!structureVisibility[id];
+          wrap.className = active
+            ? 'structure-chip-wrap inline-flex items-stretch rounded-lg bg-amber-500/20 border border-amber-400/70 shadow-sm transition overflow-hidden'
+            : (isVis
+              ? 'structure-chip-wrap inline-flex items-stretch rounded-lg bg-slate-900/75 border border-slate-800 hover:border-slate-600 transition overflow-hidden'
+              : 'structure-chip-wrap inline-flex items-stretch rounded-lg bg-slate-950/60 border border-slate-800/60 opacity-50 transition overflow-hidden');
+
+          const eyeBtn = wrap.querySelector('.eye-toggle-btn');
+          if (eyeBtn) {
+            eyeBtn.innerHTML = isVis ? EYE_OPEN_SVG : EYE_CLOSED_SVG;
+            eyeBtn.title = isVis ? 'Hide structure / 隱藏' : 'Show structure / 顯示';
+            eyeBtn.className = isVis
+              ? 'eye-toggle-btn px-2 flex items-center justify-center border-l border-slate-700/70 text-slate-300 hover:text-amber-300 hover:bg-slate-800/80 transition'
+              : 'eye-toggle-btn px-2 flex items-center justify-center border-l border-slate-800 text-slate-500 hover:text-slate-200 hover:bg-slate-800/80 transition';
+          }
+        });
+
+        renderDetailCard();
+      }
+
+      function selectStructure(id, side) {
+        side = side !== undefined ? side : null;
+        if (!structureVisibility[id]) {
+          structureVisibility[id] = true;
+        }
+        if (selectedId === id && selectedSide === side) {
+          selectedId = null;
+          selectedSide = null;
+        } else {
+          selectedId = id;
+          selectedSide = side;
+        }
+        updateVisualState();
+      }
+
+      // =========================================================================
+      // 9. RAYCASTER CLICK-TO-SELECT (SIDE-AWARE)
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let pointerDownPos = { x: 0, y: 0 };
+
+      function getPointerCoords(e) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          y: -((e.clientY - rect.top) / rect.height) * 2 + 1
+        };
+      }
+
+      function getVisiblePickables() {
+        return pickableMeshes.filter(function (m) {
+          if (!m.visible) return false;
+          if (m.userData.side === 'left' && !leftRoot.visible) return false;
+          if (m.userData.side === 'right' && !rightRoot.visible) return false;
+          return true;
+        });
+      }
+
+      renderer.domElement.addEventListener('pointerdown', function (e) {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener('pointermove', function (e) {
+        const c = getPointerCoords(e);
+        pointer.set(c.x, c.y);
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(getVisiblePickables(), false);
+        renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+      });
+
+      renderer.domElement.addEventListener('pointerup', function (e) {
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+        const c = getPointerCoords(e);
+        pointer.set(c.x, c.y);
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(getVisiblePickables(), false);
+
+        if (hits.length > 0) {
+          let chosen = hits[0];
+          if (transparentOuter && STRUCTURES[chosen.object.userData.structureId].isOuter) {
+            const innerHit = hits.find(function (h) {
+              return !STRUCTURES[h.object.userData.structureId].isOuter;
+            });
+            if (innerHit) chosen = innerHit;
+          }
+          selectStructure(chosen.object.userData.structureId, chosen.object.userData.side);
+        } else if (selectedId !== null) {
+          selectedId = null;
+          selectedSide = null;
+          updateVisualState();
+        }
+      });
+
+      // =========================================================================
+      // 10. UI RENDERING (GROUPED CHIPS WITH EYE TOGGLES & BILINGUAL DETAIL CARD)
+      // =========================================================================
+      const EYE_OPEN_SVG = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>';
+      const EYE_CLOSED_SVG = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/></svg>';
+
+      function renderStructureChips() {
+        const containerEl = document.getElementById('structure-groups-container');
+        containerEl.innerHTML = '';
+
+        STRUCTURE_GROUPS.forEach(function (group) {
+          const groupBox = document.createElement('div');
+          groupBox.className = 'bg-slate-900/55 border border-slate-800/80 rounded-lg p-2.5 space-y-2';
+
+          const header = document.createElement('div');
+          header.className = 'flex items-baseline justify-between gap-2 border-b border-slate-800/80 pb-1';
+          header.innerHTML =
+            '<span class="text-xs font-bold text-slate-200">' + group.en + '</span>' +
+            '<span class="text-[11px] text-slate-400">' + group.zh + '</span>';
+          groupBox.appendChild(header);
+
+          const chipWrap = document.createElement('div');
+          chipWrap.className = 'flex flex-wrap gap-1.5';
+
+          group.ids.forEach(function (id) {
+            const s = STRUCTURES[id];
+            const wrap = document.createElement('div');
+            wrap.dataset.id = id;
+            wrap.className = 'structure-chip-wrap inline-flex items-stretch rounded-lg bg-slate-900/75 border border-slate-800 hover:border-slate-600 transition overflow-hidden';
+
+            const mainBtn = document.createElement('button');
+            mainBtn.type = 'button';
+            mainBtn.className = 'flex items-center gap-2 px-2.5 py-1.5 text-slate-200 text-left hover:bg-slate-800/50 transition';
+            mainBtn.innerHTML =
+              '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ' + s.color + '; box-shadow: 0 0 6px ' + s.color + '66;"></span>' +
+              '<span class="flex flex-col leading-tight">' +
+                '<span class="text-xs font-semibold">' + s.en + '</span>' +
+                '<span class="text-[10px] text-slate-400">' + s.zh + '</span>' +
+              '</span>';
+            mainBtn.addEventListener('click', function () {
+              selectStructure(id, null);
+            });
+
+            const eyeBtn = document.createElement('button');
+            eyeBtn.type = 'button';
+            eyeBtn.className = 'eye-toggle-btn px-2 flex items-center justify-center border-l border-slate-700/70 text-slate-300 hover:text-amber-300 hover:bg-slate-800/80 transition';
+            eyeBtn.innerHTML = EYE_OPEN_SVG;
+            eyeBtn.title = 'Hide structure / 隱藏';
+            eyeBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              structureVisibility[id] = !structureVisibility[id];
+              if (!structureVisibility[id] && selectedId === id) {
+                selectedId = null;
+                selectedSide = null;
+              }
+              updateVisualState();
+            });
+
+            wrap.appendChild(mainBtn);
+            wrap.appendChild(eyeBtn);
+            chipWrap.appendChild(wrap);
+          });
+
+          groupBox.appendChild(chipWrap);
+          containerEl.appendChild(groupBox);
+        });
+      }
+
+      function renderDetailCard() {
+        const card = document.getElementById('detail-card');
+
+        if (!selectedId) {
+          card.innerHTML =
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3 mb-3">' +
+              '<div>' +
+                '<h2 class="text-base sm:text-lg font-bold text-white">Bilateral Otic Ganglion Symmetry &amp; 4-Way Anatomical Box</h2>' +
+                '<p class="text-xs sm:text-sm text-amber-300 font-medium">雙側耳神經節對稱結構與四面解剖定位</p>' +
+              '</div>' +
+              '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/40 self-start">Bilateral Overview · 雙側總覽</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs sm:text-sm leading-relaxed">' +
+              '<div class="bg-slate-900/60 border border-slate-800/80 rounded-lg p-3">' +
+                '<div class="font-semibold text-sky-300 mb-1">4-Way Anatomical Box (四面相對位置)</div>' +
+                '<ul class="text-slate-300 space-y-1 text-xs">' +
+                  '<li><strong class="text-white">Lateral 外側:</strong> Mandibular Nerve (V3) Trunk</li>' +
+                  '<li><strong class="text-white">Medial 內側:</strong> Tensor Veli Palatini &amp; Eustachian Tube</li>' +
+                  '<li><strong class="text-white">Superior 上方:</strong> Foramen Ovale (Sphenoid Greater Wing)</li>' +
+                  '<li><strong class="text-white">Posterior 後方:</strong> Middle Meningeal Artery (MMA)</li>' +
+                '</ul>' +
+              '</div>' +
+              '<div class="bg-slate-900/60 border border-slate-800/80 rounded-lg p-3">' +
+                '<div class="font-semibold text-cyan-300 mb-1">Synapse vs. Pass-Through (換元與穿過)</div>' +
+                '<p class="text-slate-300 text-xs sm:text-sm">On both Left and Right sides, only <strong class="text-cyan-300">CN IX Parasympathetic fibers</strong> (Lesser Petrosal Nerve) synapse in the Otic Ganglion. <strong class="text-fuchsia-300">Sympathetic fibers</strong> (MMA plexus) and <strong class="text-emerald-300">V3 Motor fibers</strong> pass through without synapsing.</p>' +
+              '</div>' +
+              '<div class="bg-slate-900/60 border border-slate-800/80 rounded-lg p-3">' +
+                '<div class="font-semibold text-amber-300 mb-1">Bilateral Comparison (雙側互動檢視)</div>' +
+                '<p class="text-slate-300 text-xs sm:text-sm">Use <strong class="text-white">Right / Left Posteromedial</strong> presets to inspect each ganglion up close, or use the <strong class="text-white">eye icons</strong> to hide/show individual structures for active recall.</p>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        const s = STRUCTURES[selectedId];
+        let sideBadge = 'Both Sides 雙側';
+        let sideBadgeClass = 'bg-amber-500/15 text-amber-200 border-amber-400/40';
+        if (!s.bilateral || selectedSide === 'midline') {
+          sideBadge = 'Midline 中線';
+          sideBadgeClass = 'bg-slate-700/60 text-slate-200 border-slate-500/50';
+        } else if (selectedSide === 'right') {
+          sideBadge = 'Right Side 右側';
+          sideBadgeClass = 'bg-sky-500/15 text-sky-200 border-sky-400/40';
+        } else if (selectedSide === 'left') {
+          sideBadge = 'Left Side 左側';
+          sideBadgeClass = 'bg-emerald-500/15 text-emerald-200 border-emerald-400/40';
+        }
+
+        const showBothBtn = (s.bilateral && (selectedSide === 'left' || selectedSide === 'right'))
+          ? '<button id="btn-highlight-both" class="px-2.5 py-1 rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 text-xs font-semibold transition">Highlight Both Sides / 雙側同亮</button>'
+          : '';
+
+        card.innerHTML =
+          '<div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 border-b border-slate-800 pb-3 mb-3">' +
+            '<div class="flex items-center gap-3">' +
+              '<span class="w-4 h-4 rounded-full shrink-0" style="background-color: ' + s.color + '; box-shadow: 0 0 10px ' + s.color + ';"></span>' +
+              '<div>' +
+                '<h2 class="text-base sm:text-lg font-bold text-white">' + s.en + '</h2>' +
+                '<p class="text-xs sm:text-sm text-slate-300 font-medium">' + s.zh + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ' + sideBadgeClass + '">' + sideBadge + '</span>' +
+              '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700">' + s.category + '</span>' +
+              showBothBtn +
+              '<button id="btn-card-clear" class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition">Clear / 清除</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs sm:text-sm leading-relaxed">' +
+            '<div class="bg-slate-900/60 border border-slate-800/80 rounded-lg p-3">' +
+              '<div class="font-semibold text-sky-300 mb-1">Spatial Relations · 空間相對位置</div>' +
+              '<p class="text-slate-300">' + s.relations + '</p>' +
+            '</div>' +
+            '<div class="bg-slate-900/60 border border-slate-800/80 rounded-lg p-3">' +
+              '<div class="font-semibold text-emerald-300 mb-1">Functional Fibers / Pathway · 功能纖維與路徑</div>' +
+              '<p class="text-slate-300">' + s.pathway + '</p>' +
+            '</div>' +
+            '<div class="bg-slate-900/60 border border-slate-800/80 rounded-lg p-3">' +
+              '<div class="font-semibold text-amber-300 mb-1">Clinical Pearl · 臨床重點</div>' +
+              '<p class="text-slate-300">' + s.clinical + '</p>' +
+            '</div>' +
+          '</div>';
+
+        const bothBtn = document.getElementById('btn-highlight-both');
+        if (bothBtn) {
+          bothBtn.addEventListener('click', function () {
+            selectedSide = null;
+            updateVisualState();
+          });
+        }
+        const cardClearBtn = document.getElementById('btn-card-clear');
+        if (cardClearBtn) {
+          cardClearBtn.addEventListener('click', function () {
+            selectedId = null;
+            selectedSide = null;
+            updateVisualState();
+          });
+        }
+      }
+
+      // =========================================================================
+      // 11. EVENT LISTENERS & STANDALONE HTML DOWNLOAD
+      // =========================================================================
+      document.querySelectorAll('.preset-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          goToPreset(btn.dataset.preset);
+        });
+      });
+
+      document.querySelectorAll('.side-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          sideFilter = btn.dataset.side;
+          document.querySelectorAll('.side-btn').forEach(function (b) {
+            const active = b.dataset.side === sideFilter;
+            b.className = active
+              ? 'side-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/50 transition'
+              : 'side-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition';
+          });
+          updateVisualState();
+        });
+      });
+
+      document.getElementById('toggle-axes').addEventListener('change', function (e) {
+        axesGroup.visible = e.target.checked;
+        const legend = document.getElementById('axes-legend');
+        if (e.target.checked) {
+          legend.className = 'text-[11px] bg-sky-950/60 border border-sky-500/50 rounded-lg px-3 py-1.5 text-slate-100 flex flex-wrap items-center gap-x-2.5 gap-y-1 transition-colors';
+        } else {
+          legend.className = 'text-[11px] bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-1.5 text-slate-400 flex flex-wrap items-center gap-x-2.5 gap-y-1 transition-colors';
+        }
+      });
+
+      document.getElementById('toggle-grid').addEventListener('change', function (e) {
+        gridHelper.visible = e.target.checked;
+      });
+
+      document.getElementById('toggle-outer').addEventListener('change', function (e) {
+        transparentOuter = e.target.checked;
+        updateVisualState();
+      });
+
+      document.getElementById('toggle-flow').addEventListener('change', function (e) {
+        showFlow = e.target.checked;
+        updateVisualState();
+      });
+
+      document.getElementById('btn-show-all-vis').addEventListener('click', function () {
+        Object.keys(structureVisibility).forEach(function (id) {
+          structureVisibility[id] = true;
+        });
+        updateVisualState();
+      });
+
+      document.getElementById('btn-clear-selection').addEventListener('click', function () {
+        selectedId = null;
+        selectedSide = null;
+        updateVisualState();
+      });
+
+      // Clean Standalone HTML Export as 11_otic_ganglion_3d.html
+      document.getElementById('btn-download-html').addEventListener('click', function () {
+        const clone = document.documentElement.cloneNode(true);
+        const vp = clone.querySelector('#viewport-container');
+        if (vp) vp.innerHTML = '';
+        const groupsEl = clone.querySelector('#structure-groups-container');
+        if (groupsEl) groupsEl.innerHTML = '';
+        const detailEl = clone.querySelector('#detail-card');
+        if (detailEl) detailEl.innerHTML = '';
+
+        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '11_otic_ganglion_3d.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
+
+      if (typeof ResizeObserver !== 'undefined') { new ResizeObserver(function () { window.dispatchEvent(new Event('resize')); }).observe(container); }
+      window.addEventListener('resize', function () {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      });
+
+      // Initialize UI & Visuals
+      renderStructureChips();
+      updateVisualState();
+
+      // =========================================================================
+      // 12. ANIMATION LOOP
+      // =========================================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+        const elapsed = clock.getElapsedTime();
+
+        if (cameraLerp.active) {
+          cameraLerp.t = Math.min(1, cameraLerp.t + dt * 2.8);
+          const ease = 1 - Math.pow(1 - cameraLerp.t, 3);
+          camera.position.lerpVectors(cameraLerp.startPos, cameraLerp.endPos, ease);
+          controls.target.lerpVectors(cameraLerp.startTarget, cameraLerp.endTarget, ease);
+          if (cameraLerp.t >= 1) cameraLerp.active = false;
+        }
+
+        if (showFlow) {
+          for (let i = 0; i < flowParticles.length; i++) {
+            const p = flowParticles[i];
+            if (!p.mesh.visible) continue;
+            if ((p.side === 'left' && !flowGroupLeft.visible) || (p.side === 'right' && !flowGroupRight.visible)) continue;
+            const u = (elapsed * p.speed + p.offset) % 1;
+            p.curve.getPointAt(u, p.mesh.position);
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "structure-groups-container", "chipSel": ".structure-chip-wrap", "grpSel": "#structure-groups-container > div", "eyeSel": ".eye-toggle-btn", "hidCls": ["opacity-50", "hidden-item"], "hasBatch": true, "isGuide": false};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+
+<script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 2-2~2-3, 3-2, 6-1, 7-5｜Otic Ganglion, TMJ, Parotid & Teeth", "title": "📝 耳神經節、顳下窩、TMJ、腮腺與牙齒｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105–BM114)</h4>\n              <ul>\n                <li><strong>Otic Ganglion (耳神經節) 定位（M105C-74）</strong>：位於 <strong>Inferior to Foramen Ovale (卵圓孔正下方，顱外 Infratemporal Fossa 顳下窩)</strong>、緊貼 Mandibular Nerve (CN V3) 內側。路線：CN IX → Tympanic Nerve → Lesser Petrosal Nerve → Otic Ganglion → 搭 <strong>Auriculotemporal Nerve (耳顳神經)</strong> → <strong>Parotid Gland (腮腺)</strong>。</li>\n                <li><strong>Auriculotemporal Nerve (耳顳神經, BM109C-15 / M108C-19)</strong>：近端分兩根夾住 <strong>Middle Meningeal Artery (MMA, 中腦膜動脈)</strong>，繞過 <strong>Temporomandibular Joint (TMJ, 顳顎關節)</strong> 後方上行 → 同時管 TMJ、Parotid Gland 與 External Acoustic Meatus 感覺，故 <strong>TMJ 異常常引發外耳道轉移痛 (Referred Pain)</strong>。</li>\n                <li><strong>Parotid Gland (腮腺) 三明治（M105C-53 / 60 / 62）</strong>：由淺至深＝<strong>Facial Nerve (CN VII, 顏面神經) → Retromandibular Vein (下頷後靜脈) → External Carotid Artery (ECA, 外頸動脈)</strong>；<strong>Parotid Duct (腮腺管)</strong> 伴隨 <strong>Buccal Branch (頰支)</strong> 穿過頰肌，開口於 <strong>Upper Second Molar (上頷第二大臼齒)</strong> 對面頰黏膜。</li>\n                <li><strong>CN V3 運動肌＆TMJ 動作（Ch 3-2 &amp; 6-1）</strong>：4 塊 <strong>Muscles of Mastication (咀嚼肌：Temporalis, Masseter, Medial &amp; Lateral Pterygoid)</strong> ＋ 2 塊口底（Mylohyoid, Anterior Belly of Digastric）＋ 2 塊 Tensor（Tensor Tympani, Tensor Veli Palatini）。<strong>Lateral Pterygoid (翼外肌)</strong> 負責 <strong>Protrusion (前引)、Depression (張大口)、Side-to-Side Grinding (磨牙)</strong>（<strong>唯獨不負責 Retraction 後縮</strong>，後縮靠 Temporalis 後部纖維）；<strong>Zygomatic Arch (顴弓)</strong> 骨折最影響 <strong>Masseter (咬肌)</strong>。</li>\n                <li><strong>牙齒與乳齒（Ch 7-5）</strong>：上排牙全歸 <strong>Maxillary Nerve (CN V2, Superior Alveolar Nerves)</strong>，前中牙供血來自 <strong>Infraorbital Artery (眶下動脈)</strong>；下排牙歸 <strong>Inferior Alveolar Nerve (CN V3)</strong>（下排牙齦頰側歸 Buccal/Mental Nerve、舌側歸 Lingual Nerve）。<strong>Deciduous Teeth (乳齒) 共 20 顆（8 Incisors, 4 Canines, 8 Molars，沒有 Premolars 前臼齒）</strong>；恆齒 32 顆。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>Great Auricular Nerve 陷阱（BM111C-5/6）</strong>：<strong>Great Auricular Nerve (耳大神經, C2–C3 Cervical Plexus)</strong> 與耳神經節<strong>無功能連結</strong>，只管耳垂／下頷角／腮腺表面皮膚感覺（傷後可能無感，非口乾或耳鳴）。</li>\n                <li><strong>TMJ 韌帶終點對調＆軟骨（M108C-1）</strong>：<strong>Sphenomandibular Ligament (蝶下頷韌帶) → Lingula of Mandible (下頷小舌)</strong>；<strong>Stylomandibular Ligament (莖突下頷韌帶) → Angle of Mandible (下頷角)</strong>；<strong>Articular Disc (關節盤)</strong> 是 <strong>Fibrocartilage (纖維軟骨)</strong>，不是 Elastic Cartilage！</li>\n                <li><strong>Buccinator (頰肌) 歸 CN VII 不是 V3（連考 4 題！）</strong>：頰肌雖輔助咀嚼且與 <strong>Superior Pharyngeal Constrictor (上咽縮肌)</strong> 共用 <strong>Pterygomandibular Raphe (翼下頷縫)</strong>，但屬表情肌由 <strong>Facial Nerve (CN VII)</strong> 支配（V3 Buccal Nerve 只管感覺）。</li>\n                <li><strong>耳顳神經 3 大錯誤敘述（BM109C-15）</strong>：夾的是 <strong>Middle Meningeal Artery</strong>（不是 Accessory Meningeal Artery）；帶的是 IX <strong>副交感 (GVE)</strong>（不是味覺 SVA）；管耳<strong>前</strong>皮膚（耳後是頸叢）。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>腮腺三明治由淺到深「N-V-A（神經最淺最怕切）」</strong>：<strong>N</strong>erve (Facial CN VII) → <strong>V</strong>ein (Retromandibular v.) → <strong>A</strong>rtery (External Carotid a.)。</li>\n              <li><strong>咀嚼肌動作口訣</strong>：「<strong>三閉（Temporalis, Masseter, Medial pterygoid）一開前（Lateral pterygoid），後縮只靠顳肌後</strong>」— <strong>L</strong>ateral pterygoid = <strong>L</strong>owers &amp; <strong>L</strong>urches forward (Depression &amp; Protrusion)!</li>\n              <li><strong>CN V3 運動肌「4 咬 + 2 口底 + 2 Tensor」</strong>：看到 <strong>Tensor</strong>（Tensor tympani / Tensor veli palatini）一律選 <strong>Mandibular Nerve (CN V3)</strong>！</li>\n              <li><strong>TMJ 韌帶終點</strong>：「<strong>蝶小舌（Spheno → Lingula）、莖下角（Stylo → Angle）</strong>」。</li>\n            </ul>\n          </div>\n        "};
+  function buildAndMount() {
+    if (document.getElementById('atlas-exam-hints')) return;
+    const candidates = [
+      '#panel-scroll > .max-w-7xl',
+      '#panel-scroll > .panel-inner',
+      '#panel-scroll',
+      '#control-panel > .panel-inner',
+      '#control-panel > .panel-container',
+      '#control-panel',
+      '#bottom-panel > .max-w-7xl',
+      '#bottom-panel',
+      '#bottom-scroll > .max-w-7xl',
+      '#bottom-scroll',
+      '#control-section > .max-w-7xl',
+      '#control-section',
+      '#panel-wrap > .panel-inner',
+      '#panel-wrap',
+      'main.controls-wrapper',
+      '#mainScroll',
+      'main.main-wrap',
+      'main.container',
+      'main'
+    ];
+    let target = null;
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (el) { target = el; break; }
+    }
+    if (!target) target = document.body;
+
+    const details = document.createElement('details');
+    details.id = 'atlas-exam-hints';
+    details.className = 'atlas-exam-card';
+    details.open = true;
+    details.innerHTML = `
+      <summary>
+        <span class="atlas-exam-sum-left">
+          <span>${EXAM_CFG.title}</span>
+          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+        </span>
+        <span class="atlas-exam-chev"></span>
+      </summary>
+      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+    `;
+    target.appendChild(details);
+
+    if (!document.querySelector('.atlas-exam-jump-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-exam-jump-btn';
+      btn.textContent = '📝 考點提示';
+      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+      btn.addEventListener('click', () => {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        details.classList.add('pulse-hl');
+        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+      });
+      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+      if (bar) {
+        bar.appendChild(btn);
+      } else {
+        const chipSearch = document.getElementById('chip-search-input');
+        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+        if (hdr) hdr.appendChild(btn);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+})();
+</script>
+
+</body>
+</html>

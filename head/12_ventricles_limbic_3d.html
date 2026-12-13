@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12 Bilateral Ventricular System &amp; Limbic C-Arch 3D Atlas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-main: #05070b;
+      --bg-panel: #0b0f17;
+      --bg-card: #111827;
+      --bg-chip: #161f30;
+      --bg-chip-hover: #1e293b;
+      --border-subtle: #1f2937;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #22d3ee;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+    }
+
+    body.light-mode {
+      --bg-main: #f1f5f9;
+      --bg-panel: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-chip: #f1f5f9;
+      --bg-chip-hover: #e2e8f0;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans TC', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Unobstructed Fixed Top 3D Viewport */
+    #viewport-wrap {
+      flex: 0 0 52dvh;
+      position: relative;
+      width: 100%;
+      background-color: var(--bg-main);
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-strong);
+      touch-action: none;
+    }
+
+    #viewport-wrap canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Independent Scrollable Bottom Control & Study Panel */
+    #panel-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: var(--bg-panel);
+      padding: 14px 16px 32px 16px;
+      scroll-behavior: smooth;
+    }
+
+    #panel-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    #panel-scroll::-webkit-scrollbar-track {
+      background: var(--bg-panel);
+    }
+    #panel-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 4px;
+    }
+
+    .panel-section {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .btn-ctrl {
+      background-color: var(--bg-chip);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.25;
+      text-align: left;
+    }
+
+    .btn-ctrl:hover {
+      background-color: var(--bg-chip-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ctrl.active-cyan {
+      background-color: rgba(34, 211, 238, 0.16);
+      border-color: #22d3ee;
+      color: #22d3ee;
+    }
+    body.light-mode .btn-ctrl.active-cyan {
+      background-color: rgba(8, 145, 178, 0.14);
+      border-color: #0891b2;
+      color: #0e7490;
+    }
+
+    .btn-ctrl.active-amber {
+      background-color: rgba(251, 191, 36, 0.16);
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+    body.light-mode .btn-ctrl.active-amber {
+      background-color: rgba(217, 119, 6, 0.14);
+      border-color: #d97706;
+      color: #b45309;
+    }
+
+    .btn-ctrl.active-emerald {
+      background-color: rgba(52, 211, 153, 0.16);
+      border-color: #34d399;
+      color: #34d399;
+    }
+    body.light-mode .btn-ctrl.active-emerald {
+      background-color: rgba(5, 150, 105, 0.14);
+      border-color: #059669;
+      color: #047857;
+    }
+
+    .btn-ctrl.active-rose {
+      background-color: rgba(244, 63, 94, 0.16);
+      border-color: #f43f5e;
+      color: #fb7185;
+    }
+
+    .struct-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 6px 8px;
+      transition: all 0.15s ease;
+      gap: 6px;
+    }
+
+    .struct-chip:hover {
+      background-color: var(--bg-chip-hover);
+      border-color: var(--border-strong);
+    }
+
+    .struct-chip.selected {
+      border-color: #22d3ee;
+      background-color: rgba(34, 211, 238, 0.14);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+
+    .struct-chip.hidden-item {
+      opacity: 0.45;
+    }
+
+    .eye-btn {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .eye-btn:hover {
+      background-color: rgba(148, 163, 184, 0.15);
+      color: var(--text-primary);
+    }
+
+    .eye-btn.is-off {
+      color: #ef4444;
+    }
+
+    input[type="range"].slice-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].slice-slider.amber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fbbf24;
+      border: 2px solid #05070b;
+      cursor: pointer;
+    }
+
+    input[type="range"].slice-slider.emerald::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #34d399;
+      border: 2px solid #05070b;
+      cursor: pointer;
+    }
+
+    .double-cut-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid #fbbf24;
+      color: #fbbf24;
+      animation: pulseGlow 2s infinite;
+    }
+    body.light-mode .double-cut-badge {
+      background: rgba(217, 119, 6, 0.15);
+      border-color: #d97706;
+      color: #b45309;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 8px 1px rgba(251, 191, 36, 0.45); }
+    }
+
+    .slice-table tr.clickable-row {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .slice-table tr.clickable-row:hover {
+      background-color: rgba(34, 211, 238, 0.1);
+    }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* === LIGHT MODE FOR UNIFIED SEARCH BAR === */
+    body.light-mode .atlas-usearch-bar,
+    body.light-theme .atlas-usearch-bar,
+    html.light .atlas-usearch-bar,
+    html[data-theme="light"] .atlas-usearch-bar,
+    html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.light-mode .atlas-usearch-input,
+    body.light-theme .atlas-usearch-input,
+    html.light .atlas-usearch-input,
+    html[data-theme="light"] .atlas-usearch-input,
+    html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.light-mode .atlas-usearch-btn,
+    body.light-theme .atlas-usearch-btn,
+    html.light .atlas-usearch-btn,
+    html[data-theme="light"] .atlas-usearch-btn,
+    html.atlas-light .atlas-usearch-btn {
+      background: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    body.light-mode .atlas-usearch-btn.accent,
+    body.light-theme .atlas-usearch-btn.accent,
+    html.light .atlas-usearch-btn.accent,
+    html[data-theme="light"] .atlas-usearch-btn.accent,
+    html.atlas-light .atlas-usearch-btn.accent {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    body.light-mode .atlas-usearch-cnt,
+    body.light-theme .atlas-usearch-cnt,
+    html.light .atlas-usearch-cnt,
+    html[data-theme="light"] .atlas-usearch-cnt,
+    html.atlas-light .atlas-usearch-cnt {
+      color: #475569 !important;
+    }
+
+  </style>
+
+<style id="atlas-exam-hints-css">
+  .atlas-exam-card {
+    margin: 14px 0 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+
+</style>
+
+</head>
+<body>
+  <!-- TOP FIXED UNOBSTRUCTED 3D VIEWPORT (ZERO OVERLAYS) -->
+  <div id="viewport-wrap"></div>
+
+  <!-- BOTTOM INDEPENDENTLY SCROLLABLE CONTROL & STUDY PANEL -->
+  <div id="panel-scroll">
+    <div class="max-w-6xl mx-auto">
+
+      <!-- Offline / Library Fallback Banner -->
+      <div id="error-banner" class="hidden mb-3 p-3 rounded-xl border border-rose-500/60 bg-rose-950/50 text-rose-200 text-xs leading-relaxed">
+        <strong>3D Engine Load Error (無法載入 Three.js 引擎):</strong>
+        Please ensure you have an active internet connection so Three.js r128 &amp; OrbitControls can load from CDN, then reload the page.
+      </div>
+
+      <!-- Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight" style="color: var(--text-primary);">
+            12 Bilateral Ventricular System &amp; Limbic C-Shaped Architecture
+          </h1>
+          <p class="text-xs" style="color: var(--text-secondary);">
+            雙側腦室系統、尾狀核、視丘、海馬迴與穹窿 C 型嵌套立體解剖模型 · 拖曳旋轉 / 滾輪縮放 / 點擊結構高亮
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-show-all" class="btn-ctrl">
+            <span>Show All</span><span class="text-[10px] opacity-75">全部顯示</span>
+          </button>
+          <button id="btn-reset-view" class="btn-ctrl">
+            <span>Reset View</span><span class="text-[10px] opacity-75">重設視角</span>
+          </button>
+          <button id="btn-theme" class="btn-ctrl">
+            <span id="theme-label">Light Mode</span><span class="text-[10px] opacity-75" id="theme-sub">切換白底</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Camera Presets & Display Toggles -->
+      <div class="panel-section">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- Camera Presets -->
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+              Camera Presets <span class="font-normal opacity-75">預設視角</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="camera-presets">
+              <button class="btn-ctrl active-cyan" data-cam="anterolateral">
+                <div><div class="font-semibold">Anterolateral 3/4</div><div class="text-[10px] opacity-75">前外側 3/4 總覽</div></div>
+              </button>
+              <button class="btn-ctrl" data-cam="rightLateral">
+                <div><div class="font-semibold">Right Lateral C-Arch</div><div class="text-[10px] opacity-75">右側 C 型剖視</div></div>
+              </button>
+              <button class="btn-ctrl" data-cam="anteriorCoronal">
+                <div><div class="font-semibold">Anterior Coronal</div><div class="text-[10px] opacity-75">正面冠狀視角</div></div>
+              </button>
+              <button class="btn-ctrl" data-cam="superiorAxial">
+                <div><div class="font-semibold">Superior Axial</div><div class="text-[10px] opacity-75">頭頂俯視</div></div>
+              </button>
+              <button class="btn-ctrl" data-cam="posteriorTrigone">
+                <div><div class="font-semibold">Posterior Trigone</div><div class="text-[10px] opacity-75">後方三角區視角</div></div>
+              </button>
+              <button class="btn-ctrl" data-cam="limbicMonro">
+                <div><div class="font-semibold">Limbic &amp; Monro Close-Up</div><div class="text-[10px] opacity-75">室間孔與邊緣特寫</div></div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Display & Side Toggles -->
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider mb-2" style="color: var(--text-secondary);">
+              Display &amp; Side Filter <span class="font-normal opacity-75">顯示與雙側切換</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              <button class="btn-ctrl active-cyan" data-side="both">
+                <span>Both Sides</span><span class="text-[10px] opacity-75">雙側相接</span>
+              </button>
+              <button class="btn-ctrl" data-side="right">
+                <span>Right Only</span><span class="text-[10px] opacity-75">僅右側</span>
+              </button>
+              <button class="btn-ctrl" data-side="left">
+                <span>Left Only</span><span class="text-[10px] opacity-75">僅左側</span>
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button id="toggle-trans-vent" class="btn-ctrl active-cyan">
+                <span>Transparent Ventricles</span><span class="text-[10px] opacity-75">透明腦室</span>
+              </button>
+              <button id="toggle-csf" class="btn-ctrl active-cyan">
+                <span>CSF Flow Pulse</span><span class="text-[10px] opacity-75">腦脊髓液脈衝</span>
+              </button>
+              <button id="toggle-axes" class="btn-ctrl">
+                <span>Axes</span><span class="text-[10px] opacity-75">軸向</span>
+              </button>
+              <button id="toggle-grid" class="btn-ctrl">
+                <span>Grid</span><span class="text-[10px] opacity-75">網格</span>
+              </button>
+            </div>
+            <!-- Inline Axes Legend -->
+            <div id="axes-legend" class="hidden mt-2 text-[11px] flex flex-wrap gap-3 px-2 py-1.5 rounded-lg border" style="border-color: var(--border-subtle); background: var(--bg-chip);">
+              <span><strong class="text-rose-400">+X</strong> Left (左) / <strong>-X</strong> Right (右)</span>
+              <span><strong class="text-emerald-400">+Y</strong> Sup (上) / <strong>-Y</strong> Inf (下)</span>
+              <span><strong class="text-sky-400">+Z</strong> Ant (前) / <strong>-Z</strong> Post (後)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIRTUAL SLICING PLANES SECTION -->
+      <div class="panel-section">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-primary);">
+              Virtual Slicing Planes
+            </span>
+            <span class="text-xs ml-1.5" style="color: var(--text-secondary);">虛擬切片平面（破解 2D 切面雙重出現）</span>
+          </div>
+          <button id="toggle-real-clip" class="btn-ctrl">
+            <span>Real Clipping Mode</span><span class="text-[10px] opacity-75">實際剖切裁切</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Coronal Slice Control -->
+          <div class="p-2.5 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-chip);">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <button id="toggle-coronal" class="btn-ctrl">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                <span>Coronal Plane (Z)</span><span class="text-[10px] opacity-75">冠狀切面</span>
+              </button>
+              <span class="text-xs font-mono font-semibold text-amber-400" id="coronal-val">Z = -0.30</span>
+            </div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-[10px] shrink-0" style="color: var(--text-muted);">Post (-5.5)</span>
+              <input id="slider-coronal" type="range" min="-5.5" max="3.8" step="0.05" value="-0.3" class="slice-slider amber" />
+              <span class="text-[10px] shrink-0" style="color: var(--text-muted);">Ant (+3.8)</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              <button class="btn-ctrl text-[11px] py-1 px-2" data-coronal-preset="2.4">Anterior Horn (+2.4)</button>
+              <button class="btn-ctrl text-[11px] py-1 px-2" data-coronal-preset="1.2">Foramen of Monro (+1.2)</button>
+              <button class="btn-ctrl text-[11px] py-1 px-2" data-coronal-preset="-0.3">Mid-Thalamus (-0.3)</button>
+              <button class="btn-ctrl text-[11px] py-1 px-2" data-coronal-preset="-2.8">Atrium/Splenium (-2.8)</button>
+            </div>
+          </div>
+
+          <!-- Axial Slice Control -->
+          <div class="p-2.5 rounded-xl border" style="border-color: var(--border-subtle); background: var(--bg-chip);">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <button id="toggle-axial" class="btn-ctrl">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+                <span>Axial / Horizontal (Y)</span><span class="text-[10px] opacity-75">水平切面</span>
+              </button>
+              <span class="text-xs font-mono font-semibold text-emerald-400" id="axial-val">Y = +1.15</span>
+            </div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-[10px] shrink-0" style="color: var(--text-muted);">Inf (-4.5)</span>
+              <input id="slider-axial" type="range" min="-4.5" max="2.2" step="0.05" value="1.15" class="slice-slider emerald" />
+              <span class="text-[10px] shrink-0" style="color: var(--text-muted);">Sup (+2.2)</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              <button class="btn-ctrl text-[11px] py-1 px-2" data-axial-preset="1.7">Body Level (+1.7)</button>
+              <button class="btn-ctrl text-[11px] py-1 px-2" data-axial-preset="1.15">Foramen of Monro (+1.15)</button>
+              <button class="btn-ctrl text-[11px] py-1 px-2" data-axial-preset="0.0">Mid-Thalamus (0.0)</button>
+              <button class="btn-ctrl text-[11px] py-1 px-2" data-axial-preset="-1.2">Temporal Horn (-1.2)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Slice Intersection Readout -->
+        <div id="slice-readout" class="hidden mt-3 p-3 rounded-xl border" style="border-color: var(--border-strong); background: rgba(15, 23, 42, 0.45);">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-bold" style="color: var(--text-primary);">
+              Live Slice Intersection Readout <span class="font-normal opacity-75">即時切面交集結構</span>
+            </span>
+            <div id="double-cut-badges" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div id="slice-intersect-list" class="text-xs leading-relaxed flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- BILINGUAL CLINICAL & SPATIAL DETAIL CARD -->
+      <div class="panel-section" id="detail-card">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+          <div>
+            <span id="detail-en" class="text-sm sm:text-base font-bold text-cyan-400">
+              Click any 3D structure or chip below to inspect
+            </span>
+            <span id="detail-zh" class="text-xs sm:text-sm ml-2" style="color: var(--text-secondary);">
+              點選上方 3D 模型或下方結構標籤以查看詳細空間關係與臨床考點
+            </span>
+          </div>
+          <span id="detail-side" class="text-[11px] font-semibold px-2 py-0.5 rounded-full border hidden" style="border-color: var(--border-strong);"></span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs leading-relaxed mt-2">
+          <div class="p-2.5 rounded-lg border" style="border-color: var(--border-subtle); background: var(--bg-chip);">
+            <div class="font-semibold mb-1 text-cyan-400">3D Spatial Boundaries &amp; Relations <span class="opacity-75 font-normal">立體空間與鄰近關係</span></div>
+            <p id="detail-relations" style="color: var(--text-secondary);">
+              The ventricular system and limbic system form concentric C-shaped nested arches wrapping around the central Thalamus (視丘). Turn on the Coronal or Axial Virtual Slicing Planes above to see why a single 2D slice cuts the Lateral Ventricle, Caudate Nucleus, and Limbic Arch twice!
+            </p>
+          </div>
+          <div class="p-2.5 rounded-lg border" style="border-color: var(--border-subtle); background: var(--bg-chip);">
+            <div class="font-semibold mb-1 text-amber-400">High-Yield Clinical &amp; Exam Pearls <span class="opacity-75 font-normal">國考與臨床高頻考點</span></div>
+            <p id="detail-clinical" style="color: var(--text-secondary);">
+              • Temporal (Inferior) Horn Roof = <strong>Caudate Tail</strong> vs. Floor = <strong>Hippocampus</strong>.<br>
+              • Foramen of Monro sits strictly <strong>posterior to Fornix Column</strong> and <strong>anterior to Thalamus</strong>.<br>
+              • Huntington's disease causes atrophy of the <strong>Caudate Head</strong>, flattening the lateral wall of the Anterior Horn ("boxcar ventricles").
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- GROUPED STRUCTURE SELECTOR (18 STRUCTURES / 3 GROUPS) -->
+      <div class="panel-section">
+        <div class="text-xs font-bold uppercase tracking-wider mb-3" style="color: var(--text-primary);">
+          Anatomical Structures (18) <span class="font-normal opacity-75 ml-1">解剖結構獨立開關（點擊名稱高亮 / 點擊眼睛隱藏）</span>
+        </div>
+        <div id="structure-groups" class="space-y-4"></div>
+      </div>
+
+      <!-- INTERACTIVE 2D-SLICE DOUBLE-CUT CORRELATION TABLE -->
+      <div class="panel-section">
+        <div class="mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-primary);">
+            Why 2D Slices Cut C-Structures Twice
+          </span>
+          <span class="text-xs ml-1.5" style="color: var(--text-secondary);">
+            2D 切面雙重出現對照表（點擊任一列自動開啟對應虛擬切片並轉至最佳視角）
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="slice-table w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b" style="border-color: var(--border-strong); color: var(--text-secondary);">
+                <th class="py-2 px-2">Classic 2D Cut 經典切面</th>
+                <th class="py-2 px-2">Plane &amp; Level 座標</th>
+                <th class="py-2 px-2">Structures Appearing TWICE (×2) 同切面出現兩次</th>
+                <th class="py-2 px-2">Key Spatial Landmark 必背定位點</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color: var(--border-subtle);">
+              <tr class="clickable-row" data-table-slice="coronal" data-val="-0.3" data-cam="anterolateral">
+                <td class="py-2 px-2 font-semibold text-amber-400">Mid-Thalamus Coronal<br><span class="text-[10px] font-normal opacity-75">視丘中段冠狀切面</span></td>
+                <td class="py-2 px-2 font-mono">Coronal Z = -0.3</td>
+                <td class="py-2 px-2"><strong>Lateral Ventricle</strong> (Body + Inf. Horn), <strong>Caudate</strong> (Body + Tail), <strong>Limbic</strong> (Fornix Body + Hippocampus)</td>
+                <td class="py-2 px-2" style="color: var(--text-secondary);">Inferior horn: Caudate Tail on roof, Hippocampus on floor</td>
+              </tr>
+              <tr class="clickable-row" data-table-slice="coronal" data-val="1.2" data-cam="limbicMonro">
+                <td class="py-2 px-2 font-semibold text-amber-400">Foramen of Monro Coronal<br><span class="text-[10px] font-normal opacity-75">室間孔冠狀切面</span></td>
+                <td class="py-2 px-2 font-mono">Coronal Z = +1.2</td>
+                <td class="py-2 px-2"><strong>Lateral Ventricle</strong> (Ant. Horn/Body + Inf. Horn tip), <strong>Caudate</strong> (Head + Tail tip)</td>
+                <td class="py-2 px-2" style="color: var(--text-secondary);">Foramina of Monro connect Lat. Ventricles to 3rd Ventricle</td>
+              </tr>
+              <tr class="clickable-row" data-table-slice="axial" data-val="1.15" data-cam="superiorAxial">
+                <td class="py-2 px-2 font-semibold text-emerald-400">Foramen of Monro Axial<br><span class="text-[10px] font-normal opacity-75">室間孔水平切面</span></td>
+                <td class="py-2 px-2 font-mono">Axial Y = +1.15</td>
+                <td class="py-2 px-2"><strong>Lateral Ventricle</strong> (Ant. Horn + Atrium/Post. Horn), <strong>Caudate</strong> (Head + Tail)</td>
+                <td class="py-2 px-2" style="color: var(--text-secondary);">Fornix Column anterior to Monro; Thalamus posterior</td>
+              </tr>
+              <tr class="clickable-row" data-table-slice="axial" data-val="-1.2" data-cam="anterolateral">
+                <td class="py-2 px-2 font-semibold text-emerald-400">Temporal Horn Axial<br><span class="text-[10px] font-normal opacity-75">顳葉下角水平切面</span></td>
+                <td class="py-2 px-2 font-mono">Axial Y = -1.2</td>
+                <td class="py-2 px-2"><strong>Limbic Arch</strong> (Mammillary Bodies + Hippocampus), <strong>Midbrain/Temporal</strong></td>
+                <td class="py-2 px-2" style="color: var(--text-secondary);">Amygdala sits directly anterior to Hippocampal head</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STANDALONE OFFLINE HTML DOWNLOAD -->
+      <div class="flex justify-center pt-1 pb-2">
+        <button id="btn-download-html" class="px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition shadow-lg shadow-cyan-500/20 flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span>Download Standalone HTML (下載離線單檔 12_ventricles_limbic_3d.html)</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Check Three.js availability
+      if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+        const err = document.getElementById('error-banner');
+        if (err) err.classList.remove('hidden');
+        return;
+      }
+
+      // =========================================================================
+      // 1. ANATOMICAL METADATA (18 STRUCTURES IN 3 GROUPS)
+      // =========================================================================
+      const GROUPS = [
+        { id: 'ventricular', en: 'Group 1: Ventricular System', zh: '腦室系統', color: '#22d3ee' },
+        { id: 'basal', en: 'Group 2: Basal Ganglia & Thalamus Core', zh: '基底核與視丘核心', color: '#fb7185' },
+        { id: 'limbic', en: 'Group 3: Limbic C-Shaped Arch', zh: '邊緣系統 C 型拱門', color: '#34d399' }
+      ];
+
+      const STRUCTURES = [
+        // Group 1: Ventricular System
+        {
+          id: 'lat_ant_horn', group: 'ventricular', family: 'ventricle', bilateral: true, color: 0x38bdf8, hex: '#38bdf8',
+          en: 'Lateral Ventricle: Anterior (Frontal) Horn', zh: '側腦室前角',
+          relations: 'Extends anterolaterally into the frontal lobe anterior to the Foramen of Monro. Medial walls are closely apposed across the septum pellucidum; lateral wall is deeply indented by the bulging Head of the Caudate Nucleus.',
+          clinical: 'In Huntington\'s disease, atrophy of the caudate head causes loss of the normal lateral bulge, resulting in enlarged, squared-off "boxcar" anterior horns on CT/MRI.'
+        },
+        {
+          id: 'lat_body', group: 'ventricular', family: 'ventricle', bilateral: true, color: 0x22d3ee, hex: '#22d3ee',
+          en: 'Lateral Ventricle: Body', zh: '側腦室體部',
+          relations: 'Arches posteriorly from the Foramen of Monro to the atrium (trigone). Roof = corpus callosum; Floor = superior surface of Thalamus & Body of Fornix; Lateral wall = Body of Caudate Nucleus.',
+          clinical: 'On mid-thalamic coronal slices, the Body appears superiorly while the Inferior Horn appears inferiorly—causing the Lateral Ventricle to appear TWICE in the same 2D cut.'
+        },
+        {
+          id: 'lat_post_horn', group: 'ventricular', family: 'ventricle', bilateral: true, color: 0x06b6d4, hex: '#06b6d4',
+          en: 'Lateral Ventricle: Atrium & Posterior Horn', zh: '側腦室三角區與後角',
+          relations: 'The Atrium (Trigone) is the triangular confluence of the body, posterior horn, and inferior horn. The Posterior Horn tapers posteriorly and slightly medially into the occipital lobe.',
+          clinical: 'The glomus of the choroid plexus resides in the atrium and frequently calcifies with age—a normal, high-yield radiologic landmark on axial head CT.'
+        },
+        {
+          id: 'lat_inf_horn', group: 'ventricular', family: 'ventricle', bilateral: true, color: 0x0ea5e9, hex: '#0ea5e9',
+          en: 'Lateral Ventricle: Inferior (Temporal) Horn', zh: '側腦室下角',
+          relations: 'Sweeps inferiorly, laterally, and anteriorly into the temporal lobe. ROOF = Tail of Caudate Nucleus & stria terminalis; FLOOR & MEDIAL WALL = Hippocampus; ANTERIOR END = Amygdala.',
+          clinical: 'Early dilatation of the temporal horns is one of the most sensitive radiographic signs of acute hydrocephalus or medial temporal lobe atrophy (Alzheimer\'s disease).'
+        },
+        {
+          id: 'foramina_monro', group: 'ventricular', family: 'midline_vent', bilateral: true, color: 0x67e8f9, hex: '#67e8f9',
+          en: 'Interventricular Foramen of Monro', zh: '室間孔',
+          relations: 'Short bilateral curved conduits connecting each Lateral Ventricle to the anterosuperior Third Ventricle. Bounded ANTERIORLY by the Column of the Fornix and POSTERIORLY by the anterior tubercle of the Thalamus.',
+          clinical: 'A colloid cyst of the anterosuperior 3rd ventricle can ball-valve obstruct the Foramina of Monro, causing acute positional headache, biventricular hydrocephalus, and sudden death.'
+        },
+        {
+          id: 'third_ventricle', group: 'ventricular', family: 'midline_vent', bilateral: false, color: 0x0284c7, hex: '#0284c7',
+          en: 'Third Ventricle', zh: '第三腦室',
+          relations: 'Narrow midline vertical slit situated between the right and left Thalami (traversed by the interthalamic adhesion). Features anterior optic/infundibular recesses and a posterior pineal recess.',
+          clinical: 'Roof is formed by tela choroidea and the Body of the Fornix; floor is formed by the hypothalamus, optic chiasm, infundibulum, and mammillary bodies.'
+        },
+        {
+          id: 'cerebral_aqueduct', group: 'ventricular', family: 'midline_vent', bilateral: false, color: 0x7dd3fc, hex: '#7dd3fc',
+          en: 'Cerebral Aqueduct of Sylvius', zh: '大腦導水管',
+          relations: 'Slender midline canal traversing the midbrain (separating dorsal Tectum from ventral Tegmentum), connecting the posterior Third Ventricle to the Fourth Ventricle.',
+          clinical: 'The narrowest segment of the entire CSF pathway—the most common site of congenital aqueductal stenosis causing triventricular non-communicating hydrocephalus.'
+        },
+        {
+          id: 'fourth_ventricle', group: 'ventricular', family: 'midline_vent', bilateral: false, color: 0x0369a1, hex: '#0369a1',
+          en: 'Fourth Ventricle', zh: '第四腦室',
+          relations: 'Midline tent/diamond-shaped cavity dorsal to the pons/medulla and ventral to the cerebellum (dorsal peak = fastigium). Drains CSF to subarachnoid space via paired lateral Foramina of Luschka and midline Foramen of Magendie.',
+          clinical: 'Outlet obstruction (e.g., Dandy-Walker malformation or ependymoma) causes tetraventricular hydrocephalus.'
+        },
+
+        // Group 2: Basal Ganglia & Thalamus Core
+        {
+          id: 'caudate_head', group: 'basal', family: 'caudate', bilateral: true, color: 0xfb7185, hex: '#fb7185',
+          en: 'Caudate Nucleus: Head', zh: '尾狀核頭部',
+          relations: 'Large pear-shaped gray-matter mass bulging medially into the lateral wall of the Anterior Horn of the Lateral Ventricle. Separated from the lentiform nucleus laterally by the anterior limb of the internal capsule.',
+          clinical: 'Primary site of GABAergic medium spiny neuron degeneration in Huntington\'s disease (chorea, dementia, psychiatric symptoms).'
+        },
+        {
+          id: 'caudate_body', group: 'basal', family: 'caudate', bilateral: true, color: 0xf43f5e, hex: '#f43f5e',
+          en: 'Caudate Nucleus: Body', zh: '尾狀核體部',
+          relations: 'Smoothly tapering band coursing posteriorly along the superolateral wall of the Lateral Ventricle Body, resting directly above the Thalamus.',
+          clinical: 'Together with the Caudate Tail, it creates a classic double-cut appearance on mid-thalamic coronal sections (Body superiorly, Tail inferiorly).'
+        },
+        {
+          id: 'caudate_tail', group: 'basal', family: 'caudate', bilateral: true, color: 0xe11d48, hex: '#e11d48',
+          en: 'Caudate Nucleus: Tail', zh: '尾狀核尾部',
+          relations: 'Slender C-shaped ribbon sweeping steeply down behind the thalamus/atrium and running anteriorly directly along the ROOF of the Inferior (Temporal) Horn, terminating at the Amygdala.',
+          clinical: 'Always distinguish the Temporal Horn ROOF (Caudate Tail) from the Temporal Horn FLOOR (Hippocampus) on coronal MRI!'
+        },
+        {
+          id: 'amygdala', group: 'basal', family: 'amygdala', bilateral: true, color: 0xbe123c, hex: '#be123c',
+          en: 'Amygdala (Amygdaloid Body)', zh: '杏仁核',
+          relations: 'Almond-shaped limbic nucleus fused directly to the anterior tip of the Caudate Tail, positioned anterosuperior to the Hippocampal head at the anterior tip of the Inferior Horn.',
+          clinical: 'Bilateral lesions of the amygdala produce Klüver-Bucy syndrome (hyperorality, hypersexuality, visual agnosia, placidity/loss of fear).'
+        },
+        {
+          id: 'thalamus', group: 'basal', family: 'thalamus', bilateral: true, color: 0xf59e0b, hex: '#f59e0b',
+          en: 'Thalamus & Interthalamic Adhesion', zh: '視丘與視丘間黏合',
+          relations: 'Paired ovoid central diencephalic hubs flanking the 3rd Ventricle, connected across midline by the Interthalamic Adhesion (massa intermedia). Wider posteriorly at the pulvinar; forms the central axis around which all C-shaped structures wrap.',
+          clinical: 'Major sensory/motor relay station (all senses except olfaction). Ventral posterolateral (VPL) / VPM strokes cause contralateral hemisensory loss or Dejerine-Roussy thalamic pain syndrome.'
+        },
+
+        // Group 3: Limbic C-Shaped Arch
+        {
+          id: 'hippocampus', group: 'limbic', family: 'limbic_arch', bilateral: true, color: 0x10b981, hex: '#10b981',
+          en: 'Hippocampus', zh: '海馬迴',
+          relations: 'Curved, ridged archicortical structure forming the FLOOR and MEDIAL WALL of the Inferior (Temporal) Horn—directly opposite the Caudate Tail on the roof. Anteriorly expands into the pes hippocampi just posterior to the Amygdala.',
+          clinical: 'Essential for consolidating short-term declarative memory into long-term memory. Bilateral hippocampal damage causes severe anterograde amnesia (classic patient H.M.); CA1 sector is exquisitely vulnerable to hypoxia.'
+        },
+        {
+          id: 'fornix_crus', group: 'limbic', family: 'limbic_arch', bilateral: true, color: 0x34d399, hex: '#34d399',
+          en: 'Fornix: Fimbria & Crus', zh: '穹窿傘與穹窿腳',
+          relations: 'Major efferent white-matter tract arising from the Hippocampus (fimbria), sweeping superomedially behind the thalamic pulvinar as the Crus of the Fornix. Linked across midline by the Hippocampal Commissure.',
+          clinical: 'Completes the posterior curve of the inner C-shaped limbic arch, carrying Papez circuit output toward the midline.'
+        },
+        {
+          id: 'fornix_body', group: 'limbic', family: 'limbic_arch', bilateral: true, color: 0xfacc15, hex: '#facc15',
+          en: 'Fornix: Body', zh: '穹窿體',
+          relations: 'Paired white-matter arches converging near the midline directly beneath the septum pellucidum and lateral ventricle body, forming the roof of the Third Ventricle.',
+          clinical: 'On mid-thalamic coronal sections, the Fornix Body appears at the midline superiorly while the Hippocampus appears laterally in the temporal lobe (double cut of the limbic arch).'
+        },
+        {
+          id: 'fornix_column', group: 'limbic', family: 'limbic_arch', bilateral: true, color: 0xfbbf24, hex: '#fbbf24',
+          en: 'Fornix: Column', zh: '穹窿柱',
+          relations: 'Curves anteroinferiorly strictly in FRONT of the Interventricular Foramen of Monro, then descends posteriorly through the hypothalamus to terminate in the Mammillary Bodies.',
+          clinical: 'Critical surgical landmark: the Foramen of Monro lies immediately posterior to the Column of the Fornix and anterior to the Thalamus.'
+        },
+        {
+          id: 'mammillary_body', group: 'limbic', family: 'limbic_arch', bilateral: true, color: 0xf97316, hex: '#f97316',
+          en: 'Mammillary Body', zh: '乳頭體',
+          relations: 'Paired glossy hypothalamic nuclei at the posteroinferior base of the Third Ventricle, receiving the descending Columns of the Fornix and projecting via the mammillothalamic tract to the anterior thalamic nucleus.',
+          clinical: 'Thiamine (Vitamin B1) deficiency causes hemorrhagic necrosis of the mammillary bodies, leading to Wernicke encephalopathy (confusion, ophthalmoplegia, ataxia) and Korsakoff psychosis (confabulation).'
+        }
+      ];
+
+      // =========================================================================
+      // 2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+      // =========================================================================
+      const container = document.getElementById('viewport-wrap');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x05070b);
+
+      const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(8.8, 5.2, 8.6);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.localClippingEnabled = false;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.target.set(0, -0.35, -0.5);
+      controls.minDistance = 2.5;
+      controls.maxDistance = 26;
+
+      // Studio medical lighting
+      const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.58);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+      keyLight.position.set(10, 14, 12);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+      fillLight.position.set(-12, 6, -8);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xfde68a, 0.35);
+      rimLight.position.set(0, -10, -10);
+      scene.add(rimLight);
+
+      // Axes & Grid (OFF by default)
+      const axesHelper = new THREE.AxesHelper(6.5);
+      axesHelper.visible = false;
+      scene.add(axesHelper);
+
+      const gridHelper = new THREE.GridHelper(16, 16, 0x334155, 0x1e293b);
+      gridHelper.position.y = -5.2;
+      gridHelper.visible = false;
+      scene.add(gridHelper);
+
+      // =========================================================================
+      // 3. ORGANIC GEOMETRY HELPERS
+      // =========================================================================
+      function createTaperedTube(points, radii, radialSegs = 20, tubularSegs = 44, closedCaps = true) {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const frames = curve.computeFrenetFrames(tubularSegs, false);
+        const positions = [];
+        const normals = [];
+        const indices = [];
+
+        const getRadius = (t) => {
+          const scaled = t * (radii.length - 1);
+          const idx = Math.floor(scaled);
+          const frac = scaled - idx;
+          if (idx >= radii.length - 1) return radii[radii.length - 1];
+          return radii[idx] * (1 - frac) + radii[idx + 1] * frac;
+        };
+
+        for (let i = 0; i <= tubularSegs; i++) {
+          const t = i / tubularSegs;
+          const P = curve.getPointAt(t);
+          const N = frames.normals[i];
+          const B = frames.binormals[i];
+          const r = getRadius(t);
+
+          for (let j = 0; j <= radialSegs; j++) {
+            const theta = (j / radialSegs) * Math.PI * 2;
+            const sin = Math.sin(theta);
+            const cos = Math.cos(theta);
+            const nx = cos * N.x + sin * B.x;
+            const ny = cos * N.y + sin * B.y;
+            const nz = cos * N.z + sin * B.z;
+            positions.push(P.x + r * nx, P.y + r * ny, P.z + r * nz);
+            normals.push(nx, ny, nz);
+          }
+        }
+
+        const stride = radialSegs + 1;
+        for (let i = 0; i < tubularSegs; i++) {
+          for (let j = 0; j < radialSegs; j++) {
+            const a = i * stride + j;
+            const b = (i + 1) * stride + j;
+            const c = (i + 1) * stride + (j + 1);
+            const d = i * stride + (j + 1);
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+
+        if (closedCaps) {
+          // Start cap
+          const pStart = curve.getPointAt(0);
+          const tStart = frames.tangents[0].clone().negate();
+          const startCenterIdx = positions.length / 3;
+          positions.push(pStart.x, pStart.y, pStart.z);
+          normals.push(tStart.x, tStart.y, tStart.z);
+          for (let j = 0; j < radialSegs; j++) {
+            indices.push(startCenterIdx, j + 1, j);
+          }
+
+          // End cap
+          const pEnd = curve.getPointAt(1);
+          const tEnd = frames.tangents[tubularSegs];
+          const endCenterIdx = positions.length / 3;
+          positions.push(pEnd.x, pEnd.y, pEnd.z);
+          normals.push(tEnd.x, tEnd.y, tEnd.z);
+          const lastRing = tubularSegs * stride;
+          for (let j = 0; j < radialSegs; j++) {
+            indices.push(endCenterIdx, lastRing + j, lastRing + j + 1);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      // Dynamic clipping planes for Real Clipping Mode
+      const coronalClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), -0.3);
+      const axialClipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.15);
+
+      const allAnatMaterials = [];
+      const structMeshes = {}; // id -> [{ mesh, side: 'L'|'R'|'M', baseOpacity, isVent }]
+      const structBounds = {}; // id -> { minY, maxY, minZ, maxZ }
+
+      function makeMaterial(colorHex, isVent) {
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: colorHex,
+          roughness: isVent ? 0.18 : 0.34,
+          metalness: 0.05,
+          clearcoat: isVent ? 0.85 : 0.45,
+          clearcoatRoughness: 0.2,
+          transparent: isVent,
+          opacity: isVent ? 0.42 : 0.96,
+          side: isVent ? THREE.DoubleSide : THREE.FrontSide,
+          depthWrite: !isVent
+        });
+        allAnatMaterials.push(mat);
+        return mat;
+      }
+
+      const anatomyRoot = new THREE.Group();
+      scene.add(anatomyRoot);
+
+      function registerMesh(id, mesh, side, isVent) {
+        mesh.userData = { structId: id, side: side };
+        anatomyRoot.add(mesh);
+        if (!structMeshes[id]) structMeshes[id] = [];
+        structMeshes[id].push({
+          mesh,
+          side,
+          isVent,
+          baseOpacity: isVent ? 0.42 : 0.96,
+          baseDepthWrite: !isVent
+        });
+
+        // Compute world bounding box for live slice intersection readout
+        mesh.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(mesh);
+        if (!structBounds[id]) {
+          structBounds[id] = { minY: box.min.y, maxY: box.max.y, minZ: box.min.z, maxZ: box.max.z };
+        } else {
+          structBounds[id].minY = Math.min(structBounds[id].minY, box.min.y);
+          structBounds[id].maxY = Math.max(structBounds[id].maxY, box.max.y);
+          structBounds[id].minZ = Math.min(structBounds[id].minZ, box.min.z);
+          structBounds[id].maxZ = Math.max(structBounds[id].maxZ, box.max.z);
+        }
+      }
+
+      // Helper to build bilateral paired tapered tubes
+      function buildBilateralTube(id, ptsLeft, radii, colorHex, isVent, radialSegs = 20, tubularSegs = 40) {
+        ['L', 'R'].forEach((side) => {
+          const sx = side === 'L' ? 1 : -1;
+          const pts = ptsLeft.map((p) => new THREE.Vector3(p[0] * sx, p[1], p[2]));
+          const geo = createTaperedTube(pts, radii, radialSegs, tubularSegs, true);
+          const mesh = new THREE.Mesh(geo, makeMaterial(colorHex, isVent));
+          registerMesh(id, mesh, side, isVent);
+        });
+      }
+
+      // =========================================================================
+      // 4. CONSTRUCT ALL 18 ANATOMICAL STRUCTURES
+      // =========================================================================
+      // --- GROUP 1: VENTRICULAR SYSTEM ---
+      // 1. Lateral Ventricle: Anterior Horn
+      buildBilateralTube('lat_ant_horn', [
+        [0.45, 1.35, 1.25],
+        [0.72, 1.38, 2.05],
+        [1.05, 1.30, 2.95],
+        [1.35, 1.15, 3.75]
+      ], [0.34, 0.40, 0.36, 0.14], 0x38bdf8, true);
+
+      // 2. Lateral Ventricle: Body
+      buildBilateralTube('lat_body', [
+        [0.65, 1.45, 1.20],
+        [0.82, 1.72, 0.45],
+        [1.05, 1.85, -0.30],
+        [1.28, 1.80, -1.15],
+        [1.45, 1.65, -2.00]
+      ], [0.36, 0.40, 0.42, 0.44, 0.48], 0x22d3ee, true);
+
+      // 3. Lateral Ventricle: Atrium & Posterior Horn
+      buildBilateralTube('lat_post_horn', [
+        [1.45, 1.60, -2.00],
+        [1.85, 1.10, -2.95],
+        [1.72, 0.90, -3.95],
+        [1.48, 0.72, -4.85],
+        [1.25, 0.60, -5.55]
+      ], [0.48, 0.56, 0.34, 0.20, 0.08], 0x06b6d4, true);
+
+      // 4. Lateral Ventricle: Inferior (Temporal) Horn
+      buildBilateralTube('lat_inf_horn', [
+        [1.95, 0.85, -2.90],
+        [2.45, -0.35, -2.40],
+        [2.55, -1.25, -1.10],
+        [2.35, -1.45, 0.40],
+        [2.05, -1.40, 1.25]
+      ], [0.40, 0.34, 0.32, 0.28, 0.16], 0x0ea5e9, true);
+
+      // 5. Interventricular Foramina of Monro
+      buildBilateralTube('foramina_monro', [
+        [0.15, 0.75, 1.15],
+        [0.40, 0.96, 1.22],
+        [0.65, 1.15, 1.25]
+      ], [0.14, 0.13, 0.16], 0x67e8f9, true, 16, 20);
+
+      // 6. Third Ventricle (Midline slit with recesses)
+      (function buildThirdVentricle() {
+        const shape = new THREE.Shape();
+        shape.moveTo(-2.0, -0.35); // aqueduct junction
+        shape.quadraticCurveTo(-2.1, 0.25, -1.95, 0.55); // pineal recess
+        shape.quadraticCurveTo(-1.0, 1.05, 0.5, 0.98); // roof
+        shape.quadraticCurveTo(1.25, 0.85, 1.48, 0.35); // anterior wall
+        shape.lineTo(1.55, -0.45); // optic recess
+        shape.lineTo(1.10, -1.10); // infundibular recess
+        shape.quadraticCurveTo(0.3, -1.05, -0.5, -0.85);
+        shape.lineTo(-2.0, -0.35);
+
+        const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.34,
+          bevelEnabled: true,
+          bevelThickness: 0.08,
+          bevelSize: 0.06,
+          bevelSegments: 4
+        });
+        extrudeGeo.translate(0, 0, -0.17);
+        // Rotate so shape X (anterior-posterior) maps to Z, extrude depth maps to X
+        extrudeGeo.rotateY(-Math.PI / 2);
+        const mesh = new THREE.Mesh(extrudeGeo, makeMaterial(0x0284c7, true));
+        registerMesh('third_ventricle', mesh, 'M', true);
+      })();
+
+      // 7. Cerebral Aqueduct of Sylvius
+      (function buildAqueduct() {
+        const pts = [
+          new THREE.Vector3(0, -0.35, -1.95),
+          new THREE.Vector3(0, -1.45, -2.42),
+          new THREE.Vector3(0, -2.55, -2.75)
+        ];
+        const geo = createTaperedTube(pts, [0.13, 0.10, 0.14], 16, 24, true);
+        const mesh = new THREE.Mesh(geo, makeMaterial(0x7dd3fc, true));
+        registerMesh('cerebral_aqueduct', mesh, 'M', true);
+      })();
+
+      // 8. Fourth Ventricle (Diamond/Tent + Luschka lateral recesses + Magendie)
+      (function buildFourthVentricle() {
+        const group = new THREE.Group();
+        const mat = makeMaterial(0x0369a1, true);
+
+        // Main diamond tent
+        const bodyGeo = new THREE.OctahedronGeometry(0.95, 1);
+        bodyGeo.scale(0.85, 1.25, 0.72);
+        const bodyMesh = new THREE.Mesh(bodyGeo, mat);
+        bodyMesh.position.set(0, -3.55, -2.95);
+        registerMesh('fourth_ventricle', bodyMesh, 'M', true);
+
+        // Dorsal fastigium peak
+        const peakGeo = new THREE.ConeGeometry(0.55, 0.85, 16);
+        peakGeo.rotateX(-Math.PI / 2);
+        const peakMesh = new THREE.Mesh(peakGeo, mat);
+        peakMesh.position.set(0, -3.45, -3.55);
+        registerMesh('fourth_ventricle', peakMesh, 'M', true);
+
+        // Bilateral Foramina of Luschka
+        ['L', 'R'].forEach((side) => {
+          const sx = side === 'L' ? 1 : -1;
+          const pts = [
+            new THREE.Vector3(0.45 * sx, -3.65, -2.95),
+            new THREE.Vector3(0.85 * sx, -3.72, -2.85),
+            new THREE.Vector3(1.18 * sx, -3.78, -2.65)
+          ];
+          const lGeo = createTaperedTube(pts, [0.20, 0.14, 0.09], 14, 16, true);
+          const lMesh = new THREE.Mesh(lGeo, mat);
+          registerMesh('fourth_ventricle', lMesh, 'M', true);
+        });
+
+        // Inferior taper to central canal + Magendie
+        const infPts = [
+          new THREE.Vector3(0, -4.25, -2.92),
+          new THREE.Vector3(0, -5.00, -2.85)
+        ];
+        const infGeo = createTaperedTube(infPts, [0.22, 0.08], 14, 14, true);
+        const infMesh = new THREE.Mesh(infGeo, mat);
+        registerMesh('fourth_ventricle', infMesh, 'M', true);
+      })();
+
+      // --- GROUP 2: BASAL GANGLIA & THALAMUS CORE ---
+      // 9. Caudate Nucleus: Head
+      ['L', 'R'].forEach((side) => {
+        const sx = side === 'L' ? 1 : -1;
+        const geo = new THREE.SphereGeometry(0.68, 28, 24);
+        geo.scale(0.88, 1.05, 1.35);
+        const mesh = new THREE.Mesh(geo, makeMaterial(0xfb7185, false));
+        mesh.position.set(1.55 * sx, 1.05, 2.45);
+        mesh.rotation.y = sx * -0.25;
+        registerMesh('caudate_head', mesh, side, false);
+      });
+
+      // 10. Caudate Nucleus: Body
+      buildBilateralTube('caudate_body', [
+        [1.55, 1.25, 1.85],
+        [1.55, 1.65, 1.00],
+        [1.80, 1.95, -0.40],
+        [2.15, 1.70, -2.00]
+      ], [0.42, 0.32, 0.25, 0.19], 0xf43f5e, false);
+
+      // 11. Caudate Nucleus: Tail (C-curve along ROOF of Inferior Horn)
+      buildBilateralTube('caudate_tail', [
+        [2.15, 1.70, -2.00],
+        [2.35, 1.05, -2.85],
+        [2.70, -0.15, -2.45],
+        [2.72, -0.82, -1.10],
+        [2.48, -0.98, 0.40],
+        [2.20, -0.98, 1.25]
+      ], [0.19, 0.15, 0.13, 0.12, 0.11, 0.12], 0xe11d48, false);
+
+      // 12. Amygdala
+      ['L', 'R'].forEach((side) => {
+        const sx = side === 'L' ? 1 : -1;
+        const geo = new THREE.SphereGeometry(0.38, 24, 20);
+        geo.scale(0.95, 0.90, 1.15);
+        const mesh = new THREE.Mesh(geo, makeMaterial(0xbe123c, false));
+        mesh.position.set(2.05 * sx, -1.05, 1.55);
+        registerMesh('amygdala', mesh, side, false);
+      });
+
+      // 13. Thalamus & Interthalamic Adhesion
+      ['L', 'R'].forEach((side) => {
+        const sx = side === 'L' ? 1 : -1;
+        const geo = new THREE.SphereGeometry(0.92, 32, 24);
+        geo.scale(0.82, 0.92, 1.65);
+        const mesh = new THREE.Mesh(geo, makeMaterial(0xf59e0b, false));
+        mesh.position.set(1.18 * sx, 0.0, -0.35);
+        mesh.rotation.y = sx * 0.14;
+        registerMesh('thalamus', mesh, side, false);
+      });
+      // Interthalamic adhesion (midline)
+      (function buildInterthalamicAdhesion() {
+        const geo = new THREE.CylinderGeometry(0.24, 0.24, 1.1, 18);
+        geo.rotateZ(Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, makeMaterial(0xd97706, false));
+        mesh.position.set(0, 0.1, -0.1);
+        registerMesh('thalamus', mesh, 'M', false);
+      })();
+
+      // --- GROUP 3: LIMBIC C-SHAPED ARCH ---
+      // 14. Hippocampus (Floor/medial wall of Inferior Horn)
+      buildBilateralTube('hippocampus', [
+        [1.90, -1.72, 1.05],
+        [2.12, -1.70, 0.40],
+        [2.20, -1.65, -0.20],
+        [2.20, -1.25, -1.60],
+        [1.80, -0.25, -2.55]
+      ], [0.34, 0.30, 0.27, 0.24, 0.18], 0x10b981, false);
+
+      // 15. Fornix: Fimbria & Crus + Hippocampal Commissure
+      buildBilateralTube('fornix_crus', [
+        [2.00, -1.35, -0.60],
+        [2.05, -0.95, -1.65],
+        [1.75, -0.15, -2.45],
+        [1.25, 0.95, -2.20],
+        [0.65, 1.35, -1.45]
+      ], [0.13, 0.15, 0.17, 0.18, 0.19], 0x34d399, false);
+
+      (function buildHippocampalCommissure() {
+        const geo = new THREE.BoxGeometry(1.15, 0.12, 0.55);
+        const mesh = new THREE.Mesh(geo, makeMaterial(0x34d399, false));
+        mesh.position.set(0, 1.34, -1.45);
+        registerMesh('fornix_crus', mesh, 'M', false);
+      })();
+
+      // 16. Fornix: Body
+      buildBilateralTube('fornix_body', [
+        [0.42, 1.42, -1.20],
+        [0.24, 1.48, -0.10],
+        [0.22, 1.25, 0.95]
+      ], [0.19, 0.20, 0.18], 0xfacc15, false);
+
+      // 17. Fornix: Column (Anterior to Foramen of Monro -> Mammillary Body)
+      buildBilateralTube('fornix_column', [
+        [0.22, 1.25, 0.95],
+        [0.24, 1.00, 1.35],
+        [0.32, 0.35, 1.45],
+        [0.36, -0.45, 1.05],
+        [0.38, -1.12, 0.62]
+      ], [0.18, 0.16, 0.15, 0.14, 0.13], 0xfbbf24, false);
+
+      // 18. Mammillary Body
+      ['L', 'R'].forEach((side) => {
+        const sx = side === 'L' ? 1 : -1;
+        const geo = new THREE.SphereGeometry(0.24, 22, 18);
+        const mesh = new THREE.Mesh(geo, makeMaterial(0xf97316, false));
+        mesh.position.set(0.38 * sx, -1.22, 0.58);
+        registerMesh('mammillary_body', mesh, side, false);
+      });
+
+      // =========================================================================
+      // 5. VIRTUAL SLICING PLANES (CORONAL & AXIAL)
+      // =========================================================================
+      function createSlicePlaneVisual(width, height, colorHex, isAxial) {
+        const group = new THREE.Group();
+        const planeGeo = new THREE.PlaneGeometry(width, height);
+        const planeMat = new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const planeMesh = new THREE.Mesh(planeGeo, planeMat);
+        group.add(planeMesh);
+
+        // Luminous border frame
+        const edges = new THREE.EdgesGeometry(planeGeo);
+        const lineMat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
+        const frame = new THREE.LineSegments(edges, lineMat);
+        group.add(frame);
+
+        // Subtle grid lines
+        const grid = new THREE.GridHelper(Math.max(width, height), 12, colorHex, colorHex);
+        grid.material.transparent = true;
+        grid.material.opacity = 0.22;
+        if (!isAxial) {
+          grid.rotation.x = Math.PI / 2;
+        }
+        group.add(grid);
+
+        if (isAxial) {
+          planeMesh.rotation.x = -Math.PI / 2;
+          frame.rotation.x = -Math.PI / 2;
+        }
+
+        group.visible = false;
+        scene.add(group);
+        return group;
+      }
+
+      const coronalPlaneVis = createSlicePlaneVisual(8.6, 8.2, 0xfbbf24, false);
+      coronalPlaneVis.position.set(0, -0.5, -0.3);
+
+      const axialPlaneVis = createSlicePlaneVisual(8.6, 10.6, 0x34d399, true);
+      axialPlaneVis.position.set(0, 1.15, -0.8);
+
+      // =========================================================================
+      // 6. CSF FLOW PULSE ANIMATION
+      // =========================================================================
+      const csfGroup = new THREE.Group();
+      scene.add(csfGroup);
+
+      const csfPathL = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(1.15, 1.78, -0.8),
+        new THREE.Vector3(0.65, 1.40, 1.20),
+        new THREE.Vector3(0.20, 0.80, 1.18),
+        new THREE.Vector3(0.00, 0.25, 0.30),
+        new THREE.Vector3(0.00, -0.35, -1.95),
+        new THREE.Vector3(0.00, -2.55, -2.75),
+        new THREE.Vector3(0.00, -3.55, -2.95),
+        new THREE.Vector3(0.00, -4.85, -2.85)
+      ]);
+
+      const csfPathR = new THREE.CatmullRomCurve3(
+        csfPathL.points.map((p) => new THREE.Vector3(-p.x, p.y, p.z))
+      );
+
+      const csfParticles = [];
+      const dropletGeo = new THREE.SphereGeometry(0.11, 12, 12);
+      const dropletMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+
+      for (let i = 0; i < 8; i++) {
+        ['L', 'R'].forEach((side) => {
+          const m = new THREE.Mesh(dropletGeo, dropletMat);
+          csfGroup.add(m);
+          csfParticles.push({
+            mesh: m,
+            side,
+            curve: side === 'L' ? csfPathL : csfPathR,
+            offset: i / 8
+          });
+        });
+      }
+
+      // =========================================================================
+      // 7. STATE & VISIBILITY MANAGEMENT
+      // =========================================================================
+      const state = {
+        sideFilter: 'both', // 'both' | 'right' | 'left'
+        transparentVentricles: true,
+        csfPulse: true,
+        darkMode: true,
+        selectedId: null,
+        hiddenIds: new Set(),
+        coronalOn: false,
+        coronalZ: -0.3,
+        axialOn: false,
+        axialY: 1.15,
+        realClip: false
+      };
+
+      function applyVisibilityAndHighlight() {
+        STRUCTURES.forEach((s) => {
+          const items = structMeshes[s.id] || [];
+          const isHiddenByUser = state.hiddenIds.has(s.id);
+          const isSelected = state.selectedId === s.id;
+          const dimOthers = state.selectedId !== null && !isSelected;
+
+          items.forEach((entry) => {
+            // Side filter
+            let sideVisible = true;
+            if (state.sideFilter === 'right' && entry.side === 'L') sideVisible = false;
+            if (state.sideFilter === 'left' && entry.side === 'R') sideVisible = false;
+
+            entry.mesh.visible = !isHiddenByUser && sideVisible;
+
+            // Opacity & Emissive
+            const mat = entry.mesh.material;
+            if (entry.isVent) {
+              const baseOp = state.transparentVentricles ? 0.42 : 0.94;
+              mat.opacity = dimOthers ? 0.14 : (isSelected ? 0.78 : baseOp);
+              mat.transparent = mat.opacity < 0.98;
+              mat.depthWrite = !mat.transparent;
+            } else {
+              mat.opacity = dimOthers ? 0.22 : 0.98;
+              mat.transparent = dimOthers;
+              mat.depthWrite = !dimOthers;
+            }
+
+            if (isSelected) {
+              mat.emissive.setHex(s.color);
+              mat.emissiveIntensity = 0.42;
+            } else {
+              mat.emissive.setHex(0x000000);
+              mat.emissiveIntensity = 0;
+            }
+          });
+        });
+
+        // Update CSF particle side visibility
+        csfGroup.visible = state.csfPulse;
+        csfParticles.forEach((p) => {
+          if (state.sideFilter === 'right') p.mesh.visible = p.side === 'R';
+          else if (state.sideFilter === 'left') p.mesh.visible = p.side === 'L';
+          else p.mesh.visible = true;
+        });
+      }
+
+      function updateClippingPlanes() {
+        coronalPlaneVis.visible = state.coronalOn;
+        coronalPlaneVis.position.z = state.coronalZ;
+
+        axialPlaneVis.visible = state.axialOn;
+        axialPlaneVis.position.y = state.axialY;
+
+        coronalClipPlane.constant = state.coronalZ;
+        axialClipPlane.constant = state.axialY;
+
+        const activePlanes = [];
+        if (state.realClip) {
+          if (state.coronalOn) activePlanes.push(coronalClipPlane);
+          if (state.axialOn) activePlanes.push(axialClipPlane);
+        }
+        renderer.localClippingEnabled = activePlanes.length > 0;
+        allAnatMaterials.forEach((m) => {
+          m.clippingPlanes = activePlanes;
+        });
+
+        updateSliceReadout();
+      }
+
+      function updateSliceReadout() {
+        const readout = document.getElementById('slice-readout');
+        const listEl = document.getElementById('slice-intersect-list');
+        const badgesEl = document.getElementById('double-cut-badges');
+
+        if (!state.coronalOn && !state.axialOn) {
+          readout.classList.add('hidden');
+          return;
+        }
+        readout.classList.remove('hidden');
+
+        const intersected = [];
+        STRUCTURES.forEach((s) => {
+          const b = structBounds[s.id];
+          if (!b) return;
+          let hitCoronal = state.coronalOn && state.coronalZ >= b.minZ && state.coronalZ <= b.maxZ;
+          let hitAxial = state.axialOn && state.axialY >= b.minY && state.axialY <= b.maxY;
+          if (hitCoronal || hitAxial) {
+            intersected.push(s);
+          }
+        });
+
+        // Detect C-shaped double cuts
+        const families = { ventricle: [], caudate: [], limbic_arch: [] };
+        intersected.forEach((s) => {
+          if (families[s.family]) families[s.family].push(s);
+        });
+
+        const doubleCuts = [];
+        // Lateral ventricle double cut (e.g. body + inf horn, or ant horn + post horn)
+        if (families.ventricle.length >= 2) {
+          const ids = families.ventricle.map((x) => x.id);
+          if ((ids.includes('lat_body') && ids.includes('lat_inf_horn')) ||
+              (ids.includes('lat_ant_horn') && ids.includes('lat_inf_horn')) ||
+              (ids.includes('lat_ant_horn') && ids.includes('lat_post_horn'))) {
+            doubleCuts.push('Lateral Ventricle ×2');
+          }
+        }
+        // Caudate double cut
+        if (families.caudate.length >= 2) {
+          const ids = families.caudate.map((x) => x.id);
+          if (ids.includes('caudate_tail') && (ids.includes('caudate_body') || ids.includes('caudate_head'))) {
+            doubleCuts.push('Caudate Nucleus ×2');
+          }
+        }
+        // Limbic arch double cut
+        if (families.limbic_arch.length >= 2) {
+          const ids = families.limbic_arch.map((x) => x.id);
+          if (ids.includes('hippocampus') && (ids.includes('fornix_body') || ids.includes('fornix_column') || ids.includes('mammillary_body'))) {
+            doubleCuts.push('Limbic Arch ×2');
+          }
+        }
+
+        badgesEl.innerHTML = doubleCuts.length > 0
+          ? doubleCuts.map((lbl) => `<span class="double-cut-badge">⚡ ${lbl} DOUBLE CUT (同切面出現兩次!)</span>`).join('')
+          : `<span class="text-[11px] opacity-70">Single-cut level</span>`;
+
+        listEl.innerHTML = intersected.length > 0
+          ? intersected.map((s) => `
+              <span class="px-2 py-0.5 rounded-md border text-[11px] inline-flex items-center gap-1.5"
+                    style="border-color: var(--border-subtle); background: var(--bg-chip);">
+                <span class="w-2 h-2 rounded-full" style="background:${s.hex};"></span>
+                <span>${s.en}</span>
+                <span class="opacity-65">${s.zh}</span>
+              </span>
+            `).join('')
+          : `<span class="opacity-65">No structures intersected at this coordinate.</span>`;
+      }
+
+      // =========================================================================
+      // 8. CAMERA PRESETS & SMOOTH INTERPOLATION
+      // =========================================================================
+      const CAMERA_PRESETS = {
+        anterolateral:   { pos: [8.8, 5.2, 8.6],   target: [0, -0.35, -0.5] },
+        rightLateral:    { pos: [-11.5, 0.6, -0.4], target: [0, -0.3, -0.5] },
+        anteriorCoronal: { pos: [0, 1.2, 12.8],    target: [0, -0.4, -0.4] },
+        superiorAxial:   { pos: [0, 13.5, 0.2],    target: [0, -0.2, -0.6] },
+        posteriorTrigone:{ pos: [0, 2.2, -13.2],   target: [0, -0.4, -1.2] },
+        limbicMonro:     { pos: [4.8, 2.6, 5.2],   target: [0, 0.25, 0.4] }
+      };
+
+      let camAnim = null;
+      function flyToCamera(presetKey) {
+        const p = CAMERA_PRESETS[presetKey];
+        if (!p) return;
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...p.pos),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(...p.target),
+          t: 0
+        };
+        document.querySelectorAll('#camera-presets button').forEach((b) => {
+          b.classList.toggle('active-cyan', b.dataset.cam === presetKey);
+        });
+      }
+
+      controls.addEventListener('start', () => {
+        camAnim = null; // Instant drag-to-cancel
+      });
+
+      // =========================================================================
+      // 9. BUILD GROUPED STRUCTURE CHIPS UI
+      // =========================================================================
+      const groupsContainer = document.getElementById('structure-groups');
+
+      function eyeSvg(isHidden) {
+        if (isHidden) {
+          return `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.58 10.58a2 2 0 002.83 2.83M9.88 5.09A9.77 9.77 0 0112 4.8c4.48 0 8.27 2.94 9.54 7.2a9.97 9.97 0 01-2.16 3.56M6.61 6.61A9.97 9.97 0 002.46 12c1.27 4.26 5.06 7.2 9.54 7.2 1.61 0 3.13-.38 4.48-1.06"/>
+          </svg>`;
+        }
+        return `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.46 12C3.73 7.74 7.52 4.8 12 4.8s8.27 2.94 9.54 7.2c-1.27 4.26-5.06 7.2-9.54 7.2S3.73 16.26 2.46 12z"/>
+          <circle cx="12" cy="12" r="2.6"/>
+        </svg>`;
+      }
+
+      function renderStructureGroups() {
+        groupsContainer.innerHTML = '';
+        GROUPS.forEach((g) => {
+          const items = STRUCTURES.filter((s) => s.group === g.id);
+          const wrap = document.createElement('div');
+          wrap.innerHTML = `
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${g.color};"></span>
+                <span class="text-xs font-bold">${g.en}</span>
+                <span class="text-[11px] opacity-70">${g.zh}</span>
+              </div>
+              <div class="flex gap-1">
+                <button class="btn-ctrl text-[10px] py-0.5 px-2" data-group-show="${g.id}">Show All</button>
+                <button class="btn-ctrl text-[10px] py-0.5 px-2" data-group-hide="${g.id}">Hide All</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5" id="grp-${g.id}"></div>
+          `;
+          groupsContainer.appendChild(wrap);
+
+          const gridEl = wrap.querySelector(`#grp-${g.id}`);
+          items.forEach((s) => {
+            const isHidden = state.hiddenIds.has(s.id);
+            const isSelected = state.selectedId === s.id;
+            const chip = document.createElement('div');
+            chip.className = `struct-chip ${isSelected ? 'selected' : ''} ${isHidden ? 'hidden-item' : ''}`;
+            chip.dataset.chipId = s.id;
+            chip.innerHTML = `
+              <div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" data-select-id="${s.id}">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.hex};"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate">${s.en}</div>
+                  <div class="text-[10px] opacity-70 truncate">${s.zh}</div>
+                </div>
+              </div>
+              <button class="eye-btn ${isHidden ? 'is-off' : ''}" data-eye-id="${s.id}" title="Show / Hide">
+                ${eyeSvg(isHidden)}
+              </button>
+            `;
+            gridEl.appendChild(chip);
+          });
+        });
+
+        // Bind group show/hide
+        groupsContainer.querySelectorAll('[data-group-show]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const gid = btn.dataset.groupShow;
+            STRUCTURES.filter((s) => s.group === gid).forEach((s) => state.hiddenIds.delete(s.id));
+            applyVisibilityAndHighlight();
+            renderStructureGroups();
+          });
+        });
+        groupsContainer.querySelectorAll('[data-group-hide]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const gid = btn.dataset.groupHide;
+            STRUCTURES.filter((s) => s.group === gid).forEach((s) => state.hiddenIds.add(s.id));
+            applyVisibilityAndHighlight();
+            renderStructureGroups();
+          });
+        });
+
+        // Bind chip select & eye toggle
+        groupsContainer.querySelectorAll('[data-select-id]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const id = el.dataset.selectId;
+            selectStructure(state.selectedId === id ? null : id, null);
+          });
+        });
+        groupsContainer.querySelectorAll('[data-eye-id]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.eyeId;
+            if (state.hiddenIds.has(id)) state.hiddenIds.delete(id);
+            else state.hiddenIds.add(id);
+            applyVisibilityAndHighlight();
+            renderStructureGroups();
+          });
+        });
+      }
+
+      function selectStructure(id, clickedSide) {
+        state.selectedId = id;
+        applyVisibilityAndHighlight();
+        renderStructureGroups();
+
+        const enEl = document.getElementById('detail-en');
+        const zhEl = document.getElementById('detail-zh');
+        const sideEl = document.getElementById('detail-side');
+        const relEl = document.getElementById('detail-relations');
+        const clinEl = document.getElementById('detail-clinical');
+
+        if (!id) {
+          enEl.textContent = 'Click any 3D structure or chip below to inspect';
+          zhEl.textContent = '點選上方 3D 模型或下方結構標籤以查看詳細空間關係與臨床考點';
+          sideEl.classList.add('hidden');
+          return;
+        }
+
+        const s = STRUCTURES.find((x) => x.id === id);
+        if (!s) return;
+
+        enEl.textContent = s.en;
+        zhEl.textContent = s.zh;
+        relEl.textContent = s.relations;
+        clinEl.textContent = s.clinical;
+
+        sideEl.classList.remove('hidden');
+        if (clickedSide === 'L') sideEl.textContent = 'Left Side (左側)';
+        else if (clickedSide === 'R') sideEl.textContent = 'Right Side (右側)';
+        else if (clickedSide === 'M' || !s.bilateral) sideEl.textContent = 'Midline (正中線)';
+        else sideEl.textContent = 'Bilateral Paired (雙側對稱)';
+      }
+
+      // =========================================================================
+      // 10. RAYCASTING (CLICK TO SELECT 3D MESH)
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        downPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        const dx = e.clientX - downPos.x;
+        const dy = e.clientY - downPos.y;
+        if (Math.hypot(dx, dy) > 6) return; // Ignore orbit drags
+
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+        const visibleMeshes = [];
+        anatomyRoot.traverse((obj) => {
+          if (obj.isMesh && obj.visible) visibleMeshes.push(obj);
+        });
+
+        const hits = raycaster.intersectObjects(visibleMeshes, false);
+        if (hits.length > 0) {
+          const hit = hits[0].object;
+          if (hit.userData && hit.userData.structId) {
+            selectStructure(hit.userData.structId, hit.userData.side);
+          }
+        }
+      });
+
+      // =========================================================================
+      // 11. WIRE UP ALL PANEL CONTROLS
+      // =========================================================================
+      document.querySelectorAll('#camera-presets button').forEach((btn) => {
+        btn.addEventListener('click', () => flyToCamera(btn.dataset.cam));
+      });
+
+      document.querySelectorAll('[data-side]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.sideFilter = btn.dataset.side;
+          document.querySelectorAll('[data-side]').forEach((b) => {
+            b.classList.toggle('active-cyan', b.dataset.side === state.sideFilter);
+          });
+          applyVisibilityAndHighlight();
+        });
+      });
+
+      document.getElementById('toggle-trans-vent').addEventListener('click', function () {
+        state.transparentVentricles = !state.transparentVentricles;
+        this.classList.toggle('active-cyan', state.transparentVentricles);
+        applyVisibilityAndHighlight();
+      });
+
+      document.getElementById('toggle-csf').addEventListener('click', function () {
+        state.csfPulse = !state.csfPulse;
+        this.classList.toggle('active-cyan', state.csfPulse);
+        applyVisibilityAndHighlight();
+      });
+
+      document.getElementById('toggle-axes').addEventListener('click', function () {
+        axesHelper.visible = !axesHelper.visible;
+        this.classList.toggle('active-cyan', axesHelper.visible);
+        document.getElementById('axes-legend').classList.toggle('hidden', !axesHelper.visible);
+      });
+
+      document.getElementById('toggle-grid').addEventListener('click', function () {
+        gridHelper.visible = !gridHelper.visible;
+        this.classList.toggle('active-cyan', gridHelper.visible);
+      });
+
+      document.getElementById('btn-show-all').addEventListener('click', () => {
+        state.hiddenIds.clear();
+        state.selectedId = null;
+        state.sideFilter = 'both';
+        document.querySelectorAll('[data-side]').forEach((b) => {
+          b.classList.toggle('active-cyan', b.dataset.side === 'both');
+        });
+        selectStructure(null, null);
+      });
+
+      document.getElementById('btn-reset-view').addEventListener('click', () => {
+        flyToCamera('anterolateral');
+      });
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        document.body.classList.toggle('light-mode', !state.darkMode);
+        scene.background = new THREE.Color(state.darkMode ? 0x05070b : 0xf1f5f9);
+        document.getElementById('theme-label').textContent = state.darkMode ? 'Light Mode' : 'Dark Mode';
+        document.getElementById('theme-sub').textContent = state.darkMode ? '切換白底' : '切換黑底';
+      });
+
+      // Virtual Slicing Planes Controls
+      const btnCoronal = document.getElementById('toggle-coronal');
+      const sliderCoronal = document.getElementById('slider-coronal');
+      const valCoronal = document.getElementById('coronal-val');
+
+      const btnAxial = document.getElementById('toggle-axial');
+      const sliderAxial = document.getElementById('slider-axial');
+      const valAxial = document.getElementById('axial-val');
+
+      const btnRealClip = document.getElementById('toggle-real-clip');
+
+      function setCoronal(on, z) {
+        state.coronalOn = on;
+        if (typeof z === 'number') {
+          state.coronalZ = z;
+          sliderCoronal.value = z;
+        }
+        valCoronal.textContent = `Z = ${state.coronalZ >= 0 ? '+' : ''}${state.coronalZ.toFixed(2)}`;
+        btnCoronal.classList.toggle('active-amber', state.coronalOn);
+        updateClippingPlanes();
+      }
+
+      function setAxial(on, y) {
+        state.axialOn = on;
+        if (typeof y === 'number') {
+          state.axialY = y;
+          sliderAxial.value = y;
+        }
+        valAxial.textContent = `Y = ${state.axialY >= 0 ? '+' : ''}${state.axialY.toFixed(2)}`;
+        btnAxial.classList.toggle('active-emerald', state.axialOn);
+        updateClippingPlanes();
+      }
+
+      btnCoronal.addEventListener('click', () => setCoronal(!state.coronalOn));
+      sliderCoronal.addEventListener('input', () => {
+        setCoronal(true, parseFloat(sliderCoronal.value));
+      });
+      document.querySelectorAll('[data-coronal-preset]').forEach((b) => {
+        b.addEventListener('click', () => setCoronal(true, parseFloat(b.dataset.coronalPreset)));
+      });
+
+      btnAxial.addEventListener('click', () => setAxial(!state.axialOn));
+      sliderAxial.addEventListener('input', () => {
+        setAxial(true, parseFloat(sliderAxial.value));
+      });
+      document.querySelectorAll('[data-axial-preset]').forEach((b) => {
+        b.addEventListener('click', () => setAxial(true, parseFloat(b.dataset.axialPreset)));
+      });
+
+      btnRealClip.addEventListener('click', function () {
+        state.realClip = !state.realClip;
+        this.classList.toggle('active-rose', state.realClip);
+        if (state.realClip && !state.coronalOn && !state.axialOn) {
+          setCoronal(true, state.coronalZ);
+        } else {
+          updateClippingPlanes();
+        }
+      });
+
+      // Interactive 2D-Slice Double-Cut Table Rows
+      document.querySelectorAll('tr[data-table-slice]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const type = row.dataset.tableSlice;
+          const val = parseFloat(row.dataset.val);
+          const cam = row.dataset.cam;
+          if (type === 'coronal') {
+            setAxial(false);
+            setCoronal(true, val);
+          } else {
+            setCoronal(false);
+            setAxial(true, val);
+          }
+          if (cam) flyToCamera(cam);
+        });
+      });
+
+      // Standalone Offline HTML Download
+      document.getElementById('btn-download-html').addEventListener('click', () => {
+        const clone = document.documentElement.cloneNode(true);
+        const vp = clone.querySelector('#viewport-wrap');
+        if (vp) vp.innerHTML = '';
+        const htmlStr = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '12_ventricles_limbic_3d.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      // =========================================================================
+      // 12. RESIZE & ANIMATION LOOP
+      // =========================================================================
+      function onResize() {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      window.addEventListener('resize', onResize);
+      if (typeof ResizeObserver !== 'undefined') { new ResizeObserver(onResize).observe(container); }
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = clock.getDelta();
+        const elapsed = clock.getElapsedTime();
+
+        // Smooth camera preset transition
+        if (camAnim) {
+          camAnim.t = Math.min(1, camAnim.t + dt * 2.4);
+          const ease = 1 - Math.pow(1 - camAnim.t, 3);
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+          if (camAnim.t >= 1) camAnim = null;
+        }
+
+        // CSF Flow Pulse animation
+        if (state.csfPulse) {
+          const speed = 0.14;
+          csfParticles.forEach((p) => {
+            const u = (elapsed * speed + p.offset) % 1;
+            const pt = p.curve.getPointAt(u);
+            p.mesh.position.copy(pt);
+          });
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      // Initialize UI & Start Loop
+      renderStructureGroups();
+      applyVisibilityAndHighlight();
+      onResize();
+      animate();
+    })();
+  </script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "structure-groups", "chipSel": ".struct-chip", "grpSel": "#structure-groups > div", "eyeSel": ".eye-btn", "hidCls": ["hidden-item", "is-off"], "hasBatch": true, "isGuide": false};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initNativeThemeSync() {
+  let syncingFromParent = false;
+  function applyDesired(theme) {
+    const wantLight = (theme === 'light');
+    const curLight = (document.body.classList.contains("light-mode"));
+    if (wantLight === curLight) return;
+    syncingFromParent = true;
+    const btn = document.getElementById('btn-theme');
+    if (btn) btn.click();
+    setTimeout(() => { syncingFromParent = false; }, 30);
+  }
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') applyDesired(e.data.theme);
+  });
+  function boot() {
+    const el = document.getElementById('btn-theme');
+    if (el) {
+      el.addEventListener('click', () => {
+        if (syncingFromParent) return;
+        setTimeout(() => {
+          const th = (document.body.classList.contains("light-mode")) ? 'light' : 'dark';
+          try { localStorage.setItem('atlas_theme_v1', th); } catch (err) {}
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: th }, '*');
+          }
+        }, 20);
+      });
+    }
+    try {
+      const saved = localStorage.getItem('atlas_theme_v1');
+      if (saved === 'light') applyDesired('light');
+    } catch (err) {}
+  }
+  window.addEventListener('load', () => setTimeout(boot, 80));
+})();
+</script>
+
+
+<script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 1-3 & 5-1｜Basal Ganglia Trap & 5 Layers of SCALP", "title": "📝 腦室系統、基底核陷阱與頭皮 SCALP 五層｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 頭皮 SCALP 五層高頻考點 (High-Yield Points｜M105 / M108)</h4>\n              <ul>\n                <li><strong>Scalp Proper (真正一起滑動的頭皮, M108C-6)</strong>＝前三層合稱：<strong>Skin (皮膚) ＋ Dense Connective Tissue (緻密結締組織) ＋ Aponeurosis / Galea Aponeurotica (帽狀腱膜)</strong>。</li>\n                <li><strong>第 2 層 Dense Connective Tissue (緻密層)</strong>：所有血管與皮神經位於此層；緻密纖維拉住血管壁故割傷時血管無法收縮而<strong>大量出血</strong>；撞擊出血被困原地鼓成 <strong>\"Goose Egg\" (鵝蛋腫)</strong>（反觀眼瞼皮下組織極疏鬆，血散開變 <strong>Black Eye 黑眼圈</strong>）。</li>\n                <li><strong>第 4 層 Loose Areolar Tissue (疏鬆結締組織＝Danger Space 危險層)</strong>：<strong>Emissary Veins (導靜脈)</strong> 穿過此層連通顱內靜脈竇，感染可擴散入顱；血液亦可沿此層流至眼瞼。</li>\n                <li><strong>頭皮感覺神經支配（M105C-41）</strong>：前半部為 <strong>Trigeminal Nerve (CN V：Supratrochlear, Supraorbital, Zygomaticotemporal, Auriculotemporal)</strong>；<strong>後半部為 Cervical Nerves (C2–C3：Greater Occipital, Lesser Occipital, Great Auricular Nerves)</strong>，絕非「全由三叉神經支配」！</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>Basal Ganglia (基底核) 名字陷阱（BM109C-17）</strong>：雖然英文有 \"Ganglion\"，但 <strong>Basal Ganglia（含 Caudate Nucleus 尾狀核、Lentiform Nucleus 豆狀核）是大腦深處協調運動的灰質</strong>，<strong>絕不屬於 Parasympathetic Ganglion (副交感神經節)</strong>！</li>\n                <li><strong>Occipitofrontalis vs. Temporalis（M108C-6）</strong>：<strong>Occipitofrontalis Muscle (枕額肌)</strong> 附著於帽狀腱膜，屬表情肌歸 <strong>Facial Nerve (CN VII)</strong>；<strong>Temporalis Muscle (顳肌)</strong> 屬咀嚼肌歸 <strong>Mandibular Nerve (CN V3)</strong>。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>頭皮五層由外到內「S-C-A-L-P」</strong>：<strong>S</strong>kin → <strong>C</strong>onnective tissue (dense, 血管＆鵝蛋) → <strong>A</strong>poneurosis (前三層＝Scalp Proper) → <strong>L</strong>oose areolar tissue (<strong>Danger Space</strong>) → <strong>P</strong>ericranium (顱骨外骨膜)。</li>\n              <li><strong>「前五後二三」</strong>：頭皮前半歸 <strong>CN V (5)</strong>、後半歸 <strong>C2–C3 (2–3)</strong>，看到 <em>\"exclusively by trigeminal nerve\"</em> 直接選錯！</li>\n            </ul>\n          </div>\n        "};
+  function buildAndMount() {
+    if (document.getElementById('atlas-exam-hints')) return;
+    const candidates = [
+      '#panel-scroll > .max-w-7xl',
+      '#panel-scroll > .panel-inner',
+      '#panel-scroll',
+      '#control-panel > .panel-inner',
+      '#control-panel > .panel-container',
+      '#control-panel',
+      '#bottom-panel > .max-w-7xl',
+      '#bottom-panel',
+      '#bottom-scroll > .max-w-7xl',
+      '#bottom-scroll',
+      '#control-section > .max-w-7xl',
+      '#control-section',
+      '#panel-wrap > .panel-inner',
+      '#panel-wrap',
+      'main.controls-wrapper',
+      '#mainScroll',
+      'main.main-wrap',
+      'main.container',
+      'main'
+    ];
+    let target = null;
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (el) { target = el; break; }
+    }
+    if (!target) target = document.body;
+
+    const details = document.createElement('details');
+    details.id = 'atlas-exam-hints';
+    details.className = 'atlas-exam-card';
+    details.open = true;
+    details.innerHTML = `
+      <summary>
+        <span class="atlas-exam-sum-left">
+          <span>${EXAM_CFG.title}</span>
+          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+        </span>
+        <span class="atlas-exam-chev"></span>
+      </summary>
+      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+    `;
+    target.appendChild(details);
+
+    if (!document.querySelector('.atlas-exam-jump-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-exam-jump-btn';
+      btn.textContent = '📝 考點提示';
+      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+      btn.addEventListener('click', () => {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        details.classList.add('pulse-hl');
+        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+      });
+      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+      if (bar) {
+        bar.appendChild(btn);
+      } else {
+        const chipSearch = document.getElementById('chip-search-input');
+        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+        if (hdr) hdr.appendChild(btn);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+})();
+</script>
+
+</body>
+</html>

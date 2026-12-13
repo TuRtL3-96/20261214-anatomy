@@ -1032,6 +1032,197 @@
     }
 
   </style>
+
+<style id="atlas-exam-hints-css">
+  .atlas-exam-card {
+    margin: 14px 0 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+
+</style>
+
 </head>
 <body>
 
@@ -2747,6 +2938,84 @@ function refreshScene() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+
+<script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 11-3, 11-4 & 12-4｜Scalenes, 7-Layer Order & Subclavian Artery", "title": "📝 頸根部、椎前肌與鎖骨下動脈｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M108–BM113 幾乎每卷都考)</h4>\n              <ul>\n                <li><strong>頸根部「由後往前」7 層排隊（連考 7 卷！）</strong>：<strong>Posterior Scalene Muscle (後斜角肌) → Middle Scalene Muscle (中斜角肌) → Brachial Plexus (臂神經叢) → Subclavian Artery (鎖骨下動脈) → Anterior Scalene Muscle (前斜角肌) → Subclavian Vein (鎖骨下靜脈) → Clavicle (鎖骨)</strong>。（考場秘訣：每卷編號都會打亂，務必先寫中文或英文縮寫排好再對編號！）</li>\n                <li><strong>Prevertebral Muscles (椎前肌群) 分群與位置</strong>：以 <strong>Brachial Plexus (臂神經叢) ＋ Subclavian Artery (鎖骨下動脈)</strong> 分為前側群與外側群；<strong>Longus Capitis Muscle (頭長肌)</strong> 位於 <strong>Longus Colli Muscle (頸長肌)</strong> 的 <strong>Superolateral (上外側)</strong>。</li>\n                <li><strong>三條斜角肌 (Scalene Muscles) 肋骨附著處</strong>：<strong>Anterior &amp; Middle Scalene Muscles (前、中斜角肌) → 1st Rib (第 1 肋)</strong>；<strong>Posterior Scalene Muscle (後斜角肌) → 2nd Rib (第 2 肋)</strong>。</li>\n                <li><strong>Subclavian Artery (鎖骨下動脈) 來源與三段</strong>：右側來自 <strong>Brachiocephalic Trunk (頭臂動脈幹)</strong>，左側直接來自 <strong>Aortic Arch (主動脈弓)</strong>；以 <strong>Anterior Scalene Muscle (前斜角肌)</strong> 分三段 — <strong>1st Part (內側)</strong>：Vertebral Artery (椎動脈)、Internal Thoracic Artery (內胸動脈)、Thyrocervical Trunk (甲狀頸幹：Inferior Thyroid, Ascending Cervical, Suprascapular, Transverse Cervical Arteries)；<strong>2nd Part (後方)</strong>：<strong>Costocervical Trunk (肋頸幹：Deep Cervical Artery 深頸動脈、Superior Intercostal Artery 最上肋間動脈)</strong>；<strong>3rd Part (外側)</strong>：Dorsal Scapular Artery (肩胛背動脈)。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>椎前肌分界陷阱（M109C-7）</strong>：分界線是 <strong>Subclavian Artery (鎖骨下動脈)</strong>，不是 Vein！（靜脈自己走在前斜角肌前面）。</li>\n                <li><strong>頭長肌位置陷阱（連考 3 次！）</strong>：選項寫「Longus Capitis 位於 Longus Colli <strong>內側 (Medial)</strong>」→ <strong>必錯！</strong>是 <strong>Superolateral (上外側)</strong>。</li>\n                <li><strong>不是 Subclavian Artery 第 1 段分支（連考 6 次！）</strong>：常考 <strong>Costocervical Trunk (肋頸幹)、Deep Cervical Artery (深頸動脈)、Superior Intercostal Artery (最上肋間動脈)</strong>（全屬第 2 段），或混入 External Carotid Artery 系統的 <strong>Superior Thyroid Artery (上甲狀腺動脈)／Superior Laryngeal Artery (上喉動脈)</strong>。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>鎖骨下動脈三段「VIT-C-D」</strong>：第 1 段 <strong>V</strong>ertebral, <strong>I</strong>nternal thoracic, <strong>T</strong>hyrocervical trunk → 第 2 段 <strong>C</strong>ostocervical trunk → 第 3 段 <strong>D</strong>orsal scapular artery！</li>\n              <li><strong>斜角肌三明治由前到後</strong>：「<strong>鎖骨擋風 → 靜脈 (Subclavian v.) 吹風 → 膈神經 (Phrenic) 貼牆 → 【前斜角肌牆】 → 動脈 (Subclavian a.)＋臂叢躲夾縫 → 【中斜角肌】 → 後斜角肌</strong>」。</li>\n              <li><strong>肋骨附著「前中 1、後 2」</strong>；頭長肌位置：「<strong>頸 (Colli) 貼中線、頭 (Capitis) 往外偏（上外側）</strong>」。</li>\n            </ul>\n          </div>\n        "};
+  function buildAndMount() {
+    if (document.getElementById('atlas-exam-hints')) return;
+    const candidates = [
+      '#panel-scroll > .max-w-7xl',
+      '#panel-scroll > .panel-inner',
+      '#panel-scroll',
+      '#control-panel > .panel-inner',
+      '#control-panel > .panel-container',
+      '#control-panel',
+      '#bottom-panel > .max-w-7xl',
+      '#bottom-panel',
+      '#bottom-scroll > .max-w-7xl',
+      '#bottom-scroll',
+      '#control-section > .max-w-7xl',
+      '#control-section',
+      '#panel-wrap > .panel-inner',
+      '#panel-wrap',
+      'main.controls-wrapper',
+      '#mainScroll',
+      'main.main-wrap',
+      'main.container',
+      'main'
+    ];
+    let target = null;
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (el) { target = el; break; }
+    }
+    if (!target) target = document.body;
+
+    const details = document.createElement('details');
+    details.id = 'atlas-exam-hints';
+    details.className = 'atlas-exam-card';
+    details.open = true;
+    details.innerHTML = `
+      <summary>
+        <span class="atlas-exam-sum-left">
+          <span>${EXAM_CFG.title}</span>
+          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+        </span>
+        <span class="atlas-exam-chev"></span>
+      </summary>
+      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+    `;
+    target.appendChild(details);
+
+    if (!document.querySelector('.atlas-exam-jump-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-exam-jump-btn';
+      btn.textContent = '📝 考點提示';
+      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+      btn.addEventListener('click', () => {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        details.classList.add('pulse-hl');
+        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+      });
+      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+      if (bar) {
+        bar.appendChild(btn);
+      } else {
+        const chipSearch = document.getElementById('chip-search-input');
+        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+        if (hdr) hdr.appendChild(btn);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
 })();
 </script>
 

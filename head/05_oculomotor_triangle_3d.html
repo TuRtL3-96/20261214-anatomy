@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>05_oculomotor_triangle_3d — Bilateral Oculomotor Triangle &amp; Tentorium Cerebelli</title>
+  <!-- Tailwind CSS for clean clinical UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Standard Three.js r128 & OrbitControls (NO importmaps for maximum mobile/sandbox compatibility) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__threeLoadError='Three.js CDN failed to load.'"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="window.__controlsLoadError='OrbitControls CDN failed to load.'"></script>
+  <style>
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #05070b;
+      color: #e2e8f0;
+    }
+    /* Fixed Unobstructed top 3D WebGL viewport (52dvh) */
+    #viewport-container {
+      flex: 0 0 52dvh;
+      min-height: 240px;
+      width: 100%;
+      background-color: #05070b;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      border-bottom: 1px solid #1e293b;
+    }
+    #panel-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: #080c14;
+      -webkit-overflow-scrolling: touch;
+    }
+    #panel-scroll::-webkit-scrollbar { width: 8px; }
+    #panel-scroll::-webkit-scrollbar-track { background: #080c14; }
+    #panel-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    #viewport-container:active {
+      cursor: grabbing;
+    }
+    #viewport-container.hover-target {
+      cursor: pointer;
+    }
+    #viewport-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+
+<style id="atlas-exam-hints-css">
+  .atlas-exam-card {
+    margin: 14px 0 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+
+</style>
+
+</head>
+<body class="bg-[#05070b] text-slate-200 antialiased selection:bg-teal-500/30">
+
+  <!-- TOP: 100% Unobstructed 3D WebGL Viewport (ZERO overlays, ZERO floating labels, ZERO HUDs) -->
+  <div id="viewport-container" aria-label="Bilateral Oculomotor Triangles 3D Viewport"></div>
+
+  <!-- BOTTOM PANEL: All Controls, Toggles, Structure Chips, Detail Card & Download Button Strictly Below Canvas -->
+  <div id="panel-scroll">
+  <main class="w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-4">
+
+    <!-- Header & Runtime Status Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-slate-800/90 pb-3">
+      <div>
+        <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-100">
+          Bilateral Oculomotor Triangles (Hakuba's Triangles) &amp; Tentorium Cerebelli
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+          雙側動眼神經三角、小腦天幕與海綿竇區域 3D 對稱解剖檢視器 — 單指/左鍵拖曳旋轉、雙指/滾輪縮放、點擊結構高亮檢視
+        </p>
+      </div>
+      <div id="engine-status" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300 self-start sm:self-auto shrink-0">
+        <span id="engine-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="engine-status-text">Initializing 3D WebGL...</span>
+      </div>
+    </div>
+
+    <!-- Graceful Fallback Banner (hidden unless WebGL or CDN fails) -->
+    <div id="webgl-error-banner" class="hidden rounded-xl border border-rose-500/50 bg-rose-950/50 p-4 text-xs sm:text-sm text-rose-200 space-y-1">
+      <div class="font-semibold text-rose-100">3D Viewer Initialization Warning / 3D 檢視器載入異常</div>
+      <p id="webgl-error-detail" class="text-rose-200/90"></p>
+    </div>
+
+    <!-- ROW 1: Camera Presets -->
+    <section aria-label="Camera Presets" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 sm:p-4">
+      <div class="flex items-baseline gap-2 mb-2.5">
+        <span class="text-xs font-semibold uppercase tracking-wider text-teal-400">Camera Presets</span>
+        <span class="text-[11px] text-slate-400">預設視角</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <button type="button" data-preset="superior" class="cam-btn flex flex-col items-start text-left px-3 py-2.5 rounded-lg border border-teal-500/60 bg-teal-500/15 hover:bg-teal-500/25 transition">
+          <span class="text-xs sm:text-sm font-semibold text-slate-100">Superior Overview</span>
+          <span class="text-[11px] text-slate-400">俯視全景</span>
+        </button>
+        <button type="button" data-preset="anterior" class="cam-btn flex flex-col items-start text-left px-3 py-2.5 rounded-lg border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 transition">
+          <span class="text-xs sm:text-sm font-semibold text-slate-100">Anterior-Superior</span>
+          <span class="text-[11px] text-slate-400">前上視角</span>
+        </button>
+        <button type="button" data-preset="right_post" class="cam-btn flex flex-col items-start text-left px-3 py-2.5 rounded-lg border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 transition">
+          <span class="text-xs sm:text-sm font-semibold text-slate-100">Right Posterolateral</span>
+          <span class="text-[11px] text-slate-400">右後外側</span>
+        </button>
+        <button type="button" data-preset="left_post" class="cam-btn flex flex-col items-start text-left px-3 py-2.5 rounded-lg border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 transition">
+          <span class="text-xs sm:text-sm font-semibold text-slate-100">Left Posterolateral</span>
+          <span class="text-[11px] text-slate-400">左後外側</span>
+        </button>
+        <button type="button" data-preset="crossing" class="cam-btn flex flex-col items-start text-left px-3 py-2.5 rounded-lg border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 transition">
+          <span class="text-xs sm:text-sm font-semibold text-slate-100">Tentorial Crossing</span>
+          <span class="text-[11px] text-slate-400">天幕交錯近觀</span>
+        </button>
+        <button type="button" data-preset="posterior" class="cam-btn flex flex-col items-start text-left px-3 py-2.5 rounded-lg border border-slate-700/80 bg-slate-800/60 hover:bg-slate-800 transition">
+          <span class="text-xs sm:text-sm font-semibold text-slate-100">Posterior / Clival</span>
+          <span class="text-[11px] text-slate-400">後方斜坡視角</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ROW 2: Display Toggles & Inline Axes Legend -->
+    <section aria-label="Display Toggles and Axes Legend" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 sm:p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Side Visibility Filter -->
+        <div class="inline-flex rounded-lg bg-slate-950 p-1 border border-slate-800 mr-1" role="group" aria-label="Side Filter">
+          <button type="button" data-side="both" class="side-btn px-2.5 py-1.5 rounded-md text-xs font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/60 transition">Both 雙側</button>
+          <button type="button" data-side="right" class="side-btn px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition">Right 右側</button>
+          <button type="button" data-side="left" class="side-btn px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition">Left 左側</button>
+        </div>
+
+        <button type="button" id="toggle-axes" class="toggle-btn flex flex-col items-start text-left px-3 py-2 rounded-lg border border-slate-700 bg-slate-800/60 hover:bg-slate-800 transition">
+          <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-slate-500 indicator"></span>Axes
+          </span>
+          <span class="text-[10px] text-slate-400">軸向</span>
+        </button>
+
+        <button type="button" id="toggle-grid" class="toggle-btn flex flex-col items-start text-left px-3 py-2 rounded-lg border border-slate-700 bg-slate-800/60 hover:bg-slate-800 transition">
+          <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-slate-500 indicator"></span>Grid
+          </span>
+          <span class="text-[10px] text-slate-400">網格</span>
+        </button>
+
+        <button type="button" id="toggle-dura" class="toggle-btn flex flex-col items-start text-left px-3 py-2 rounded-lg border border-emerald-500/60 bg-emerald-500/15 hover:bg-emerald-500/25 transition">
+          <span class="text-xs font-semibold text-slate-100 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 indicator"></span>Transparent Dura
+          </span>
+          <span class="text-[10px] text-slate-400">透明硬腦膜</span>
+        </button>
+
+        <button type="button" id="toggle-triangle" class="toggle-btn flex flex-col items-start text-left px-3 py-2 rounded-lg border border-teal-500/60 bg-teal-500/15 hover:bg-teal-500/25 transition">
+          <span class="text-xs font-semibold text-slate-100 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-teal-400 indicator"></span>Triangle Highlight
+          </span>
+          <span class="text-[10px] text-slate-400">三角區域標示</span>
+        </button>
+
+        <button type="button" id="btn-show-all" class="flex flex-col items-start text-left px-3 py-2 rounded-lg border border-indigo-500/50 bg-indigo-500/15 hover:bg-indigo-500/25 transition">
+          <span class="text-xs font-semibold text-indigo-200">Show All</span>
+          <span class="text-[10px] text-indigo-300/80">顯示全部</span>
+        </button>
+      </div>
+
+      <!-- Inline Axes Legend strictly inside bottom panel -->
+      <div class="text-xs text-slate-300 bg-slate-950/75 border border-slate-800 rounded-lg px-3 py-2 leading-relaxed">
+        <span class="font-semibold text-slate-400 mr-1">Axes Legend:</span>
+        <span class="inline-flex items-center gap-1 mr-2"><span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>X (Red) Left/Right 左右</span>
+        <span class="text-slate-600 mr-2">·</span>
+        <span class="inline-flex items-center gap-1 mr-2"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>Y (Green) Superior/Inferior 上下</span>
+        <span class="text-slate-600 mr-2">·</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>Z (Blue) Anterior/Posterior 前後</span>
+      </div>
+    </section>
+
+    <!-- ROW 3: Grouped Clickable Structure Selector Chips -->
+    <section aria-label="Anatomical Structures" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-4">
+      <div class="flex items-baseline gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-teal-400">Anatomical Structures</span>
+        <span class="text-[11px] text-slate-400">解剖結構選單（點擊名稱雙側高亮隔離 · 點擊右側眼睛單獨顯示／隱藏）</span>
+      </div>
+      <div id="structure-groups-container" class="space-y-4"></div>
+    </section>
+
+    <!-- ROW 4: Bilingual Clinical Detail Card -->
+    <section aria-label="Bilingual Clinical Details" id="detail-card" class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+      <!-- Populated dynamically by script -->
+    </section>
+
+    <!-- ROW 5: Compact Download Standalone HTML Bar -->
+    <footer class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pt-1 pb-4">
+      <p class="text-[11px] text-slate-500">
+        Coordinate Convention: +X Left (左) · −X Right (右) · +Y Superior (上) · +Z Anterior (前) · −Z Posterior (後)
+      </p>
+      <button type="button" id="btn-download-html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 hover:border-teal-500/60 text-xs font-semibold text-slate-200 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Download Standalone HTML <span class="font-normal text-slate-400">(下載離線版 05_oculomotor_triangle_3d.html)</span></span>
+      </button>
+    </footer>
+
+  </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. ANATOMICAL METADATA & BILINGUAL CLINICAL CONTENT
+      // =========================================================================
+      var STRUCTURE_GROUPS = [
+        {
+          id: 'dural_folds',
+          en: 'Oculomotor Triangle & Dural Folds',
+          zh: '動眼神經三角與硬腦膜',
+          items: [
+            'oculomotor_triangle',
+            'tentorium',
+            'ant_petroclinoid',
+            'post_petroclinoid',
+            'interclinoid',
+            'diaphragma_sellae'
+          ]
+        },
+        {
+          id: 'cranial_nerves',
+          en: 'Cranial Nerves',
+          zh: '腦神經',
+          items: ['cn2', 'cn3', 'cn4', 'cn5', 'cn6']
+        },
+        {
+          id: 'vessels_sinuses',
+          en: 'Vessels & Sinuses',
+          zh: '血管與靜脈竇',
+          items: ['ica', 'cavernous_sinus', 'sup_petrosal_sinus']
+        },
+        {
+          id: 'bony_landmarks',
+          en: 'Bony Landmarks',
+          zh: '顱底骨性標記',
+          items: ['acp', 'pcp_dorsum', 'petrous_clivus']
+        }
+      ];
+
+      var OVERVIEW_DATA = {
+        en: "Bilateral Oculomotor Triangles (Hakuba's Triangles) & Tentorium Cerebelli",
+        zh: '雙側動眼神經三角（Hakuba 三角）與小腦天幕對稱解剖總覽',
+        sideDefault: 'Bilateral / 雙側對稱',
+        badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
+        spatial: '左右對稱的動眼神經三角（Oculomotor Triangles）位於蝶鞍與中線鞍隔（Diaphragma Sellae）外側，分別構成左右海綿竇（Cavernous Sinus）的後上方頂蓋。雙側小腦天幕（Tentorium Cerebelli）中央圍出 U 型天幕切迹（Tentorial Incisura），天幕游離緣與附著緣在雙側岩尖立體交錯，向前圍出對稱的動眼神經三角。',
+        boundaries: '每側三角由三條硬腦膜皺襞精確界定：外側為前岩床皺襞（APF，天幕游離緣前延，由上方跨過附著緣接至前床突 ACP）；後方為後岩床皺襞（PPF，天幕附著緣前延，由下方接至後床突 PCP）；內側為床突間皺襞（ICF，連接同側 ACP 與 PCP）。雙側 CN III 垂直穿入三角正中央的動眼神經孔（Oculomotor Porus），CN IV 沿天幕游離緣正下方進入後外側角。',
+        clinical: '核心考點與臨床關聯：① 小腦天幕游離緣由上方跨越附著緣形成 Hakuba 三角；② 單側幕上佔位病灶引起鉤回疝氣（Uncal Herniation）時，會壓迫同側天幕切迹旁的 CN III，最早出現同側瞳孔散大與對光反射消失；③ 雙側海綿竇經前後海綿間靜脈竇交通，單側海綿竇血栓極易迅速波及對側造成雙側眼肌麻痺。'
+      };
+
+      var STRUCTURES = {
+        oculomotor_triangle: {
+          en: "Oculomotor Triangle (Hakuba's Triangle)",
+          zh: '動眼神經三角（雙側）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#2dd4bf',
+          badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
+          spatial: '左右對稱分布於海綿竇後上方頂部（Posterior Roof of Cavernous Sinus），夾於前床突（ACP）、後床突（PCP）與岩尖交錯點之間，內側緊接鞍隔，正下方覆蓋海綿竇靜脈腔與內頸動脈（ICA）後膝部。',
+          boundaries: '外前界：前岩床皺襞（APF）；後界：後岩床皺襞（PPF）；內界：床突間皺襞（ICF）。動眼神經（CN III）經三角中央的 Oculomotor Porus 硬腦膜袖套垂直穿入海綿竇。',
+          clinical: '顯微神經外科（Hakuba / Dolenc 入路）進入海綿竇後上部與腳間池的關鍵窗口，切開此三角可暴露海綿竇段 ICA 後膝與基底動脈頂端動脈瘤。'
+        },
+        tentorium: {
+          en: 'Tentorium Cerebelli',
+          zh: '小腦天幕（雙側）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#d8dce8',
+          badgeColor: 'bg-slate-500/20 text-slate-300 border-slate-500/40',
+          spatial: '雙側帳篷狀雙層硬腦膜隔板，分隔幕上大腦枕葉與幕下小腦。後方中線隆起與大腦鐮相連形成直竇（Straight Sinus），中央圍繞中腦形成對稱的 U 型天幕切迹（Tentorial Incisura）。',
+          boundaries: '附著緣（Attached Margin）沿雙側橫竇與岩骨嵴前行（內含上岩靜脈竇）；游離緣（Free Margin）圍成天幕切迹，於岩尖上方立體跨過附著緣延伸為前岩床皺襞。',
+          clinical: '天幕切迹是幕上與幕下空間的唯一大型通道，大腦顳葉鉤回（Uncus）經此處向下疝氣會直接壓迫 CN III 與中腦大腦腳（Kernohan 切迹現象）。'
+        },
+        ant_petroclinoid: {
+          en: 'Anterior Petroclinoid Fold (APF)',
+          zh: '前岩床皺襞（游離緣前延）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#14b8a6',
+          badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
+          spatial: '小腦天幕「游離緣（Free Margin）」向前上方的直接延續。在岩尖交錯處明確位於後岩床皺襞的「上方與外側」，向前內上方附著於前床突（ACP）。',
+          boundaries: '構成動眼神經三角的外側界（Lateral Border），其下方即為海綿竇外側壁最上緣。',
+          clinical: '滑車神經（CN IV）緊貼此皺襞及天幕游離緣的正下方前行。神經外科切開天幕游離緣時（如顳下入路），必須先在游離緣下方辨識並保護 CN IV。'
+        },
+        post_petroclinoid: {
+          en: 'Posterior Petroclinoid Fold (PPF)',
+          zh: '後岩床皺襞（附著緣前延）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#38bdf8',
+          badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+          spatial: '小腦天幕「附著緣（Attached Margin）」沿岩骨嵴抵岩尖後，在游離緣（APF）的「下方」向內前方延伸，最終附著於同側後床突（PCP）。',
+          boundaries: '構成動眼神經三角的後界（Posterior Border），分隔中顱窩海綿竇頂部與後顱窩。',
+          clinical: '其深層緊鄰岩蝶韌帶（Petrosphenoidal Ligament / Gruber\'s Ligament），共同界定 Dorello 氏管頂部，外展神經（CN VI）即從其下方穿入海綿竇。'
+        },
+        interclinoid: {
+          en: 'Interclinoid Fold (ICF)',
+          zh: '床突間皺襞',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#818cf8',
+          badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+          spatial: '對稱連接同側前床突（ACP）與後床突（PCP）的硬腦膜脊，正好位在中線鞍隔（Diaphragma Sellae）外側緣與動眼神經三角內側緣的分界線上。',
+          boundaries: '構成動眼神經三角的內側界（Medial Border）；內側為蝶鞍與垂體，外側為動眼神經三角與海綿竇。',
+          clinical: '約 4%–8% 族群會出現床突間韌帶骨化（Interclinoid Osseous Bridge / Caroticoclinoid Ring），使前床突磨除術風險顯著提高。'
+        },
+        diaphragma_sellae: {
+          en: 'Diaphragma Sellae & Pituitary Stalk',
+          zh: '鞍隔與腦垂體柄',
+          sideDefault: 'Midline / 中線結構',
+          colorHex: '#f472b6',
+          badgeColor: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
+          spatial: '水平覆蓋於蝶鞍上方的中線硬腦膜頂蓋，兩側與雙側床突間皺襞相連。中央具漏斗孔供腦垂體柄（Infundibulum）向下穿入蝶鞍連接腦垂體。',
+          boundaries: '前接鞍結節（Tuberculum Sellae），後接鞍背（Dorsum Sellae），正上方緊鄰視交叉（Optic Chiasm）。',
+          clinical: '垂體大腺瘤向上推擠鞍隔會壓迫視交叉中央交叉纖維導致雙顳側偏盲（Bitemporal Hemianopsia）；鞍隔孔過大則可能形成原發性空蝶鞍（Empty Sella）。'
+        },
+        cn2: {
+          en: 'CN II: Optic Nerve & Chiasm',
+          zh: '視神經與視交叉',
+          sideDefault: 'Bilateral + Midline / 雙側與中線',
+          colorHex: '#fde047',
+          badgeColor: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
+          spatial: 'X 型視交叉位於中線鞍隔與垂體柄前上方，向前外側發出雙側視神經，向後外側延續為雙側視束（Optic Tracts）。',
+          boundaries: '雙側視神經行於前床突（ACP）內上方與床突上段內頸動脈（ICA）上方，穿過視神經管入眶。',
+          clinical: '床突旁動脈瘤或前床突腦膜瘤常壓迫單側視神經造成單眼視力缺損；眼動脈通常於視神經內下方自 ICA 發出。'
+        },
+        cn3: {
+          en: 'CN III: Oculomotor Nerve',
+          zh: '動眼神經（穿入三角中央）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#fbbf24',
+          badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          spatial: '自中腦腳間窩（Interpeduncular Fossa）發出後，行於天幕切迹前外側池，垂直穿入各自動眼神經三角正中央的硬腦膜袖套（Oculomotor Porus），隨後在海綿竇外側壁最上方前行。',
+          boundaries: '行於海綿竇外側壁最上層（CN IV 正上方），內側鄰近床突間皺襞與 ICA，經眶上裂入眶。',
+          clinical: '支配上/下/內直肌、下斜肌、提上眼瞼肌及副交感瞳孔括約肌（外圍背內側纖維）。後交通動脈（PComA）動脈瘤或鉤回疝氣外在壓迫最早出現瞳孔散大（Pupil-involving CN III palsy）。'
+        },
+        cn4: {
+          en: 'CN IV: Trochlear Nerve',
+          zh: '滑車神經（緊貼游離緣下方）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#f59e0b',
+          badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          spatial: '唯一自腦幹背側發出且最纖細的腦神經。繞過中腦外側後，緊貼小腦天幕游離緣（APF）正下方前行，在動眼神經三角後外側角（交錯點下方）穿入硬腦膜。',
+          boundaries: '進入海綿竇外側壁後緊貼 CN III 正下方、CN V1 上方，經眶上裂入眶支配上斜肌。',
+          clinical: '因顱內行程最長且纖細，頭部外傷或天幕切開術最易受損；患者出現垂直複視（看下樓梯或閱讀時加重）並向健側代償性歪頭（Bielschowsky 試驗陽性）。'
+        },
+        cn5: {
+          en: "CN V: Trigeminal Nerve & Meckel's Cave",
+          zh: '三叉神經與梅克爾腔',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#eab308',
+          badgeColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
+          spatial: '粗大三叉神經根自橋腦外側出發，於上岩靜脈竇與天幕附著緣下方穿過三叉神經孔進入岩尖上的硬腦膜囊袋（Meckel\'s Cave），膨大為半月神經節並分出 V1、V2、V3。',
+          boundaries: 'V1 向前行於海綿竇外側壁下部（CN IV 下方）；V2 沿下緣經圓孔出顱；V3 垂直向下經卵圓孔出顱（不進海綿竇）。',
+          clinical: '海綿竇症候群（Cavernous Sinus Syndrome）常同時影響 CN III、IV、VI 及 V1（有時含 V2），但保留 V3 感覺與咀嚼肌功能。'
+        },
+        cn6: {
+          en: 'CN VI: Abducens Nerve',
+          zh: '外展神經（海綿竇腔內）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#fef08a',
+          badgeColor: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
+          spatial: '自橋腦延髓交界發出後沿斜坡（Clivus）陡峭上行，穿過後岩床皺襞與岩蝶韌帶（Gruber\'s Ligament）下方之 Dorello 氏管進入海綿竇。',
+          boundaries: '唯一真正穿行於海綿竇「靜脈腔內部」而非外側壁的腦神經，緊貼海綿竇段 ICA 的外側與交感神經叢並肩前行。',
+          clinical: '顱內壓升高造成腦幹下移時，CN VI 易在岩骨尖端受牽拉而出現「假性定位徵象（False Localizing Sign）」；海綿竇內 ICA 動脈瘤也常最先壓迫 CN VI（外展受限、水平複視）。'
+        },
+        ica: {
+          en: 'Internal Carotid Artery (ICA)',
+          zh: '內頸動脈（雙側 S 型虹吸部）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#ef4444',
+          badgeColor: 'bg-red-500/20 text-red-300 border-red-500/40',
+          spatial: '雙側自破裂孔上方進入海綿竇，走出經典 S 型頸動脈虹吸部（Carotid Siphon）：後垂直段與後膝位於動眼神經三角下方，水平段前移，前膝於前床突內側向上穿出遠端硬膜環成為床突上段，並於視神經下方發出眼動脈芽。',
+          boundaries: '外側緊鄰 CN VI（海綿竇腔內）與海綿竇外側壁（CN III、IV、V1）；內側鄰近蝶鞍與垂體；上方鄰近視神經與動眼神經三角。',
+          clinical: '海綿竇段 ICA 破裂會形成高流量頸動脈海綿竇瘻管（Direct CCF），典型表現為搏動性突眼、結膜螺旋狀充血與眼眶雜音。'
+        },
+        cavernous_sinus: {
+          en: 'Cavernous Sinus & Intercavernous Channels',
+          zh: '海綿竇與海綿間靜脈竇',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#3b82f6',
+          badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+          spatial: '對稱分布於蝶鞍兩側、正位於動眼神經三角下方的硬腦膜靜脈叢腔室，並藉由鞍隔前後方的前／後海綿間靜脈竇（Intercavernous Sinuses）左右互通。',
+          boundaries: '頂部為動眼神經三角；內部含 ICA 與 CN VI；外側壁由上至下依序為 CN III、CN IV、CN V1、CN V2；後方引流至上／下岩靜脈竇。',
+          clinical: '因顏面危險三角靜脈無瓣膜回流眼上靜脈至海綿竇，且雙側海綿竇彼此相通，單側感染性血栓常在 24–48 小時內擴散至對側。'
+        },
+        sup_petrosal_sinus: {
+          en: 'Superior Petrosal Sinus (SPS)',
+          zh: '上岩靜脈竇（天幕附著緣）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#2563eb',
+          badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+          spatial: '雙側細長靜脈通道，包埋於小腦天幕附著緣的兩層硬腦膜內，緊貼岩骨嵴上緣向後外側走行，將海綿竇靜脈血引流至橫竇／乙狀竇交界。',
+          boundaries: '在岩尖處正好橫跨於三叉神經根進入梅克爾腔入口（Porus Trigeminus）的正上方。',
+          clinical: '岩骨前/後聯合入路（Combined Petrosal Approach）切開天幕以連接中後顱窩時，需於三叉神經後方精準結紮並切斷上岩靜脈竇，同時保護 Labbé 靜脈引流。'
+        },
+        acp: {
+          en: 'Anterior Clinoid Process (ACP)',
+          zh: '前床突（雙側）',
+          sideDefault: 'Bilateral / 雙側',
+          colorHex: '#e6dac3',
+          badgeColor: 'bg-stone-500/20 text-stone-300 border-stone-500/40',
+          spatial: '雙側蝶骨小翼（Lesser Wing of Sphenoid）向後內側延伸的銳利三角形骨突，是左右動眼神經三角的前頂點，同時固定前岩床皺襞（APF）與床突間皺襞（ICF）。',
+          boundaries: '內側緊鄰視神經（CN II）與床突段 ICA 前膝部（由視柱 Optic Strut 分隔），外下方為眶上裂。',
+          clinical: '前床突磨除術（Anterior Clinoidectomy）可顯露床突段 ICA（Clinoid Triangle / Dolenc Triangle）並鬆解視神經管，是處理眼動脈段動脈瘤的核心步驟。'
+        },
+        pcp_dorsum: {
+          en: 'Posterior Clinoid & Dorsum Sellae',
+          zh: '後床突與鞍背',
+          sideDefault: 'Bilateral + Midline / 雙側與中線',
+          colorHex: '#dccdb1',
+          badgeColor: 'bg-stone-500/20 text-stone-300 border-stone-500/40',
+          spatial: '中線鞍背（Dorsum Sellae）構成蝶鞍後壁，其上緣左右兩側突出的骨突即為後床突（PCP），分別構成雙側動眼神經三角的後內頂點。',
+          boundaries: '後岩床皺襞（PPF）與床突間皺襞（ICF）匯聚附著於此；前方為蝶鞍與腦垂體，後方為腳間池與基底動脈分叉處。',
+          clinical: '經海綿竇或顳下入路夾閉低位基底動脈頂端動脈瘤時，常需磨除過高的後床突以獲得直視視野。'
+        },
+        petrous_clivus: {
+          en: 'Petrous Ridge & Clivus',
+          zh: '岩骨嵴與斜坡',
+          sideDefault: 'Bilateral + Midline / 雙側與中線',
+          colorHex: '#d3c2a4',
+          badgeColor: 'bg-stone-500/20 text-stone-300 border-stone-500/40',
+          spatial: '中線斜坡（Clivus）自鞍背後方向後下傾斜形成後顱窩前壁；雙側顳骨岩部由後外側以約 45° 斜向前內側延伸至岩尖（Petrous Apex），分隔中顱窩與後顱窩。',
+          boundaries: '岩骨嵴上緣附著小腦天幕與上岩靜脈竇；岩尖承托梅克爾腔與三叉神經節，內側鄰近斜坡與 CN VI。',
+          clinical: '斜坡脊索瘤（Chordoma）或岩尖炎（Gradenigo 三聯徵：化膿性中耳炎、三叉神經痛、外展神經麻痺）皆與此處神經緊密相關。'
+        }
+      };
+
+      // =========================================================================
+      // 2. UI STATE & STATUS HELPERS
+      // =========================================================================
+      var state = {
+        selectedId: null,
+        clickedSide: null, // 'left' | 'right' | 'midline' | null
+        sideFilter: 'both', // 'both' | 'right' | 'left'
+        hiddenIds: {},
+        transparentDura: true,
+        triangleHighlight: true,
+        showAxes: false,
+        showGrid: false
+      };
+      var EYE_OPEN_SVG = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+      var EYE_OFF_SVG  = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+      var structureMeshes = {}; // id -> Array<THREE.Object3D>
+      var clickableMeshes = [];
+      var axesHelper = null;
+      var gridHelper = null;
+      var camera = null;
+      var controls = null;
+      var renderer = null;
+      var scene = null;
+      var camAnim = null;
+
+      function setStatus(ok, text) {
+        var dot = document.getElementById('engine-status-dot');
+        var label = document.getElementById('engine-status-text');
+        if (!dot || !label) return;
+        dot.className = 'w-2 h-2 rounded-full ' + (ok ? 'bg-emerald-400' : 'bg-rose-500');
+        label.textContent = text;
+      }
+
+      function showFallbackError(message) {
+        setStatus(false, 'WebGL / Script Error');
+        var banner = document.getElementById('webgl-error-banner');
+        var detail = document.getElementById('webgl-error-detail');
+        if (banner && detail) {
+          detail.textContent = message;
+          banner.classList.remove('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 3. BUILD BOTTOM PANEL UI (WORKS EVEN IF WEBGL FALLS BACK)
+      // =========================================================================
+      function buildStructureChips() {
+        var groupsContainer = document.getElementById('structure-groups-container');
+        if (!groupsContainer) return;
+        groupsContainer.innerHTML = '';
+
+        STRUCTURE_GROUPS.forEach(function (group) {
+          var groupEl = document.createElement('div');
+          groupEl.className = 'space-y-2';
+
+          var header = document.createElement('div');
+          header.className = 'flex flex-wrap items-center justify-between gap-2 border-l-2 border-teal-500/70 pl-2.5';
+          header.innerHTML =
+            '<div class="flex flex-wrap items-baseline gap-2">' +
+              '<h2 class="text-xs font-semibold text-slate-200">' + group.en + '</h2>' +
+              '<span class="text-[11px] text-slate-400">(' + group.zh + ')</span>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5">' +
+              '<button type="button" class="grp-on px-2 py-0.5 rounded bg-slate-800 border border-slate-700 hover:border-teal-400 text-[10px] text-slate-300">All On 全顯</button>' +
+              '<button type="button" class="grp-off px-2 py-0.5 rounded bg-slate-800 border border-slate-700 hover:border-rose-400 text-[10px] text-slate-300">All Off 全隱</button>' +
+            '</div>';
+          header.querySelector('.grp-on').addEventListener('click', function () {
+            group.items.forEach(function (itemId) { delete state.hiddenIds[itemId]; });
+            applyVisualState();
+          });
+          header.querySelector('.grp-off').addEventListener('click', function () {
+            group.items.forEach(function (itemId) {
+              state.hiddenIds[itemId] = true;
+              if (state.selectedId === itemId) { state.selectedId = null; state.clickedSide = null; }
+            });
+            applyVisualState();
+          });
+          groupEl.appendChild(header);
+
+          var chipWrap = document.createElement('div');
+          chipWrap.className = 'flex flex-wrap gap-2';
+
+          group.items.forEach(function (id) {
+            var info = STRUCTURES[id];
+            var wrap = document.createElement('div');
+            wrap.dataset.structureId = id;
+            wrap.className = 'structure-chip inline-flex items-stretch rounded-lg border border-slate-700/80 bg-slate-800/50 transition overflow-hidden';
+
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'flex items-start gap-2 text-left px-3 py-2 hover:bg-slate-800/80 transition';
+            btn.innerHTML =
+              '<span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background-color:' + info.colorHex + ';"></span>' +
+              '<span class="flex flex-col">' +
+                '<span class="text-xs font-semibold text-slate-100 leading-tight">' + info.en + '</span>' +
+                '<span class="text-[11px] text-slate-400 leading-tight mt-0.5">' + info.zh + '</span>' +
+              '</span>';
+            btn.addEventListener('click', function () {
+              if (state.hiddenIds[id]) delete state.hiddenIds[id];
+              selectStructure(id, null);
+            });
+
+            var eyeBtn = document.createElement('button');
+            eyeBtn.type = 'button';
+            eyeBtn.className = 'eye-btn px-2.5 flex items-center justify-center border-l border-slate-700/80 text-teal-400 hover:bg-slate-700/80 transition';
+            eyeBtn.innerHTML = EYE_OPEN_SVG;
+            eyeBtn.title = 'Toggle visibility 顯示／隱藏';
+            eyeBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (state.hiddenIds[id]) {
+                delete state.hiddenIds[id];
+              } else {
+                state.hiddenIds[id] = true;
+                if (state.selectedId === id) { state.selectedId = null; state.clickedSide = null; }
+              }
+              applyVisualState();
+            });
+
+            wrap.appendChild(btn);
+            wrap.appendChild(eyeBtn);
+            chipWrap.appendChild(wrap);
+          });
+
+          groupEl.appendChild(chipWrap);
+          groupsContainer.appendChild(groupEl);
+        });
+      }
+
+      function updateChipsUI() {
+        var chips = document.querySelectorAll('.structure-chip');
+        for (var i = 0; i < chips.length; i++) {
+          var chip = chips[i];
+          var id = chip.dataset.structureId;
+          var isHidden = !!state.hiddenIds[id];
+          var isActive = !isHidden && id === state.selectedId;
+          chip.classList.toggle('opacity-45', isHidden);
+          chip.classList.toggle('border-teal-400', isActive);
+          chip.classList.toggle('bg-teal-500/20', isActive);
+          chip.classList.toggle('ring-1', isActive);
+          chip.classList.toggle('ring-teal-400/50', isActive);
+          chip.classList.toggle('border-slate-700/80', !isActive);
+          chip.classList.toggle('bg-slate-800/50', !isActive);
+          var eyeBtn = chip.querySelector('.eye-btn');
+          if (eyeBtn) {
+            eyeBtn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+            eyeBtn.className = 'eye-btn px-2.5 flex items-center justify-center border-l border-slate-700/80 hover:bg-slate-700/80 transition ' + (isHidden ? 'text-slate-500' : 'text-teal-400');
+          }
+        }
+        var sideBtns = document.querySelectorAll('.side-btn');
+        for (var j = 0; j < sideBtns.length; j++) {
+          var sb = sideBtns[j];
+          var act = sb.dataset.side === state.sideFilter;
+          sb.className = act
+            ? 'side-btn px-2.5 py-1.5 rounded-md text-xs font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/60 transition'
+            : 'side-btn px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition';
+        }
+      }
+
+      function updateDetailCard() {
+        var card = document.getElementById('detail-card');
+        if (!card) return;
+        var data = state.selectedId ? STRUCTURES[state.selectedId] : OVERVIEW_DATA;
+
+        var sideBadge = data.sideDefault;
+        if (state.selectedId && state.clickedSide === 'left') {
+          sideBadge = 'Left Clicked · Bilateral Highlighted / 點擊左側（雙側高亮）';
+        } else if (state.selectedId && state.clickedSide === 'right') {
+          sideBadge = 'Right Clicked · Bilateral Highlighted / 點擊右側（雙側高亮）';
+        } else if (state.selectedId && state.clickedSide === 'midline') {
+          sideBadge = 'Midline Clicked / 點擊中線結構';
+        }
+
+        card.innerHTML =
+          '<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3">' +
+            '<div>' +
+              '<h2 class="text-base sm:text-lg font-bold text-slate-100">' + data.en + '</h2>' +
+              '<p class="text-xs sm:text-sm text-slate-400 mt-0.5">' + data.zh + '</p>' +
+            '</div>' +
+            '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border self-start sm:self-center ' + data.badgeColor + '">' +
+              sideBadge +
+            '</span>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs sm:text-sm leading-relaxed">' +
+            '<div class="bg-slate-950/65 border border-slate-800/80 rounded-lg p-3">' +
+              '<div class="text-[11px] font-semibold uppercase tracking-wider text-teal-400 mb-1">' +
+                'Spatial Relations <span class="text-slate-400 font-normal normal-case">/ 空間位置</span>' +
+              '</div>' +
+              '<p class="text-slate-300">' + data.spatial + '</p>' +
+            '</div>' +
+            '<div class="bg-slate-950/65 border border-slate-800/80 rounded-lg p-3">' +
+              '<div class="text-[11px] font-semibold uppercase tracking-wider text-sky-400 mb-1">' +
+                'Boundaries &amp; Course <span class="text-slate-400 font-normal normal-case">/ 邊界與走向</span>' +
+              '</div>' +
+              '<p class="text-slate-300">' + data.boundaries + '</p>' +
+            '</div>' +
+            '<div class="bg-slate-950/65 border border-slate-800/80 rounded-lg p-3">' +
+              '<div class="text-[11px] font-semibold uppercase tracking-wider text-amber-400 mb-1">' +
+                'Neuroanatomy &amp; Clinical Pearls <span class="text-slate-400 font-normal normal-case">/ 臨床與考點</span>' +
+              '</div>' +
+              '<p class="text-slate-300">' + data.clinical + '</p>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function applyVisualState() {
+        var sel = state.selectedId;
+
+        Object.keys(structureMeshes).forEach(function (id) {
+          var objs = structureMeshes[id];
+          var isHidden = !!state.hiddenIds[id];
+          objs.forEach(function (obj) {
+            var mat = obj.material;
+            if (!mat) return;
+            var isSelected = (sel === id);
+            var side = obj.userData.side || 'midline';
+            var sideOk = (side === 'midline' || state.sideFilter === 'both' || state.sideFilter === side);
+
+            if (obj.userData.isTriangleOverlay) {
+              obj.visible = !isHidden && sideOk && (state.triangleHighlight || isSelected);
+            } else {
+              obj.visible = !isHidden && sideOk;
+            }
+            if (!obj.visible) return;
+
+            if (!sel) {
+              if (obj.userData.isDura) {
+                mat.transparent = true;
+                mat.opacity = state.transparentDura
+                  ? obj.userData.duraTransOpacity
+                  : obj.userData.duraOpaqueOpacity;
+                mat.depthWrite = !state.transparentDura;
+              } else {
+                mat.transparent = obj.userData.baseTransparent;
+                mat.opacity = obj.userData.baseOpacity;
+                if ('depthWrite' in mat) mat.depthWrite = !obj.userData.baseTransparent;
+              }
+              if (mat.emissive && obj.userData.baseEmissive) {
+                mat.emissive.copy(obj.userData.baseEmissive);
+                mat.emissiveIntensity = obj.userData.baseEmissiveIntensity;
+              }
+            } else if (isSelected) {
+              if (obj.isLine) {
+                mat.opacity = 1.0;
+              } else {
+                mat.transparent = obj.userData.isTriangleOverlay ? true : false;
+                mat.opacity = obj.userData.isTriangleOverlay ? 0.68 : 1.0;
+                mat.depthWrite = !obj.userData.isTriangleOverlay;
+                if (mat.emissive) {
+                  mat.emissive.setHex(0x2dd4bf);
+                  mat.emissiveIntensity = 0.28;
+                }
+              }
+            } else {
+              // Subtle ghosted context for non-selected structures
+              mat.transparent = true;
+              mat.opacity = obj.isLine ? 0.10 : 0.14;
+              if ('depthWrite' in mat) mat.depthWrite = false;
+              if (mat.emissive) {
+                mat.emissive.setHex(0x000000);
+                mat.emissiveIntensity = 0;
+              }
+            }
+            mat.needsUpdate = true;
+          });
+        });
+
+        updateChipsUI();
+        updateDetailCard();
+      }
+
+      function selectStructure(id, side) {
+        if (state.selectedId === id && state.clickedSide === side) {
+          state.selectedId = null;
+          state.clickedSide = null;
+        } else {
+          state.selectedId = id;
+          state.clickedSide = side;
+        }
+        applyVisualState();
+      }
+
+      function setToggleStyle(btn, active, activeBorder, activeBg, dotColor) {
+        var dot = btn.querySelector('.indicator');
+        btn.className = 'toggle-btn flex flex-col items-start text-left px-3 py-2 rounded-lg border transition ' +
+          (active ? (activeBorder + ' ' + activeBg) : 'border-slate-700 bg-slate-800/60 hover:bg-slate-800');
+        if (dot) {
+          dot.className = 'w-2 h-2 rounded-full indicator ' + (active ? dotColor : 'bg-slate-500');
+        }
+      }
+
+      // =========================================================================
+      // 4. STANDALONE HTML DOWNLOADER
+      // =========================================================================
+      function setupDownloadButton() {
+        var dlBtn = document.getElementById('btn-download-html');
+        if (!dlBtn) return;
+        dlBtn.addEventListener('click', function () {
+          try {
+            // Clone documentElement and strip runtime-mounted canvas/dynamic nodes so offline file initializes cleanly
+            var clone = document.documentElement.cloneNode(true);
+            var vp = clone.querySelector('#viewport-container');
+            if (vp) vp.innerHTML = '';
+            var grp = clone.querySelector('#structure-groups-container');
+            if (grp) grp.innerHTML = '';
+            var card = clone.querySelector('#detail-card');
+            if (card) card.innerHTML = '';
+            var htmlString = '<!DOCTYPE html>\n' + clone.outerHTML;
+            var blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = '05_oculomotor_triangle_3d.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          } catch (err) {
+            showFallbackError('Standalone HTML download failed: ' + err.message);
+          }
+        });
+      }
+
+      // =========================================================================
+      // 5. THREE.JS r128 SCENE INITIALIZATION & BILATERAL 3D ANATOMY BUILDER
+      // =========================================================================
+      function initThreeScene() {
+        var container = document.getElementById('viewport-container');
+        if (!container) return;
+
+        if (typeof THREE === 'undefined' || window.__threeLoadError) {
+          showFallbackError('無法載入 Three.js 函式庫（可能是離線狀態或網路防火牆阻擋 cdnjs）。請確認網路連線後重新整理，或點擊下方「下載離線版 HTML」於本機瀏覽器開啟。');
+          return;
+        }
+        if (typeof THREE.OrbitControls === 'undefined' || window.__controlsLoadError) {
+          showFallbackError('無法載入 OrbitControls 控制器（jsDelivr CDN 未回應）。請檢查網路連線後重試。');
+          return;
+        }
+
+        // Initialize WebGLRenderer with graceful error handling
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        } catch (err) {
+          showFallbackError('此裝置或瀏覽器不支援 WebGL，無法顯示 3D 模型：' + err.message);
+          return;
+        }
+
+        var width = container.clientWidth || window.innerWidth;
+        var height = container.clientHeight || 420;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x05070b);
+      window.__atlasSetBg = function(isLight) {
+        if (typeof scene !== 'undefined' && scene) {
+          scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x05070b);
+        }
+      };
+      if (window.__atlasPendingTheme === 'light' || document.documentElement.classList.contains('atlas-light')) {
+        window.__atlasSetBg(true);
+      }
+
+        camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+        renderer.setSize(width, height);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.enablePan = true;
+        controls.enableZoom = true;
+        controls.enableRotate = true;
+        controls.minDistance = 2.0;
+        controls.maxDistance = 18.0;
+        controls.maxPolarAngle = Math.PI * 0.90;
+
+        // 6 Bilateral Camera Presets
+        var CAMERA_PRESETS = {
+          superior: {
+            pos: new THREE.Vector3(0.0, 8.2, 2.35),
+            target: new THREE.Vector3(0.0, 0.1, -0.55)
+          },
+          anterior: {
+            pos: new THREE.Vector3(0.0, 4.35, 7.15),
+            target: new THREE.Vector3(0.0, 0.25, -0.20)
+          },
+          right_post: {
+            pos: new THREE.Vector3(-5.15, 3.75, -4.35),
+            target: new THREE.Vector3(-1.10, 0.20, -0.20)
+          },
+          left_post: {
+            pos: new THREE.Vector3(5.15, 3.75, -4.35),
+            target: new THREE.Vector3(1.10, 0.20, -0.20)
+          },
+          crossing: {
+            pos: new THREE.Vector3(3.45, 2.15, -2.55),
+            target: new THREE.Vector3(1.85, 0.14, -1.15)
+          },
+          posterior: {
+            pos: new THREE.Vector3(0.0, 2.75, -7.25),
+            target: new THREE.Vector3(0.0, 0.15, -0.60)
+          }
+        };
+
+        camera.position.copy(CAMERA_PRESETS.superior.pos);
+        controls.target.copy(CAMERA_PRESETS.superior.target);
+        controls.update();
+
+        // Studio Medical Lighting
+        var hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.95);
+        scene.add(hemiLight);
+
+        var keyLight = new THREE.DirectionalLight(0xffffff, 1.32);
+        keyLight.position.set(5, 9, 6);
+        scene.add(keyLight);
+
+        var fillLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+        fillLight.position.set(-6, 4, -4);
+        scene.add(fillLight);
+
+        var rimLight = new THREE.DirectionalLight(0xfde68a, 0.45);
+        rimLight.position.set(0, -3, -7);
+        scene.add(rimLight);
+
+        // Optional Reference Helpers (BOTH OFF by default)
+        axesHelper = new THREE.AxesHelper(3.8);
+        axesHelper.visible = false;
+        scene.add(axesHelper);
+
+        gridHelper = new THREE.GridHelper(14, 28, 0x334155, 0x1e293b);
+        gridHelper.position.y = -1.68;
+        gridHelper.visible = false;
+        scene.add(gridHelper);
+
+        // Helper utilities for geometry construction
+        function registerMesh(id, obj, options) {
+          var opts = options || {};
+          obj.userData.structureId = id;
+          obj.userData.side = opts.side || 'midline';
+          obj.userData.isDura = !!opts.isDura;
+          obj.userData.duraOpaqueOpacity = (opts.duraOpaqueOpacity !== undefined) ? opts.duraOpaqueOpacity : 0.92;
+          obj.userData.duraTransOpacity = (opts.duraTransOpacity !== undefined) ? opts.duraTransOpacity : 0.34;
+          obj.userData.isTriangleOverlay = !!opts.isTriangleOverlay;
+
+          if (obj.material) {
+            obj.userData.baseOpacity = (obj.material.opacity !== undefined) ? obj.material.opacity : 1.0;
+            obj.userData.baseTransparent = !!obj.material.transparent;
+            obj.userData.baseEmissive = obj.material.emissive ? obj.material.emissive.clone() : new THREE.Color(0x000000);
+            obj.userData.baseEmissiveIntensity = obj.material.emissiveIntensity || 0;
+          }
+
+          if (!structureMeshes[id]) structureMeshes[id] = [];
+          structureMeshes[id].push(obj);
+          if (obj.isMesh) clickableMeshes.push(obj);
+          return obj;
+        }
+
+        function createTube(points, radius, material, tubularSegments, radialSegments) {
+          var vecs = points.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); });
+          var curve = new THREE.CatmullRomCurve3(vecs);
+          var geo = new THREE.TubeGeometry(curve, tubularSegments || 48, radius, radialSegments || 16, false);
+          return new THREE.Mesh(geo, material);
+        }
+
+        function sideLabel(s) {
+          return s === 1 ? 'left' : 'right'; // +X = Left, -X = Right
+        }
+
+        function boneMat() {
+          return new THREE.MeshStandardMaterial({
+            color: 0xe6dac3,
+            roughness: 0.62,
+            metalness: 0.05
+          });
+        }
+
+        // -----------------------------------------------------------------------
+        // 5A. SKULL BASE BONY LANDMARKS (WARM IVORY BONE)
+        // -----------------------------------------------------------------------
+        // Midline Sphenoid Body with concave Sella Turcica depression
+        var sphenoidGeo = new THREE.BoxGeometry(2.10, 0.95, 1.85, 18, 8, 18);
+        var spPos = sphenoidGeo.attributes.position;
+        for (var vi = 0; vi < spPos.count; vi++) {
+          var bx = spPos.getX(vi);
+          var by = spPos.getY(vi);
+          var bz = spPos.getZ(vi);
+          if (by > 0.08) {
+            var r = Math.sqrt(Math.pow(bx * 0.95, 2) + Math.pow((bz - 0.15) * 1.15, 2));
+            var dip = Math.max(0, 1 - r / 0.88) * 0.48;
+            by -= dip;
+          }
+          spPos.setXYZ(vi, bx, by, bz);
+        }
+        sphenoidGeo.computeVertexNormals();
+        var sphenoidBody = new THREE.Mesh(sphenoidGeo, boneMat());
+        sphenoidBody.position.set(0, -0.45, 0.45);
+        scene.add(sphenoidBody);
+        registerMesh('pcp_dorsum', sphenoidBody, { side: 'midline' });
+
+        // Tuberculum Sellae
+        var tuberculum = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.65, 16), boneMat());
+        tuberculum.rotation.z = Math.PI / 2;
+        tuberculum.position.set(0, 0.16, 1.18);
+        scene.add(tuberculum);
+        registerMesh('pcp_dorsum', tuberculum, { side: 'midline' });
+
+        // Dorsum Sellae
+        var dorsum = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.72, 0.24), boneMat());
+        dorsum.position.set(0, 0.20, -0.25);
+        scene.add(dorsum);
+        registerMesh('pcp_dorsum', dorsum, { side: 'midline' });
+
+        // Bilateral Posterior Clinoid Processes (PCP) at (±0.85, 0.54, -0.25)
+        [-1, 1].forEach(function (s) {
+          var pcpGeo = new THREE.SphereGeometry(0.18, 20, 16);
+          pcpGeo.scale(1.18, 0.92, 0.92);
+          var pcp = new THREE.Mesh(pcpGeo, boneMat());
+          pcp.position.set(s * 0.85, 0.54, -0.25);
+          scene.add(pcp);
+          registerMesh('pcp_dorsum', pcp, { side: sideLabel(s) });
+        });
+
+        // Midline Clivus sloping posterio-inferiorly behind dorsum sellae
+        var clivusStart = new THREE.Vector3(0, -0.15, -0.25);
+        var clivusEnd = new THREE.Vector3(0, -1.65, -3.65);
+        var clivusDir = new THREE.Vector3().subVectors(clivusEnd, clivusStart);
+        var clivusLen = clivusDir.length();
+        var clivus = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.30, clivusLen, 8, 4, 14), boneMat());
+        clivus.position.copy(clivusStart).addScaledVector(clivusDir, 0.5);
+        clivus.lookAt(clivusEnd);
+        scene.add(clivus);
+        registerMesh('petrous_clivus', clivus, { side: 'midline' });
+
+        // Bilateral Lesser Wings & Anterior Clinoid Processes (ACP) projecting posteromedially to (±1.35, 0.72, 1.35)
+        [-1, 1].forEach(function (s) {
+          var wing = createTube(
+            [
+              [s * 1.15, 0.64, 1.72],
+              [s * 2.45, 0.72, 2.08],
+              [s * 4.10, 0.58, 1.85]
+            ],
+            0.20,
+            boneMat(),
+            28,
+            14
+          );
+          wing.scale.set(1, 0.55, 1.15);
+          scene.add(wing);
+          registerMesh('acp', wing, { side: sideLabel(s) });
+
+          var acpGeo = new THREE.ConeGeometry(0.25, 0.86, 18);
+          acpGeo.rotateX(-Math.PI / 2); // Tip points posteriorly (-Z)
+          acpGeo.scale(1.0, 0.62, 1.0);
+          var acp = new THREE.Mesh(acpGeo, boneMat());
+          acp.position.set(s * 1.44, 0.72, 1.66);
+          acp.rotation.y = s * 0.22;
+          scene.add(acp);
+          registerMesh('acp', acp, { side: sideLabel(s) });
+        });
+
+        // Bilateral Petrous Ridges & Petrous Apices angled anteromedially at ~45 deg
+        [-1, 1].forEach(function (s) {
+          var pApex = new THREE.Vector3(s * 1.62, -0.18, -1.02);
+          var pOuter = new THREE.Vector3(s * 5.15, -0.48, -3.55);
+          var dir = new THREE.Vector3().subVectors(pApex, pOuter);
+          var len = dir.length();
+
+          var petGeo = new THREE.CylinderGeometry(0.26, 0.72, len, 14, 8);
+          petGeo.scale(1.0, 1.0, 0.76);
+          var pet = new THREE.Mesh(petGeo, boneMat());
+          pet.position.copy(pOuter).addScaledVector(dir, 0.5);
+          pet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+          scene.add(pet);
+          registerMesh('petrous_clivus', pet, { side: sideLabel(s) });
+
+          var apexCap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14), boneMat());
+          apexCap.scale.set(1.05, 0.72, 1.0);
+          apexCap.position.copy(pApex);
+          scene.add(apexCap);
+          registerMesh('petrous_clivus', apexCap, { side: sideLabel(s) });
+        });
+
+        // -----------------------------------------------------------------------
+        // 5B. BILATERAL TENTORIUM CEREBELLI & U-SHAPED TENTORIAL INCISURA
+        // -----------------------------------------------------------------------
+        function createTentoriumLeaf(s) {
+          var uSegs = 44;
+          var vSegs = 18;
+          var positions = [];
+          var indices = [];
+
+          // Free margin: midline tentorial apex -> U-shaped notch -> petrous apex crossing (±2.18, 0.20, -1.52)
+          var freeCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 1.85, -4.10),
+            new THREE.Vector3(s * 1.05, 1.48, -3.75),
+            new THREE.Vector3(s * 1.75, 0.88, -2.90),
+            new THREE.Vector3(s * 2.08, 0.36, -2.10),
+            new THREE.Vector3(s * 2.18, 0.18, -1.52)
+          ]);
+
+          // Attached margin: posterior confluence -> transverse sinus -> petrous ridge -> petrous apex (±2.18, 0.02, -1.52)
+          var attachCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 1.05, -5.85),
+            new THREE.Vector3(s * 2.75, 0.62, -5.45),
+            new THREE.Vector3(s * 5.05, -0.05, -4.45),
+            new THREE.Vector3(s * 5.12, -0.36, -3.48),
+            new THREE.Vector3(s * 3.65, -0.18, -2.48),
+            new THREE.Vector3(s * 2.18, 0.02, -1.52)
+          ]);
+
+          for (var i = 0; i <= uSegs; i++) {
+            var u = i / uSegs;
+            var pFree = freeCurve.getPoint(u);
+            var pAttach = attachCurve.getPoint(u);
+            for (var j = 0; j <= vSegs; j++) {
+              var v = j / vSegs;
+              var p = new THREE.Vector3().lerpVectors(pFree, pAttach, v);
+              var dome = Math.sin(v * Math.PI) * (0.24 * (1 - u * 0.65));
+              p.y += dome;
+              positions.push(p.x, p.y, p.z);
+            }
+          }
+
+          for (var i2 = 0; i2 < uSegs; i2++) {
+            for (var j2 = 0; j2 < vSegs; j2++) {
+              var a = i2 * (vSegs + 1) + j2;
+              var b = (i2 + 1) * (vSegs + 1) + j2;
+              var c = (i2 + 1) * (vSegs + 1) + (j2 + 1);
+              var d = i2 * (vSegs + 1) + (j2 + 1);
+              indices.push(a, b, d, b, c, d);
+            }
+          }
+
+          var geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geo.setIndex(indices);
+          geo.computeVertexNormals();
+
+          var mat = new THREE.MeshPhysicalMaterial({
+            color: 0xd8dce8,
+            roughness: 0.36,
+            metalness: 0.05,
+            clearcoat: 0.22,
+            transparent: true,
+            opacity: 0.35,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+
+          var mesh = new THREE.Mesh(geo, mat);
+          scene.add(mesh);
+          registerMesh('tentorium', mesh, {
+            side: sideLabel(s),
+            isDura: true,
+            duraTransOpacity: 0.35,
+            duraOpaqueOpacity: 0.92
+          });
+        }
+
+        createTentoriumLeaf(1);  // Left leaf (+X)
+        createTentoriumLeaf(-1); // Right leaf (-X)
+
+        // Midline Straight Sinus / Falcotentorial Ridge
+        var straightSinus = createTube(
+          [[0, 1.86, -4.10], [0, 1.52, -4.95], [0, 1.06, -5.85]],
+          0.072,
+          new THREE.MeshStandardMaterial({
+            color: 0x94a3b8,
+            roughness: 0.4,
+            transparent: true,
+            opacity: 0.55
+          })
+        );
+        scene.add(straightSinus);
+        registerMesh('tentorium', straightSinus, {
+          side: 'midline',
+          isDura: true,
+          duraTransOpacity: 0.55,
+          duraOpaqueOpacity: 0.95
+        });
+
+        // -----------------------------------------------------------------------
+        // 5C. BILATERAL 3D TENTORIAL CROSSING & OCULOMOTOR TRIANGLES (HAKUBA'S)
+        // -----------------------------------------------------------------------
+        [-1, 1].forEach(function (s) {
+          var side = sideLabel(s);
+
+          // 1) Anterior Petroclinoid Fold (APF): Free Margin crossing ABOVE & LATERAL -> ACP
+          var antFold = createTube(
+            [
+              [s * 2.08, 0.36, -2.10],
+              [s * 2.20, 0.22, -1.52], // Clearly superior & lateral at crossing
+              [s * 1.98, 0.40, -0.52],
+              [s * 1.66, 0.58,  0.48],
+              [s * 1.35, 0.72,  1.35]  // ACP
+            ],
+            0.058,
+            new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.30, metalness: 0.12 })
+          );
+          scene.add(antFold);
+          registerMesh('ant_petroclinoid', antFold, { side: side });
+
+          // 2) Posterior Petroclinoid Fold (PPF): Attached Margin passing UNDER crossing -> PCP
+          var postFold = createTube(
+            [
+              [s * 2.55, -0.04, -1.78],
+              [s * 2.18,  0.02, -1.52], // Clearly inferior at crossing
+              [s * 1.50,  0.29, -0.88],
+              [s * 0.85,  0.54, -0.25]  // PCP
+            ],
+            0.058,
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.30, metalness: 0.12 })
+          );
+          scene.add(postFold);
+          registerMesh('post_petroclinoid', postFold, { side: side });
+
+          // 3) Interclinoid Fold (ICF): ACP <-> PCP (Medial Border)
+          var interFold = createTube(
+            [
+              [s * 1.35, 0.72,  1.35],
+              [s * 1.10, 0.64,  0.55],
+              [s * 0.85, 0.54, -0.25]
+            ],
+            0.054,
+            new THREE.MeshStandardMaterial({ color: 0x818cf8, roughness: 0.30, metalness: 0.12 })
+          );
+          scene.add(interFold);
+          registerMesh('interclinoid', interFold, { side: side });
+
+          // 4) Translucent Glowing Oculomotor Triangle Roof Surface bounded by APF, PPF, ICF
+          var vACP = new THREE.Vector3(s * 1.35, 0.72,  1.35);
+          var vPCP = new THREE.Vector3(s * 0.85, 0.54, -0.25);
+          var vPA  = new THREE.Vector3(s * 2.18, 0.14, -1.52);
+
+          var segs = 12;
+          var pos = [];
+          var idx = [];
+          var map = [];
+          var vc = 0;
+
+          for (var ti = 0; ti <= segs; ti++) {
+            map[ti] = [];
+            for (var tj = 0; tj <= segs - ti; tj++) {
+              var a = ti / segs;
+              var b = tj / segs;
+              var c = 1 - a - b;
+              var pt = new THREE.Vector3()
+                .addScaledVector(vACP, a)
+                .addScaledVector(vPCP, b)
+                .addScaledVector(vPA, c);
+              pt.y -= (27 * a * b * c) * 0.045;
+              pos.push(pt.x, pt.y, pt.z);
+              map[ti][tj] = vc++;
+            }
+          }
+          for (var ti2 = 0; ti2 < segs; ti2++) {
+            for (var tj2 = 0; tj2 < segs - ti2; tj2++) {
+              idx.push(map[ti2][tj2], map[ti2 + 1][tj2], map[ti2][tj2 + 1]);
+              if (tj2 < segs - ti2 - 1) {
+                idx.push(map[ti2 + 1][tj2], map[ti2 + 1][tj2 + 1], map[ti2][tj2 + 1]);
+              }
+            }
+          }
+
+          var triGeo = new THREE.BufferGeometry();
+          triGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          triGeo.setIndex(idx);
+          triGeo.computeVertexNormals();
+
+          var triMat = new THREE.MeshPhysicalMaterial({
+            color: 0x2dd4bf,
+            emissive: 0x0d9488,
+            emissiveIntensity: 0.36,
+            roughness: 0.22,
+            transparent: true,
+            opacity: 0.35,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+          var triMesh = new THREE.Mesh(triGeo, triMat);
+          scene.add(triMesh);
+          registerMesh('oculomotor_triangle', triMesh, { side: side, isTriangleOverlay: true });
+
+          // Crisp glowing perimeter outline
+          var borderGeo = new THREE.BufferGeometry().setFromPoints([vACP, vPCP, vPA, vACP]);
+          var borderMat = new THREE.LineBasicMaterial({
+            color: 0x5eead4,
+            transparent: true,
+            opacity: 0.85
+          });
+          var borderLine = new THREE.Line(borderGeo, borderMat);
+          scene.add(borderLine);
+          registerMesh('oculomotor_triangle', borderLine, { side: side, isTriangleOverlay: true });
+        });
+
+        // -----------------------------------------------------------------------
+        // 5D. MIDLINE DIAPHRAGMA SELLAE, PITUITARY STALK & PITUITARY GLAND
+        // -----------------------------------------------------------------------
+        var diaphShape = new THREE.Shape();
+        diaphShape.absellipse(0, 0, 1.05, 0.78, 0, Math.PI * 2, false, 0);
+        var diaphHole = new THREE.Path();
+        diaphHole.absellipse(0, 0, 0.22, 0.20, 0, Math.PI * 2, true, 0);
+        diaphShape.holes.push(diaphHole);
+
+        var diaphGeo = new THREE.ShapeGeometry(diaphShape, 36);
+        diaphGeo.rotateX(-Math.PI / 2);
+        var diaphMesh = new THREE.Mesh(
+          diaphGeo,
+          new THREE.MeshPhysicalMaterial({
+            color: 0xd8dce8,
+            roughness: 0.38,
+            transparent: true,
+            opacity: 0.40,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        diaphMesh.position.set(0, 0.56, 0.48);
+        scene.add(diaphMesh);
+        registerMesh('diaphragma_sellae', diaphMesh, {
+          side: 'midline',
+          isDura: true,
+          duraTransOpacity: 0.40,
+          duraOpaqueOpacity: 0.92
+        });
+
+        function pitMat() {
+          return new THREE.MeshStandardMaterial({ color: 0xf4a7b9, roughness: 0.45 });
+        }
+        var stalk = createTube([[0, 1.02, 0.52], [0, 0.56, 0.48], [0, -0.05, 0.42]], 0.09, pitMat());
+        scene.add(stalk);
+        registerMesh('diaphragma_sellae', stalk, { side: 'midline' });
+
+        var glandGeo = new THREE.SphereGeometry(0.32, 22, 16);
+        glandGeo.scale(1.35, 0.85, 1.05);
+        var gland = new THREE.Mesh(glandGeo, pitMat());
+        gland.position.set(0, -0.22, 0.42);
+        scene.add(gland);
+        registerMesh('diaphragma_sellae', gland, { side: 'midline' });
+
+        // -----------------------------------------------------------------------
+        // 5E. BILATERAL CAVERNOUS SINUSES, INTERCAVERNOUS CHANNELS & SPS
+        // -----------------------------------------------------------------------
+        [-1, 1].forEach(function (s) {
+          var side = sideLabel(s);
+
+          var cavGeo = new THREE.SphereGeometry(0.76, 28, 22);
+          cavGeo.scale(0.86, 0.66, 1.38);
+          var cavMesh = new THREE.Mesh(
+            cavGeo,
+            new THREE.MeshPhysicalMaterial({
+              color: 0x3b82f6,
+              roughness: 0.28,
+              metalness: 0.05,
+              transparent: true,
+              opacity: 0.30,
+              depthWrite: false
+            })
+          );
+          cavMesh.position.set(s * 1.48, 0.04, 0.54);
+          scene.add(cavMesh);
+          registerMesh('cavernous_sinus', cavMesh, {
+            side: side,
+            isDura: true,
+            duraTransOpacity: 0.30,
+            duraOpaqueOpacity: 0.72
+          });
+
+          var sps = createTube(
+            [
+              [s * 2.02,  0.02, -1.42],
+              [s * 2.95, -0.10, -2.02],
+              [s * 4.05, -0.24, -2.75],
+              [s * 5.08, -0.36, -3.45]
+            ],
+            0.075,
+            new THREE.MeshPhysicalMaterial({ color: 0x2563eb, roughness: 0.28, clearcoat: 0.28 })
+          );
+          scene.add(sps);
+          registerMesh('sup_petrosal_sinus', sps, { side: side });
+        });
+
+        // Anterior & Posterior Intercavernous Sinuses
+        [1.02, -0.05].forEach(function (zPos) {
+          var interCav = createTube(
+            [[-1.15, 0.12, zPos], [0, 0.18, zPos + (zPos > 0 ? 0.08 : -0.05)], [1.15, 0.12, zPos]],
+            0.065,
+            new THREE.MeshPhysicalMaterial({
+              color: 0x3b82f6,
+              roughness: 0.30,
+              transparent: true,
+              opacity: 0.42,
+              depthWrite: false
+            })
+          );
+          scene.add(interCav);
+          registerMesh('cavernous_sinus', interCav, {
+            side: 'midline',
+            isDura: true,
+            duraTransOpacity: 0.42,
+            duraOpaqueOpacity: 0.78
+          });
+        });
+
+        // -----------------------------------------------------------------------
+        // 5F. BILATERAL INTERNAL CAROTID ARTERIES (ICA S-SHAPED SIPHON)
+        // -----------------------------------------------------------------------
+        [-1, 1].forEach(function (s) {
+          var side = sideLabel(s);
+          function icaMat() {
+            return new THREE.MeshPhysicalMaterial({
+              color: 0xef4444,
+              roughness: 0.25,
+              metalness: 0.06,
+              clearcoat: 0.38
+            });
+          }
+
+          var ica = createTube(
+            [
+              [s * 1.55, -0.85, -0.82], // Foramen lacerum / petrous entry
+              [s * 1.32, -0.15, -0.32], // Posterior vertical & posterior genu beneath Oculomotor Triangle
+              [s * 1.28, -0.14,  0.85], // Horizontal cavernous segment
+              [s * 1.12,  0.34,  1.22], // Anterior genu medial to ACP
+              [s * 0.96,  0.98,  0.95], // Supraclinoid ICA piercing distal dural ring
+              [s * 1.05,  1.32,  0.82]  // Terminal bifurcation stem
+            ],
+            0.145,
+            icaMat(),
+            64,
+            20
+          );
+          scene.add(ica);
+          registerMesh('ica', ica, { side: side });
+
+          // Ophthalmic Artery bud
+          var oph = createTube(
+            [[s * 1.04, 0.72, 1.12], [s * 0.92, 0.78, 1.58], [s * 0.88, 0.80, 1.92]],
+            0.045,
+            icaMat(),
+            16,
+            10
+          );
+          scene.add(oph);
+          registerMesh('ica', oph, { side: side });
+
+          // MCA & ACA bifurcation stubs
+          var mca = createTube(
+            [[s * 1.05, 1.32, 0.82], [s * 1.68, 1.40, 0.88], [s * 2.25, 1.44, 0.95]],
+            0.095,
+            icaMat(),
+            20,
+            14
+          );
+          var aca = createTube(
+            [[s * 1.05, 1.32, 0.82], [s * 0.55, 1.38, 1.02], [s * 0.14, 1.42, 1.18]],
+            0.082,
+            icaMat(),
+            20,
+            14
+          );
+          scene.add(mca);
+          scene.add(aca);
+          registerMesh('ica', mca, { side: side });
+          registerMesh('ica', aca, { side: side });
+        });
+
+        // -----------------------------------------------------------------------
+        // 5G. BILATERAL CRANIAL NERVES (ANATOMICAL YELLOW-GOLD FIBERS)
+        // -----------------------------------------------------------------------
+        // CN II: Optic Chiasm, Optic Nerves & Optic Tracts
+        function cn2Mat() {
+          return new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.36, metalness: 0.05 });
+        }
+        var chiasm = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.16, 0.36), cn2Mat());
+        chiasm.position.set(0, 1.08, 0.82);
+        scene.add(chiasm);
+        registerMesh('cn2', chiasm, { side: 'midline' });
+
+        [-1, 1].forEach(function (s) {
+          var side = sideLabel(s);
+          var opticNerve = createTube(
+            [[s * 0.24, 1.07, 0.92], [s * 0.62, 1.02, 1.52], [s * 0.95, 0.95, 2.25]],
+            0.11,
+            cn2Mat()
+          );
+          var opticTract = createTube(
+            [[s * 0.28, 1.07, 0.72], [s * 0.78, 1.05, 0.15], [s * 1.25, 1.02, -0.52]],
+            0.095,
+            cn2Mat()
+          );
+          scene.add(opticNerve);
+          scene.add(opticTract);
+          registerMesh('cn2', opticNerve, { side: side });
+          registerMesh('cn2', opticTract, { side: side });
+        });
+
+        // Bilateral CN III, CN IV, CN V (+ Meckel's Cave), CN VI
+        [-1, 1].forEach(function (s) {
+          var side = sideLabel(s);
+
+          // CN III: Oculomotor Nerve piercing EXACT center of Oculomotor Triangle via Oculomotor Porus
+          // Centroid of (±1.35,0.72,1.35), (±0.85,0.54,-0.25), (±2.18,0.14,-1.52) = (±1.46, 0.46, -0.14)
+          var cn3 = createTube(
+            [
+              [s * 0.42, 0.48, -1.85], // Interpeduncular fossa
+              [s * 1.02, 0.48, -0.92],
+              [s * 1.46, 0.43, -0.14], // Pierces directly through center of Oculomotor Triangle
+              [s * 1.75, 0.30,  1.05], // Upper lateral cavernous wall
+              [s * 1.82, 0.32,  2.15]  // Toward superior orbital fissure
+            ],
+            0.078,
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.32, metalness: 0.06 })
+          );
+          scene.add(cn3);
+          registerMesh('cn3', cn3, { side: side });
+
+          // Visible Oculomotor Porus dural cuff ring
+          var porusRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.118, 0.030, 12, 24),
+            new THREE.MeshStandardMaterial({
+              color: 0x5eead4,
+              roughness: 0.30,
+              emissive: 0x0f766e,
+              emissiveIntensity: 0.38
+            })
+          );
+          porusRing.position.set(s * 1.46, 0.43, -0.14);
+          porusRing.rotation.set(Math.PI / 2 - 0.15, s * 0.25, 0);
+          scene.add(porusRing);
+          registerMesh('cn3', porusRing, { side: side });
+
+          // CN IV: Trochlear Nerve — slender, hugging immediately INFERIOR to Tentorial Free Margin / APF
+          var cn4 = createTube(
+            [
+              [s * 1.25, 0.26, -2.95],
+              [s * 2.02, 0.16, -1.95], // Immediately inferior to free margin
+              [s * 2.06, 0.08, -1.36], // Pierces dura at posterolateral angle beneath crossing
+              [s * 1.85, 0.12,  1.05], // Lateral cavernous wall below CN III
+              [s * 1.90, 0.18,  2.15]
+            ],
+            0.035,
+            new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.34, metalness: 0.05 })
+          );
+          scene.add(cn4);
+          registerMesh('cn4', cn4, { side: side });
+
+          // CN V: Trigeminal Nerve, Meckel's Cave, Ganglion & V1/V2/V3
+          function cn5Mat() {
+            return new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.36, metalness: 0.05 });
+          }
+          var cn5Root = createTube(
+            [
+              [s * 1.55, -0.68, -2.55],
+              [s * 2.15, -0.46, -1.55], // Beneath Superior Petrosal Sinus
+              [s * 2.38, -0.44, -0.68]  // Entering Meckel's Cave
+            ],
+            0.12,
+            cn5Mat()
+          );
+          scene.add(cn5Root);
+          registerMesh('cn5', cn5Root, { side: side });
+
+          var gangGeo = new THREE.SphereGeometry(0.26, 20, 16);
+          gangGeo.scale(1.12, 0.62, 1.38);
+          var gang = new THREE.Mesh(gangGeo, cn5Mat());
+          gang.position.set(s * 2.38, -0.44, -0.52);
+          scene.add(gang);
+          registerMesh('cn5', gang, { side: side });
+
+          var meckelGeo = new THREE.SphereGeometry(0.34, 20, 16);
+          meckelGeo.scale(1.15, 0.68, 1.48);
+          var meckel = new THREE.Mesh(
+            meckelGeo,
+            new THREE.MeshPhysicalMaterial({
+              color: 0xd8dce8,
+              roughness: 0.35,
+              transparent: true,
+              opacity: 0.28,
+              depthWrite: false
+            })
+          );
+          meckel.position.set(s * 2.38, -0.42, -0.58);
+          scene.add(meckel);
+          registerMesh('cn5', meckel, {
+            side: side,
+            isDura: true,
+            duraTransOpacity: 0.28,
+            duraOpaqueOpacity: 0.85
+          });
+
+          var v1 = createTube([[s * 2.30, -0.38, -0.35], [s * 1.98, -0.06, 0.85], [s * 1.92, 0.04, 2.08]], 0.056, cn5Mat());
+          var v2 = createTube([[s * 2.38, -0.44, -0.28], [s * 2.36, -0.42, 0.78], [s * 2.38, -0.38, 1.62]], 0.062, cn5Mat());
+          var v3 = createTube([[s * 2.46, -0.50, -0.42], [s * 2.68, -0.88, -0.18], [s * 2.80, -1.28, 0.05]], 0.066, cn5Mat());
+          scene.add(v1);
+          scene.add(v2);
+          scene.add(v3);
+          registerMesh('cn5', v1, { side: side });
+          registerMesh('cn5', v2, { side: side });
+          registerMesh('cn5', v3, { side: side });
+
+          // CN VI: Abducens Nerve ascending clivus -> Dorello's canal -> cavernous sinus lateral to ICA
+          var cn6 = createTube(
+            [
+              [s * 0.52, -1.15, -1.78],
+              [s * 1.28, -0.42, -0.82],
+              [s * 1.56, -0.14,  0.82],
+              [s * 1.75,  0.06,  2.10]
+            ],
+            0.038,
+            new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.34, metalness: 0.05 })
+          );
+          scene.add(cn6);
+          registerMesh('cn6', cn6, { side: side });
+        });
+
+        // -----------------------------------------------------------------------
+        // 6. CAMERA PRESETS & IMMEDIATE DRAG/SCROLL CANCELLATION
+        // -----------------------------------------------------------------------
+        controls.addEventListener('start', function () {
+          camAnim = null;
+        });
+
+        function animateCameraTo(presetKey) {
+          var preset = CAMERA_PRESETS[presetKey] || CAMERA_PRESETS.superior;
+          camAnim = {
+            startPos: camera.position.clone(),
+            endPos: preset.pos.clone(),
+            startTarget: controls.target.clone(),
+            endTarget: preset.target.clone(),
+            startTime: performance.now(),
+            duration: 650
+          };
+
+          var camBtns = document.querySelectorAll('.cam-btn');
+          for (var i = 0; i < camBtns.length; i++) {
+            var btn = camBtns[i];
+            var active = btn.dataset.preset === presetKey;
+            btn.classList.toggle('border-teal-500/60', active);
+            btn.classList.toggle('bg-teal-500/15', active);
+            btn.classList.toggle('border-slate-700/80', !active);
+            btn.classList.toggle('bg-slate-800/60', !active);
+          }
+        }
+
+        var presetButtons = document.querySelectorAll('.cam-btn');
+        for (var pb = 0; pb < presetButtons.length; pb++) {
+          (function (btn) {
+            btn.addEventListener('click', function () {
+              animateCameraTo(btn.dataset.preset);
+            });
+          })(presetButtons[pb]);
+        }
+
+        // -----------------------------------------------------------------------
+        // 7. RAYCASTING (MOUSE HOVER + CLICK/TAP SELECTION)
+        // -----------------------------------------------------------------------
+        var raycaster = new THREE.Raycaster();
+        var pointer = new THREE.Vector2();
+        var pointerDownPos = { x: 0, y: 0 };
+
+        function getHit(clientX, clientY) {
+          var rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          var visibleClickables = clickableMeshes.filter(function (m) { return m.visible; });
+          var hits = raycaster.intersectObjects(visibleClickables, false);
+          return hits.length > 0 ? hits[0].object : null;
+        }
+
+        renderer.domElement.addEventListener('pointermove', function (e) {
+          if (e.pointerType === 'mouse') {
+            var hit = getHit(e.clientX, e.clientY);
+            container.classList.toggle('hover-target', !!hit);
+          }
+        });
+
+        renderer.domElement.addEventListener('pointerdown', function (e) {
+          pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('pointerup', function (e) {
+          var dx = e.clientX - pointerDownPos.x;
+          var dy = e.clientY - pointerDownPos.y;
+          if (Math.sqrt(dx * dx + dy * dy) >= 6) return; // Ignore drag/rotate gestures
+
+          var hit = getHit(e.clientX, e.clientY);
+          if (hit && hit.userData.structureId) {
+            selectStructure(hit.userData.structureId, hit.userData.side);
+          } else if (state.selectedId !== null) {
+            state.selectedId = null;
+            state.clickedSide = null;
+            applyVisualState();
+          }
+        });
+
+        // -----------------------------------------------------------------------
+        // 8. DISPLAY TOGGLE BINDINGS
+        // -----------------------------------------------------------------------
+        var btnAxes = document.getElementById('toggle-axes');
+        var btnGrid = document.getElementById('toggle-grid');
+        var btnDura = document.getElementById('toggle-dura');
+        var btnTri = document.getElementById('toggle-triangle');
+        var btnShowAll = document.getElementById('btn-show-all');
+
+        if (btnAxes) {
+          btnAxes.addEventListener('click', function () {
+            state.showAxes = !state.showAxes;
+            if (axesHelper) axesHelper.visible = state.showAxes;
+            setToggleStyle(btnAxes, state.showAxes, 'border-sky-500/60', 'bg-sky-500/15 hover:bg-sky-500/25', 'bg-sky-400');
+          });
+        }
+        if (btnGrid) {
+          btnGrid.addEventListener('click', function () {
+            state.showGrid = !state.showGrid;
+            if (gridHelper) gridHelper.visible = state.showGrid;
+            setToggleStyle(btnGrid, state.showGrid, 'border-sky-500/60', 'bg-sky-500/15 hover:bg-sky-500/25', 'bg-sky-400');
+          });
+        }
+        if (btnDura) {
+          btnDura.addEventListener('click', function () {
+            state.transparentDura = !state.transparentDura;
+            setToggleStyle(btnDura, state.transparentDura, 'border-emerald-500/60', 'bg-emerald-500/15 hover:bg-emerald-500/25', 'bg-emerald-400');
+            applyVisualState();
+          });
+        }
+        if (btnTri) {
+          btnTri.addEventListener('click', function () {
+            state.triangleHighlight = !state.triangleHighlight;
+            setToggleStyle(btnTri, state.triangleHighlight, 'border-teal-500/60', 'bg-teal-500/15 hover:bg-teal-500/25', 'bg-teal-400');
+            applyVisualState();
+          });
+        }
+        var sideFilterBtns = document.querySelectorAll('.side-btn');
+        for (var sf = 0; sf < sideFilterBtns.length; sf++) {
+          (function (btn) {
+            btn.addEventListener('click', function () {
+              state.sideFilter = btn.dataset.side;
+              applyVisualState();
+            });
+          })(sideFilterBtns[sf]);
+        }
+
+        if (btnShowAll) {
+          btnShowAll.addEventListener('click', function () {
+            state.selectedId = null;
+            state.clickedSide = null;
+            state.sideFilter = 'both';
+            state.hiddenIds = {};
+            applyVisualState();
+          });
+        }
+
+        // -----------------------------------------------------------------------
+        // 9. RESPONSIVE RESIZE & ANIMATION LOOP
+        // -----------------------------------------------------------------------
+        function handleResize() {
+          if (!renderer || !camera || !container) return;
+          var w = container.clientWidth || window.innerWidth;
+          var h = container.clientHeight || 420;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+
+        window.addEventListener('resize', handleResize);
+        if (typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(handleResize).observe(container);
+        }
+        window.addEventListener('orientationchange', function () {
+          setTimeout(handleResize, 150);
+        });
+
+        function animate(now) {
+          requestAnimationFrame(animate);
+          if (camAnim) {
+            var t = Math.min(1, (now - camAnim.startTime) / camAnim.duration);
+            var ease = 1 - Math.pow(1 - t, 3);
+            camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+            controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+            if (t >= 1) camAnim = null;
+          }
+          controls.update();
+          renderer.render(scene, camera);
+        }
+
+        applyVisualState();
+        setStatus(true, 'WebGL Ready · Bilateral 3D');
+        animate(performance.now());
+      }
+
+      // Start everything once window & CDN scripts finish loading
+      window.addEventListener('load', function () {
+        buildStructureChips();
+        updateDetailCard();
+        setupDownloadButton();
+        initThreeScene();
+      });
+    })();
+  </script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "structure-groups-container", "chipSel": ".structure-chip", "grpSel": "#structure-groups-container > div", "eyeSel": ".eye-btn, button:last-of-type", "hidCls": ["opacity-45", "is-off", "hidden-item"], "hasBatch": true, "isGuide": false};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+
+<script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 5-2｜Meninges & Dural Reflections", "title": "📝 動眼神經三角、小腦天幕與硬腦膜｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105 / BM109)</h4>\n              <ul>\n                <li><strong>Dura Mater (硬腦膜) 兩層結構</strong>：外層 <strong>Periosteal Layer (骨膜層)</strong>、內層 <strong>Meningeal Layer (腦膜層)</strong>；兩層分開處即為 <strong>Dural Venous Sinuses (硬腦膜靜脈竇)</strong>；正常情況下無 Epidural Space (硬膜外腔)。</li>\n                <li><strong>Arachnoid vs. Pia Mater（BM109C-18）</strong>：<strong>Arachnoid Mater (蜘蛛膜)</strong> 像保鮮膜包在表面、<strong>不會伸入 Sulcus (腦溝)</strong>；<strong>Pia Mater (軟腦膜)</strong> 才緊貼腦溝走。</li>\n                <li><strong>四大硬腦膜皺褶 (Dural Reflections) 附著與內含靜脈竇</strong>：\n                  <strong>Falx Cerebri (大腦鐮)</strong> 前附篩骨 <strong>Crista Galli (雞冠)</strong>，上緣包 <strong>Superior Sagittal Sinus (上矢狀竇)</strong>、下緣包 <strong>Inferior Sagittal Sinus (下矢狀竇)</strong>；\n                  <strong>Tentorium Cerebelli (小腦天幕)</strong> 前附蝶骨 <strong>Anterior &amp; Posterior Clinoid Processes (前後床突)</strong>，後緣夾 <strong>Transverse Sinus (橫竇)</strong>、岩部上緣夾 <strong>Superior Petrosal Sinus (上岩竇)</strong>；\n                  <strong>Falx Cerebelli (小腦鐮)</strong> 分隔左右小腦半球，內含 <strong>Occipital Sinus (枕竇)</strong>；\n                  <strong>Diaphragma Sellae (鞍隔)</strong> 蓋於腦垂體上方。</li>\n                <li><strong>硬腦膜感覺神經 (Dural Innervation)</strong>：<strong>Trigeminal Nerve (CN V1 Tentorial Nerve, CN V2, CN V3 Nervus Spinosus)</strong>，後顱窩另有 <strong>Vagus Nerve (CN X)</strong> 與 <strong>Upper Cervical Nerves (C1–C3)</strong>。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>BM109C-18 陷阱</strong>：選項寫「<strong>Transverse Sinus (橫竇)</strong> 位於 <strong>Falx Cerebelli (小腦鐮)</strong>」→ <strong>錯！</strong>橫竇在 <strong>Tentorium Cerebelli (小腦天幕)</strong> 後緣，小腦鐮裡只有小小的 <strong>Occipital Sinus (枕竇)</strong>。</li>\n                <li><strong>M105C-25 陷阱</strong>：問何者不參與硬腦膜感覺 → 選 <strong>Accessory Nerve (CN XI, 副神經)</strong>（純運動神經）。</li>\n                <li><strong>假名詞陷阱（M105C-9）</strong>：沒有「Tentorium Cerebri」這個名詞！帳篷只蓋在小腦上（Tentorium <strong>Cerebelli</strong>）。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>皺褶對應靜脈竇</strong>：「<strong>大鐮上下矢、天幕橫上岩、小鐮只有枕</strong>」（Falx cerebri → SSS/ISS；Tentorium cerebelli → Transverse/SPS；Falx cerebelli → Occipital sinus）。</li>\n              <li><strong>蜘蛛網不鑽縫</strong>：「<strong>蜘蛛 (Arachnoid) 結網只架橋、軟腦膜 (Pia) 才進腦溝</strong>」。</li>\n            </ul>\n          </div>\n        "};
+  function buildAndMount() {
+    if (document.getElementById('atlas-exam-hints')) return;
+    const candidates = [
+      '#panel-scroll > .max-w-7xl',
+      '#panel-scroll > .panel-inner',
+      '#panel-scroll',
+      '#control-panel > .panel-inner',
+      '#control-panel > .panel-container',
+      '#control-panel',
+      '#bottom-panel > .max-w-7xl',
+      '#bottom-panel',
+      '#bottom-scroll > .max-w-7xl',
+      '#bottom-scroll',
+      '#control-section > .max-w-7xl',
+      '#control-section',
+      '#panel-wrap > .panel-inner',
+      '#panel-wrap',
+      'main.controls-wrapper',
+      '#mainScroll',
+      'main.main-wrap',
+      'main.container',
+      'main'
+    ];
+    let target = null;
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (el) { target = el; break; }
+    }
+    if (!target) target = document.body;
+
+    const details = document.createElement('details');
+    details.id = 'atlas-exam-hints';
+    details.className = 'atlas-exam-card';
+    details.open = true;
+    details.innerHTML = `
+      <summary>
+        <span class="atlas-exam-sum-left">
+          <span>${EXAM_CFG.title}</span>
+          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+        </span>
+        <span class="atlas-exam-chev"></span>
+      </summary>
+      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+    `;
+    target.appendChild(details);
+
+    if (!document.querySelector('.atlas-exam-jump-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-exam-jump-btn';
+      btn.textContent = '📝 考點提示';
+      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+      btn.addEventListener('click', () => {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        details.classList.add('pulse-hl');
+        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+      });
+      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+      if (bar) {
+        bar.appendChild(btn);
+      } else {
+        const chipSearch = document.getElementById('chip-search-input');
+        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+        if (hdr) hdr.appendChild(btn);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+})();
+</script>
+
+</body>
+</html>

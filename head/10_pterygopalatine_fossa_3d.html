@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10_pterygopalatine_fossa_3d — Bilateral Pterygopalatine Fossa 3D Atlas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Standard Three.js r128 & OrbitControls (No importmap for maximum offline/mobile compatibility) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root[data-theme="dark"] {
+      --bg-page: #05070b;
+      --bg-panel: #0d121c;
+      --bg-subpanel: #090d14;
+      --bg-chip: #121926;
+      --bg-chip-hover: #192336;
+      --bg-chip-active: #172554;
+      --border-main: #1e293b;
+      --border-subtle: #151e2d;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-ring: rgba(59, 130, 246, 0.38);
+      --toggle-track: #263244;
+      --pearl-bg: rgba(120, 53, 15, 0.22);
+      --pearl-border: rgba(180, 83, 9, 0.42);
+      --pearl-title: #fbbf24;
+      --table-hover: rgba(37, 99, 235, 0.16);
+    }
+
+    :root[data-theme="light"] {
+      --bg-page: #f4f6f9;
+      --bg-panel: #ffffff;
+      --bg-subpanel: #f8fafc;
+      --bg-chip: #f1f5f9;
+      --bg-chip-hover: #e2e8f0;
+      --bg-chip-active: #dbeafe;
+      --border-main: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-ring: rgba(37, 99, 235, 0.24);
+      --toggle-track: #cbd5e1;
+      --pearl-bg: #fffbeb;
+      --pearl-border: #fde68a;
+      --pearl-title: #b45309;
+      --table-hover: rgba(37, 99, 235, 0.08);
+    }
+
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* 100% CLEAN FIXED TOP 3D VIEWPORT (52dvh) */
+    #viewport {
+      flex: 0 0 52dvh;
+      min-height: 240px;
+      width: 100%;
+      background-color: var(--bg-page);
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      border-bottom: 1px solid var(--border-main);
+    }
+    #viewport canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+    #bottom-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+    #bottom-scroll::-webkit-scrollbar { width: 8px; }
+    #bottom-scroll::-webkit-scrollbar-track { background: var(--bg-page); }
+    #bottom-scroll::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 999px; }
+    #viewport:active {
+      cursor: grabbing;
+    }
+
+    .panel-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-main);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .subpanel-card {
+      background-color: var(--bg-subpanel);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .pearl-card {
+      background-color: var(--pearl-bg);
+      border: 1px solid var(--pearl-border);
+    }
+    .pearl-title { color: var(--pearl-title); }
+    .text-primary { color: var(--text-primary); }
+    .text-secondary { color: var(--text-secondary); }
+    .text-muted { color: var(--text-muted); }
+
+    .seg-btn {
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-main);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+    }
+    .seg-btn:hover {
+      background-color: var(--bg-chip-hover);
+      border-color: #3b82f6;
+    }
+    .seg-btn.active {
+      background-color: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+    }
+    .seg-btn.active .seg-sub {
+      color: #dbeafe;
+    }
+
+    /* Split Structure Chip (Main Select + Eye Toggle) */
+    .struct-chip {
+      background-color: var(--bg-chip);
+      border: 1px solid var(--border-main);
+      transition: all 0.15s ease;
+    }
+    .struct-chip:hover {
+      border-color: #3b82f6;
+    }
+    .struct-chip.selected {
+      background-color: var(--bg-chip-active);
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px var(--accent-ring);
+    }
+    .struct-chip.hidden-item {
+      opacity: 0.48;
+    }
+    .eye-btn {
+      border-left: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .eye-btn:hover {
+      background-color: var(--bg-chip-hover);
+      color: var(--text-primary);
+    }
+
+    .toggle-track {
+      background-color: var(--toggle-track);
+      transition: background-color 0.2s ease;
+    }
+    .toggle-input:checked + .toggle-track {
+      background-color: #2563eb;
+    }
+    .toggle-thumb {
+      transform: translateX(0);
+      transition: transform 0.2s ease;
+    }
+    .toggle-input:checked + .toggle-track .toggle-thumb {
+      transform: translateX(18px);
+    }
+
+    .hierarchy-row {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .hierarchy-row:hover {
+      background-color: var(--table-hover);
+    }
+  
+    /* === UNIFIED V2 STRUCTURE SEARCH BAR === */
+    .atlas-usearch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px;
+      min-width: 150px;
+      background: #050810;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: #38bdf8; }
+    .atlas-usearch-cnt {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .atlas-usearch-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .atlas-usearch-btn:hover { background: #1e2f4d; border-color: #38bdf8; color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: #10b981; color: #a7f3d0; }
+    .atlas-usearch-hidden { display: none !important; }
+
+  
+    /* === LIGHT MODE FOR UNIFIED SEARCH BAR === */
+    body.light-mode .atlas-usearch-bar,
+    body.light-theme .atlas-usearch-bar,
+    html.light .atlas-usearch-bar,
+    html[data-theme="light"] .atlas-usearch-bar,
+    html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.light-mode .atlas-usearch-input,
+    body.light-theme .atlas-usearch-input,
+    html.light .atlas-usearch-input,
+    html[data-theme="light"] .atlas-usearch-input,
+    html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.light-mode .atlas-usearch-btn,
+    body.light-theme .atlas-usearch-btn,
+    html.light .atlas-usearch-btn,
+    html[data-theme="light"] .atlas-usearch-btn,
+    html.atlas-light .atlas-usearch-btn {
+      background: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    body.light-mode .atlas-usearch-btn.accent,
+    body.light-theme .atlas-usearch-btn.accent,
+    html.light .atlas-usearch-btn.accent,
+    html[data-theme="light"] .atlas-usearch-btn.accent,
+    html.atlas-light .atlas-usearch-btn.accent {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    body.light-mode .atlas-usearch-cnt,
+    body.light-theme .atlas-usearch-cnt,
+    html.light .atlas-usearch-cnt,
+    html[data-theme="light"] .atlas-usearch-cnt,
+    html.atlas-light .atlas-usearch-cnt {
+      color: #475569 !important;
+    }
+
+  </style>
+
+<style id="atlas-exam-hints-css">
+  .atlas-exam-card {
+    margin: 14px 0 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+
+</style>
+
+</head>
+<body>
+
+  <!-- TOP UNOBSTRUCTED 3D VIEWPORT (ZERO OVERLAYS / ZERO FLOATING TEXT) -->
+  <div id="viewport"></div>
+
+  <!-- INDEPENDENTLY SCROLLABLE BOTTOM CONTROLS (48dvh) -->
+  <div id="bottom-scroll">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+    <div id="cdn-error-banner" class="hidden panel-card rounded-xl p-3 border-red-500/60 bg-red-950/40 text-red-200 text-xs">3D Engine Load Error: Unable to load Three.js r128 CDN. Please check internet connection and reload.</div>
+
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3" style="border-bottom: 1px solid var(--border-main);">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-primary tracking-tight">
+          Bilateral Pterygopalatine Fossa (PPF) — 3D Interactive Atlas
+        </h1>
+        <p class="text-sm text-secondary mt-0.5">
+          雙側相接翼腭窩立體互動解剖圖：中線鼻腔與蝶骨體銜接・24 項結構獨立顯示／隱藏・由外而內空間層次解析
+        </p>
+      </div>
+      <div class="text-xs text-secondary panel-card rounded-xl px-3.5 py-2 self-start md:self-auto">
+        <span class="font-semibold text-primary">3D Controls:</span> Drag to orbit • Scroll/Pinch to zoom • Click mesh to focus
+        <div class="text-[11px] text-muted mt-0.5">拖曳旋轉 • 滾輪縮放 • 點擊模型聚焦，點擊眼睛圖示可單獨開關結構</div>
+      </div>
+    </header>
+
+    <!-- ROW 1: Laterality + Theme + Download Standalone HTML -->
+    <section class="panel-card rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-4">
+        <!-- Laterality Switcher -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-secondary uppercase tracking-wider">
+            Laterality <span class="font-normal text-muted">/ 雙側與左右切換</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-side-bilateral" class="seg-btn active px-3.5 py-1.5 rounded-xl text-left flex flex-col">
+              <span class="text-xs font-semibold leading-tight">Bilateral</span>
+              <span class="seg-sub text-[10px] text-muted leading-tight">雙側相接（預設）</span>
+            </button>
+            <button id="btn-side-right" class="seg-btn px-3.5 py-1.5 rounded-xl text-left flex flex-col">
+              <span class="text-xs font-semibold leading-tight">Right Side</span>
+              <span class="seg-sub text-[10px] text-muted leading-tight">右側</span>
+            </button>
+            <button id="btn-side-left" class="seg-btn px-3.5 py-1.5 rounded-xl text-left flex flex-col">
+              <span class="text-xs font-semibold leading-tight">Left Side</span>
+              <span class="seg-sub text-[10px] text-muted leading-tight">左側</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Theme Switcher -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-secondary uppercase tracking-wider">
+            Theme <span class="font-normal text-muted">/ 背景主題</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-theme-dark" class="seg-btn active px-3.5 py-1.5 rounded-xl text-left flex flex-col">
+              <span class="text-xs font-semibold leading-tight">Dark</span>
+              <span class="seg-sub text-[10px] text-muted leading-tight">黑底（預設）</span>
+            </button>
+            <button id="btn-theme-light" class="seg-btn px-3.5 py-1.5 rounded-xl text-left flex flex-col">
+              <span class="text-xs font-semibold leading-tight">Light</span>
+              <span class="seg-sub text-[10px] text-muted leading-tight">白底</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Download Standalone HTML -->
+      <button id="btn-download-html" class="px-4 py-2.5 rounded-xl border border-blue-500/70 bg-blue-600 hover:bg-blue-500 text-left transition flex flex-col justify-center shadow-md self-start lg:self-end">
+        <span class="text-xs font-semibold text-white leading-tight">Download Standalone HTML</span>
+        <span class="text-[11px] text-blue-100 leading-tight mt-0.5">下載獨立 HTML 檔（離線可直接開啟）</span>
+      </button>
+    </section>
+
+    <!-- ROW 2: Camera Presets -->
+    <section class="panel-card rounded-2xl p-4 space-y-2.5">
+      <div class="text-[11px] font-bold text-secondary uppercase tracking-wider">
+        Camera Presets <span class="font-normal text-muted">/ 相機預設視角（隨雙側／右側／左側自動調整）</span>
+      </div>
+      <div id="camera-presets" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- ROW 3: Display Toggles + Quick Actions + Axes Legend -->
+    <section class="panel-card rounded-2xl p-4 space-y-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Toggles -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1">
+          <label class="subpanel-card flex items-center justify-between gap-2.5 p-2.5 rounded-xl cursor-pointer select-none hover:border-blue-500/60">
+            <div class="flex flex-col">
+              <span class="text-xs font-semibold text-primary leading-tight">Axes</span>
+              <span class="text-[11px] text-muted leading-tight mt-0.5">軸向（預設關閉）</span>
+            </div>
+            <div class="relative inline-flex items-center shrink-0">
+              <input type="checkbox" id="toggle-axes" class="toggle-input sr-only" />
+              <div class="toggle-track w-10 h-5 rounded-full p-0.5 flex items-center">
+                <div class="toggle-thumb w-4 h-4 rounded-full bg-white shadow"></div>
+              </div>
+            </div>
+          </label>
+
+          <label class="subpanel-card flex items-center justify-between gap-2.5 p-2.5 rounded-xl cursor-pointer select-none hover:border-blue-500/60">
+            <div class="flex flex-col">
+              <span class="text-xs font-semibold text-primary leading-tight">Grid</span>
+              <span class="text-[11px] text-muted leading-tight mt-0.5">網格（預設關閉）</span>
+            </div>
+            <div class="relative inline-flex items-center shrink-0">
+              <input type="checkbox" id="toggle-grid" class="toggle-input sr-only" />
+              <div class="toggle-track w-10 h-5 rounded-full p-0.5 flex items-center">
+                <div class="toggle-thumb w-4 h-4 rounded-full bg-white shadow"></div>
+              </div>
+            </div>
+          </label>
+
+          <label class="subpanel-card flex items-center justify-between gap-2.5 p-2.5 rounded-xl cursor-pointer select-none hover:border-blue-500/60">
+            <div class="flex flex-col">
+              <span class="text-xs font-semibold text-primary leading-tight">Transparent Bones</span>
+              <span class="text-[11px] text-muted leading-tight mt-0.5">半透明骨骼（預設開啟）</span>
+            </div>
+            <div class="relative inline-flex items-center shrink-0">
+              <input type="checkbox" id="toggle-trans-bones" checked class="toggle-input sr-only" />
+              <div class="toggle-track w-10 h-5 rounded-full p-0.5 flex items-center">
+                <div class="toggle-thumb w-4 h-4 rounded-full bg-white shadow"></div>
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Quick Visibility & Focus Actions -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-reset-vis" class="seg-btn px-3.5 py-2 rounded-xl text-left flex flex-col">
+            <span class="text-xs font-semibold leading-tight">Reset All Visibility</span>
+            <span class="text-[10px] text-muted leading-tight">全部顯示</span>
+          </button>
+          <button id="btn-clear-focus" class="seg-btn px-3.5 py-2 rounded-xl text-left flex flex-col">
+            <span class="text-xs font-semibold leading-tight">Clear Focus</span>
+            <span class="text-[10px] text-muted leading-tight">取消聚焦</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Anatomical Axes Legend -->
+      <div class="subpanel-card rounded-xl px-3.5 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+        <span class="font-semibold text-primary">
+          Anatomical Axes <span class="font-normal text-muted">/ 3D 解剖軸向對照</span>:
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+          <strong class="text-primary">M/L (X)</strong>
+          <span class="text-muted">Midline X=0 • -X Right (右) / +X Left (左)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+          <strong class="text-primary">S/I (Y)</strong>
+          <span class="text-muted">+Y Superior (上) / -Y Inferior (下)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
+          <strong class="text-primary">A/P (Z)</strong>
+          <span class="text-muted">+Z Anterior (前) / -Z Posterior (後)</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- ROW 4: Bilingual Detail Card -->
+    <section id="detail-card" class="panel-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span id="detail-color-dot" class="w-3.5 h-3.5 rounded-full bg-blue-500 shrink-0"></span>
+            <h2 id="detail-en-title" class="text-lg sm:text-xl font-bold text-primary">
+              Bilateral Pterygopalatine Fossa (Overview)
+            </h2>
+          </div>
+          <p id="detail-zh-title" class="text-sm font-medium text-secondary mt-0.5 pl-6">
+            雙側翼腭窩總覽 — 點擊 3D 模型、下方結構標籤或空間層次表格以檢視詳細解剖說明
+          </p>
+        </div>
+        <span id="detail-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold subpanel-card text-blue-500 self-start">
+          Overview / 總覽
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-3 text-xs sm:text-sm" style="border-top: 1px solid var(--border-subtle);">
+        <div class="subpanel-card rounded-xl p-3.5">
+          <div class="text-[11px] font-bold text-blue-500 uppercase tracking-wider mb-1">
+            Spatial Boundaries / Course <span class="font-normal text-muted">/ 空間邊界與路徑</span>
+          </div>
+          <p id="detail-boundaries" class="text-secondary leading-relaxed">
+            Right (-X) and Left (+X) pterygopalatine fossae connect medially across the midline (X=0) nasal cavity and sphenoid body. Lateral-to-medial: (1) Pterygomaxillary fissure → (2) Pterygopalatine fossa → (3) Sphenopalatine foramen → Nasal cavity.
+          </p>
+        </div>
+        <div class="subpanel-card rounded-xl p-3.5">
+          <div class="text-[11px] font-bold text-cyan-500 uppercase tracking-wider mb-1">
+            Historical Naming Notes <span class="font-normal text-muted">/ 命名由來與舊稱</span>
+          </div>
+          <p id="detail-naming" class="text-secondary leading-relaxed">
+            Modern anatomy distinguishes the outer "pterygomaxillary fissure" (pterygoid + maxilla) from the inner "pterygopalatine fossa" (posterior pterygoid + deep medial palatine), avoiding confusion with old terms like "sphenomaxillary fissure" (actually the inferior orbital fissure).
+          </p>
+        </div>
+        <div class="pearl-card rounded-xl p-3.5">
+          <div class="text-[11px] font-bold pearl-title uppercase tracking-wider mb-1">
+            Clinical &amp; Exam Pearls <span class="font-normal opacity-80">/ 臨床與國考重點</span>
+          </div>
+          <p id="detail-pearl" class="text-secondary leading-relaxed">
+            Toggle individual bones or click the Eye icon on any of the 24 structures below to isolate the deep blue palatine perpendicular plate, CN V2 hitchhiking pathways, or 3rd part of Maxillary artery.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 5: Grouped Structure Selector Chips (Every structure individually toggleable!) -->
+    <section class="panel-card rounded-2xl p-5 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold text-primary uppercase tracking-wider">
+            Individual Structure Controls (24 Structures)
+            <span class="font-normal text-muted">/ 點擊標籤聚焦突顯・點擊右側眼睛圖示獨立顯示或隱藏</span>
+          </h2>
+        </div>
+      </div>
+      <div id="structure-chips-container" class="space-y-6"></div>
+    </section>
+
+    <!-- ROW 6: Lateral-to-Medial Spatial Hierarchy & Naming Logic Reference Panel -->
+    <section class="panel-card rounded-2xl p-5 space-y-5">
+      <div class="pb-3" style="border-bottom: 1px solid var(--border-subtle);">
+        <h2 class="text-base sm:text-lg font-bold text-primary">
+          Lateral-to-Medial Spatial Hierarchy &amp; Naming Logic
+        </h2>
+        <p class="text-xs sm:text-sm text-secondary mt-0.5">
+          由外而內空間層次與命名邏輯（點擊下方表格任一列可直接聚焦 3D 模型與切換視角）
+        </p>
+      </div>
+
+      <!-- Exact Anatomical Explanation -->
+      <div class="subpanel-card rounded-xl p-4 space-y-3 text-xs sm:text-sm text-secondary leading-relaxed">
+        <p>
+          <strong class="text-primary">門縫 vs. 底牆的空間關係：</strong>
+          最外面那道縫隙確實是 <strong class="text-primary">sphenoid bone（蝶骨）</strong> 和 <strong class="text-primary">maxilla（上頜骨）</strong> 夾出來的。從側面看過去，<strong class="text-sky-400">藍色的腭骨（Palatine bone）</strong>並不是夾出外緣的門框，而是退在更深處、透過門縫往裡面才看得到的<strong class="text-primary">內側底牆</strong>。
+        </p>
+        <p>
+          如果把視角當成「從頭骨側面往鼻腔深處走」，由外而內會依序經過三個構造，它們的命名剛好對應每一層實際構成邊界的骨頭：
+        </p>
+        <ul class="space-y-2.5 pl-4 list-disc">
+          <li>
+            <strong class="text-red-400">最外側的門縫：Pterygomaxillary fissure（翼上頜裂）</strong><br />
+            前緣是粉紅色的<strong class="text-primary">上頜骨</strong>，後緣是黃色的<strong class="text-primary">蝶骨翼突</strong>，連通外側的顳下窩（infratemporal fossa）。
+            <div class="mt-1 pl-3 border-l-2 border-slate-600/60 space-y-1 text-xs">
+              <div>• 因為貼在縫隙後緣的是蝶骨的「翼突」，所以精準命名為 <em>pterygo-maxillary</em>。</div>
+              <div>• 至於 <em>sphenomaxillary fissure（蝶上頜裂）</em> 這個名字，在舊解剖學裡已經被拿去稱呼上方的<strong class="text-amber-400">眶下裂（inferior orbital fissure）</strong>（由蝶骨大翼與上頜骨圍成）。</div>
+            </div>
+          </li>
+          <li>
+            <strong class="text-teal-400">走進門縫後的狹窄房間：Pterygopalatine fossa（翼腭窩）</strong><br />
+            穿過翼上頜裂進到裡面後，空間由三面骨牆圍成一個倒三角錐：前壁是<strong class="text-primary">上頜骨</strong>、後壁是<strong class="text-primary">蝶骨翼突</strong>、最深處的內壁是<strong class="text-sky-400">藍色的腭骨垂直板</strong>。
+            <div class="mt-1 pl-3 border-l-2 border-slate-600/60 space-y-1 text-xs">
+              <div>• 因為前後夾擊的骨頭確實是上頜骨和蝶骨，舊文獻裡其實也真的把這個窩叫作 <em>sphenomaxillary fossa（蝶上頜窩）</em> 或 <em>pterygomaxillary fossa（翼上頜窩）</em>。</div>
+              <div>• 現代標準解剖學改選「後壁（翼突）＋內壁（腭骨）」定名為 <em>pterygopalatine fossa</em>，剛好把「裡面的窩」跟「外面的縫（pterygomaxillary fissure）」的名字區分開來。</div>
+            </div>
+          </li>
+          <li>
+            <strong class="text-cyan-400">房間最深處的內側門洞：Sphenopalatine foramen（蝶腭孔）</strong><br />
+            開在最裡面那面<strong class="text-sky-400">腭骨內壁</strong>的頂端（蝶腭切跡），上方由<strong class="text-primary">蝶骨體</strong>封頂，穿過去就直接進入中央<strong class="text-primary">鼻腔</strong>。
+          </li>
+        </ul>
+      </div>
+
+      <!-- Clickable 3-Row Comparison Table -->
+      <div class="overflow-x-auto rounded-xl" style="border: 1px solid var(--border-main);">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="subpanel-card text-primary" style="border-bottom: 1px solid var(--border-main);">
+              <th class="py-3 px-4 font-bold">由外往內的空間層次</th>
+              <th class="py-3 px-4 font-bold">構造名稱</th>
+              <th class="py-3 px-4 font-bold">實際圍成邊界的骨頭</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y" style="border-color: var(--border-subtle);">
+            <tr class="hierarchy-row" data-focus-id="fissure_pmf" data-focus-preset="lateral">
+              <td class="py-3 px-4 font-semibold text-red-400">外層門縫（外側入口）</td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-primary">Pterygomaxillary fissure</div>
+                <div class="text-xs text-muted">（翼上頜裂）</div>
+              </td>
+              <td class="py-3 px-4 text-secondary">
+                前：上頜骨<br />後：蝶骨翼突
+              </td>
+            </tr>
+            <tr class="hierarchy-row" data-focus-id="fossa_ppf" data-focus-preset="funnel">
+              <td class="py-3 px-4 font-semibold text-teal-400">中層房間（錐形空間）</td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-primary">Pterygopalatine fossa</div>
+                <div class="text-xs text-muted">（翼腭窩）</div>
+              </td>
+              <td class="py-3 px-4 text-secondary">
+                前：上頜骨｜後：蝶骨翼突<br />內（底牆）：腭骨垂直板
+              </td>
+            </tr>
+            <tr class="hierarchy-row" data-focus-id="foramen_spf" data-focus-preset="medial">
+              <td class="py-3 px-4 font-semibold text-cyan-400">內層門洞（通往鼻腔）</td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-primary">Sphenopalatine foramen</div>
+                <div class="text-xs text-muted">（蝶腭孔）</div>
+              </td>
+              <td class="py-3 px-4 text-secondary">
+                下／前後：腭骨蝶腭切跡<br />上封頂：蝶骨體
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mt-auto py-4 text-center text-xs text-muted" style="border-top: 1px solid var(--border-subtle);">
+    Bilateral Pterygopalatine Fossa • 3D Interactive Anatomy Atlas (Midline-Connected • 24 Individual Toggles • Three.js r128)
+  </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-blue-600 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    Downloaded 10_pterygopalatine_fossa_3d.html
+  </div>
+
+  <script>
+  window.addEventListener('load', function () {
+    if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+      const b = document.getElementById('cdn-error-banner');
+      if (b) b.classList.remove('hidden');
+      return;
+    }
+
+    // Three.js r128-compatible capsule geometry helper (replaces r139+ CapsuleGeometry)
+    function createCapsuleGeometry(radius, length, capSegments, radialSegments) {
+      const pts = [];
+      const halfLen = length * 0.5;
+      const segs = Math.max(4, capSegments || 6);
+      for (let i = 0; i <= segs; i++) {
+        const theta = -Math.PI / 2 + (i / segs) * (Math.PI / 2);
+        pts.push(new THREE.Vector2(Math.cos(theta) * radius, -halfLen + Math.sin(theta) * radius));
+      }
+      for (let i = 0; i <= segs; i++) {
+        const theta = (i / segs) * (Math.PI / 2);
+        pts.push(new THREE.Vector2(Math.cos(theta) * radius, halfLen + Math.sin(theta) * radius));
+      }
+      return new THREE.LatheGeometry(pts, radialSegments || 12);
+    }
+
+    // =========================================================================
+    // 1. STATE & 24-STRUCTURE CATALOG
+    // =========================================================================
+    let currentSide = 'bilateral'; // 'bilateral' | 'right' | 'left'
+    let currentTheme = 'dark';     // 'dark' | 'light'
+    let selectedId = null;
+    let transparentBones = true;
+
+    const GROUPS = [
+      { id: 'bones',    en: '1. Bones & Midline',             zh: '骨骼與中線結構' },
+      { id: 'passages', en: '2. Lateral-to-Medial Passages',  zh: '由外而內空間通道' },
+      { id: 'nerves',   en: '3. Nerves & Autonomics',         zh: '神經與自律神經路徑' },
+      { id: 'arteries', en: '4. Arteries',                    zh: '上頷動脈第三段與分支' }
+    ];
+
+    const STRUCTURES = {
+      // --- 1. Bones & Midline ---
+      maxilla: {
+        group: 'bones', isBone: true, color: '#e6b8b8',
+        en: 'Maxilla & Upper Teeth', zh: '上頷骨與上排牙齒',
+        badge: 'Anterior Wall / 前壁',
+        boundaries: 'Warm pinkish-ivory bone forming the anterior wall (+Z) of the PPF via the sculpted maxillary tuberosity, orbital floor superiorly, zygomatic process laterally, and upper dental arch meeting at the midline (X=0).',
+        naming: 'Forms the anterior margin of the Pterygomaxillary fissure (pterygo-MAXILLARY) and the Inferior orbital fissure (old: spheno-MAXILLARY fissure).',
+        pearl: 'Posterior superior alveolar nerves and vessels pierce the posterior maxillary tuberosity to supply upper molars and the maxillary sinus.'
+      },
+      sphenoid_pterygoid: {
+        group: 'bones', isBone: true, color: '#e0c878',
+        en: 'Sphenoid Pterygoid Process', zh: '蝶骨翼突（內／外側板）',
+        badge: 'Posterior Wall / 後壁',
+        boundaries: 'Warm yellow-ochre lateral and medial pterygoid plates descending behind the maxilla (-Z). Pierced posteriorly at its root by the Pterygoid (Vidian) canal.',
+        naming: 'Provides the "pterygo-" prefix in both Pterygomaxillary fissure (outer gap) and Pterygopalatine fossa (inner room).',
+        pearl: 'Separated from the maxillary tuberosity by the vertical teardrop Pterygomaxillary fissure.'
+      },
+      sphenoid_body_wing: {
+        group: 'bones', isBone: true, color: '#d4b56a',
+        en: 'Sphenoid Greater Wing & Body', zh: '蝶骨大翼與中央蝶骨體',
+        badge: 'Roof & Midline Bridge / 上壁與中線橋接',
+        boundaries: 'Midline Sphenoid body (X=0) caps both right and left Sphenopalatine foramina superiorly; Greater wing sweeps laterally above the maxilla leaving the Inferior orbital fissure, pierced by Foramen rotundum.',
+        naming: 'The Sphenoid body provides the "spheno-" prefix in Sphenopalatine foramen (capping the palatine notch).',
+        pearl: 'Foramen rotundum transmits CN V2 superolaterally relative to the inferomedial Pterygoid canal.'
+      },
+      palatine: {
+        group: 'bones', isBone: true, color: '#5da9e9',
+        en: 'Palatine Bone (Perpendicular & Horizontal Plates)', zh: '腭骨（藍色垂直板與水平板）',
+        badge: 'Deep Medial Wall / 深處內側底牆',
+        boundaries: 'Distinctive sky-blue perpendicular plate recessed deeply as the medial back wall of the PPF, featuring a real U-shaped sphenopalatine notch at its top; horizontal plates meet at X=0 forming the posterior hard palate.',
+        naming: 'Viewed laterally, it is recessed behind the fissure—giving the inner chamber its modern name "pterygo-PALATINE fossa".',
+        pearl: 'Separates the Pterygopalatine fossa from the midline Nasal cavity; transmits Sphenopalatine vessels via its superior notch.'
+      },
+      nasal_cavity: {
+        group: 'bones', isBone: true, color: '#38bdf8',
+        en: 'Nasal Cavity & Midline Septum', zh: '中央鼻腔與鼻中隔（犁骨）',
+        badge: 'Midline Chamber / 中線共連鼻腔',
+        boundaries: 'Translucent sagittal nasal septum at X=0 dividing right and left nasal chambers, showing how both Sphenopalatine foramina open directly medially into the shared nasal cavity.',
+        naming: 'Medial destination of Layer 3 (Sphenopalatine foramen) when traversing from the lateral infratemporal fossa.',
+        pearl: 'Posterior septal branch of Sphenopalatine artery crosses the roof to supply the nasal septum (posterior epistaxis site).'
+      },
+
+      // --- 2. Lateral-to-Medial Passages ---
+      fissure_pmf: {
+        group: 'passages', isBone: false, color: '#ef4444',
+        en: '1. Pterygomaxillary Fissure', zh: '（1）翼上頷裂（外層門縫）',
+        badge: 'Layer 1 / 外層門縫',
+        boundaries: 'Glowing red dashed teardrop ring positioned laterally between the Maxillary tuberosity (anterior) and Sphenoid pterygoid process (posterior), connecting the Infratemporal fossa to the PPF.',
+        naming: 'Precisely named pterygo-maxillary because the posterior border is the pterygoid process (not the greater wing).',
+        pearl: 'Transmits the 3rd part of Maxillary artery medially into the PPF and Posterior superior alveolar nerve laterally.'
+      },
+      fossa_ppf: {
+        group: 'passages', isBone: false, color: '#14b8a6',
+        en: '2. Pterygopalatine Fossa', zh: '（2）翼腭窩（中層倒錐房間）',
+        badge: 'Layer 2 / 中層錐形空間',
+        boundaries: 'Translucent violet-teal inverted triangular pyramid tucked strictly between 3 bony walls: Anterior Maxilla, Posterior Sphenoid pterygoid process, and Deep Medial Blue Palatine perpendicular plate.',
+        naming: 'Older texts called it sphenomaxillary or pterygomaxillary fossa; modern anatomy uses pterygopalatine (posterior + medial walls) to distinguish it from the outer fissure.',
+        pearl: 'Major neurovascular crossroads communicating with 7 openings of the skull base, orbit, nasal, and oral cavities.'
+      },
+      foramen_spf: {
+        group: 'passages', isBone: false, color: '#22d3ee',
+        en: '3. Sphenopalatine Foramen', zh: '（3）蝶腭孔（內層門洞）',
+        badge: 'Layer 3 / 通往鼻腔門洞',
+        boundaries: 'Glowing cyan-white ring at the superior edge of the blue Palatine perpendicular plate (sphenopalatine notch), roofed superiorly by the Sphenoid body, opening medially into the Nasal cavity.',
+        naming: 'Named spheno-palatine because the Sphenoid body closes the top of the Palatine bone notch.',
+        pearl: 'Key endoscopic surgical landmark for controlling intractable posterior epistaxis (Sphenopalatine artery ligation).'
+      },
+      fissure_iof: {
+        group: 'passages', isBone: false, color: '#f59e0b',
+        en: 'Inferior Orbital Fissure', zh: '眶下裂（舊稱：蝶上頷裂）',
+        badge: 'Anterior-Superior Exit / 通往眼眶',
+        boundaries: 'Glowing orange-amber elongated fissure situated anteriorly and superiorly between the Sphenoid greater wing (posterior-superior) and Maxilla orbital floor (anterior-inferior).',
+        naming: 'Historically called "sphenomaxillary fissure (蝶上頷裂)"—which is why the lateral PPF entrance is called pterygomaxillary fissure instead!',
+        pearl: 'Transmits the Infraorbital nerve & artery and Zygomatic nerve from the PPF into the orbit.'
+      },
+
+      // --- 3. Nerves & Autonomics ---
+      n_v2: {
+        group: 'nerves', isBone: false, color: '#facc15',
+        en: 'Maxillary Nerve (CN V2)', zh: '上頷神經',
+        badge: 'GSA Sensory / 一般體感覺',
+        boundaries: 'Bright golden-yellow sensory trunk exiting Foramen rotundum (-Z) anteriorly (+Z) across the superior PPF toward the Inferior orbital fissure.',
+        naming: 'Second division of the Trigeminal nerve (CN V2).',
+        pearl: 'Purely sensory nerve that serves as a hitchhiking highway for CN VII parasympathetic and sympathetic fibers.'
+      },
+      n_ppg: {
+        group: 'nerves', isBone: false, color: '#f59e0b',
+        en: 'Pterygopalatine Ganglion & Sensory Roots', zh: '翼腭神經節與感覺根',
+        badge: 'Parasympathetic Ganglion / 副交感神經節',
+        boundaries: 'Golden-amber teardrop ganglion suspended directly below CN V2 by two short vertical sensory roots, directly anterior to the Pterygoid canal.',
+        naming: 'Also historically called Meckel’s ganglion or sphenopalatine ganglion.',
+        pearl: 'ONLY preganglionic parasympathetic fibers (from CN VII via Greater petrosal nerve) synapse here. Sensory & sympathetic fibers pass straight through.'
+      },
+      n_io: {
+        group: 'nerves', isBone: false, color: '#fde047',
+        en: 'Infraorbital Nerve', zh: '眶下神經',
+        badge: 'GSA Sensory / 眼眶與顏面感覺',
+        boundaries: 'Thick anterior continuation of CN V2 passing through the Inferior orbital fissure along the orbital floor (+Z), giving off middle & anterior superior alveolar twigs.',
+        naming: 'Named for its course in the infraorbital groove and canal beneath the orbit.',
+        pearl: 'Supplies sensation to lower eyelid, lateral nose, upper lip, and maxillary anterior/premolar teeth.'
+      },
+      n_zyg: {
+        group: 'nerves', isBone: false, color: '#fbbf24',
+        en: 'Zygomatic Nerve', zh: '顴神經（顴顳支與顴顏支）',
+        badge: 'Sensory + Lacrimal Hitchhiker / 淚腺傳遞',
+        boundaries: 'Branches superolaterally from CN V2 through the Inferior orbital fissure, dividing into Zygomaticofacial and Zygomaticotemporal (which sends a communicating twig up to the Lacrimal nerve).',
+        naming: 'Supplies skin over the zygomatic bone and temple.',
+        pearl: 'HIGH-YIELD EXAM ROUTE: Carries postganglionic parasympathetic fibers from PPG up to Lacrimal nerve (CN V1).'
+      },
+      lacrimal: {
+        group: 'nerves', isBone: false, color: '#f472b6',
+        en: 'Lacrimal Gland & Lacrimal Nerve (CN V1)', zh: '淚腺與淚腺神經',
+        badge: 'Target Gland / 淚腺分泌終點',
+        boundaries: 'Pinkish lobulated gland in the superolateral orbit receiving CN V1 Lacrimal nerve + hitchhiking parasympathetic communicating branch from Zygomaticotemporal nerve.',
+        naming: 'Lacrimal nerve is the smallest branch of Ophthalmic nerve (CN V1).',
+        pearl: 'Full tearing pathway: CN VII → Greater petrosal → Vidian → PPG (synapse) → V2 → Zygomatic → Zygomaticotemporal → Lacrimal n. → Lacrimal gland.'
+      },
+      n_palatine: {
+        group: 'nerves', isBone: false, color: '#eab308',
+        en: 'Greater & Lesser Palatine Nerves', zh: '腭大與腭小神經',
+        badge: 'Sensory + Secretomotor / 硬腭與軟腭',
+        boundaries: 'Descend vertically (-Y) from the inferior PPG through the palatine canal toward the hard palate (greater, +Z) and soft palate (lesser, -Z).',
+        naming: 'Named for the greater and lesser palatine foramina.',
+        pearl: 'Carry general sensation and parasympathetic secretomotor fibers to palatal mucosa and glands.'
+      },
+      n_psa_nasal: {
+        group: 'nerves', isBone: false, color: '#fef08a',
+        en: 'PSA, Posterior Superior Nasal & Pharyngeal Nerves', zh: '後上牙槽、後上鼻與咽神經',
+        badge: 'Sensory + Autonomic / 上臼齒・鼻腔・鼻咽',
+        boundaries: 'PSA descends laterally onto posterior maxilla/molars; Posterior superior nasal branches pass medially through Sphenopalatine foramen into nasal cavity; Pharyngeal nerve runs posteriorly (-Z).',
+        naming: 'Grouped peripheral sensory/autonomic distributions exiting PPF in lateral, medial, and posterior directions.',
+        pearl: 'Nasopalatine nerve (largest posterior superior nasal branch) runs obliquely down the nasal septum to the incisive canal.'
+      },
+      n_vidian: {
+        group: 'nerves', isBone: false, color: '#84cc16',
+        en: 'Nerve of Pterygoid Canal (Vidian Nerve)', zh: '翼管神經',
+        badge: 'Mixed Autonomic / 混合自律神經',
+        boundaries: 'Emerald-lime nerve traversing the Pterygoid canal anteriorly (+Z) through the root of the sphenoid pterygoid process directly into the posterior PPG.',
+        naming: 'Named after Italian anatomist Guido Guidi (Vidus Vidius).',
+        pearl: 'Classic equation: Greater Petrosal Nerve (Preganglionic Parasymp) + Deep Petrosal Nerve (Postganglionic Symp) = Vidian Nerve.'
+      },
+      n_gpn_cn7: {
+        group: 'nerves', isBone: false, color: '#d946ef',
+        en: 'Greater Petrosal Nerve & Facial Nerve (CN VII)', zh: '岩大神經與顏面神經（含膝狀節）',
+        badge: 'Preganglionic Parasympathetic / 節前副交感',
+        boundaries: 'Magenta-violet preganglionic parasympathetic fiber arising anteriorly from the light-blue CN VII & Geniculate ganglion posteriorly (-Z), with Chorda tympani reference.',
+        naming: 'Exits the petrous temporal bone via the hiatus for the greater petrosal nerve.',
+        pearl: 'Originates in the Superior salivatory nucleus (CN VII); lesion causes dry eye (loss of lacrimation) and dry nasal mucosa.'
+      },
+      n_dpn_symp: {
+        group: 'nerves', isBone: false, color: '#fb923c',
+        en: 'Deep Petrosal Nerve & Internal Carotid Plexus', zh: '岩深神經與頸內動脈交感叢',
+        badge: 'Postganglionic Sympathetic / 節後交感神經',
+        boundaries: 'Amber-orange postganglionic sympathetic fibers wrapping around the dark-red Internal carotid artery segment posteriorly (-Z) and branching anteriorly to join Greater petrosal nerve.',
+        naming: 'Named "deep" petrosal as it arises deep in the carotid canal.',
+        pearl: 'Already synapsed in the Superior cervical ganglion; passes straight through PPG without synapsing to cause mucosal vasoconstriction.'
+      },
+
+      // --- 4. Arteries ---
+      a_max3: {
+        group: 'arteries', isBone: false, color: '#ef4444',
+        en: 'Maxillary Artery (3rd / Pterygopalatine Part)', zh: '上頷動脈第三段（翼腭段）',
+        badge: 'Arterial Trunk / 動脈主幹',
+        boundaries: 'Vivid crimson trunk entering medially from the lateral infratemporal fossa through (1) the red Pterygomaxillary fissure into the anterior-inferior PPF.',
+        naming: 'Terminal (3rd) part of the Maxillary artery (branch of External carotid artery).',
+        pearl: 'Lies anterior and inferior to the Pterygopalatine ganglion and gives off branches accompanying almost every PPF nerve.'
+      },
+      a_spa: {
+        group: 'arteries', isBone: false, color: '#f87171',
+        en: 'Sphenopalatine Artery', zh: '蝶腭動脈',
+        badge: 'Terminal Branch / 鼻腔主要供血',
+        boundaries: 'Terminal medial crimson branch passing through (3) the cyan Sphenopalatine foramen into the midline nasal cavity, splitting into posterior septal & posterior lateral nasal branches.',
+        naming: 'Named after the Sphenopalatine foramen through which it enters the nose.',
+        pearl: 'Primary blood supply to the nasal cavity and the #1 source of severe posterior epistaxis.'
+      },
+      a_io: {
+        group: 'arteries', isBone: false, color: '#fb7185',
+        en: 'Infraorbital Artery', zh: '眶下動脈',
+        badge: 'Arterial Branch / 動脈分支',
+        boundaries: 'Runs anteriorly (+Z) with the Infraorbital nerve through the Inferior orbital fissure, giving off anterior and middle superior alveolar arterial twigs.',
+        naming: 'Accompanies the Infraorbital nerve along the orbital floor.',
+        pearl: 'Supplies orbital floor, maxillary sinus, upper anterior/premolar teeth, and infraorbital face.'
+      },
+      a_palatine: {
+        group: 'arteries', isBone: false, color: '#e11d48',
+        en: 'Descending, Greater & Lesser Palatine Arteries', zh: '腭降、腭大與腭小動脈',
+        badge: 'Arterial Branch / 動脈分支',
+        boundaries: 'Descends vertically (-Y) through the palatine canal alongside palatine nerves, dividing into Greater palatine (hard palate) and Lesser palatine (soft palate).',
+        naming: 'Descending palatine is the parent trunk inside the canal.',
+        pearl: 'Greater palatine artery ascends through the incisive canal to anastomose with the septal branch of the Sphenopalatine artery (Kiesselbach’s plexus).'
+      },
+      a_minor: {
+        group: 'arteries', isBone: false, color: '#b91c1c',
+        en: 'PSA, Pharyngeal & Pterygoid Canal Arteries', zh: '後上牙槽、咽與翼管動脈',
+        badge: 'Minor Branches / 牙槽與後行分支',
+        boundaries: 'PSA descends onto posterior maxillary tuberosity; Pharyngeal and Pterygoid canal arteries run posteriorly (-Z) into their respective bony canals.',
+        naming: 'Accompany the corresponding PSA, pharyngeal, and Vidian nerves.',
+        pearl: 'Supply upper molar teeth, maxillary sinus, auditory tube, and superior nasopharynx.'
+      }
+    };
+
+    // Individual visibility map (all 24 ON by default)
+    const itemVisibility = {};
+    Object.keys(STRUCTURES).forEach(k => { itemVisibility[k] = true; });
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, RENDERER & LIGHTING
+    // =========================================================================
+    const viewport = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070b);
+
+    const camera = new THREE.PerspectiveCamera(
+      40,
+      viewport.clientWidth / viewport.clientHeight,
+      0.1,
+      120
+    );
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    viewport.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 2.6;
+    controls.maxDistance = 26;
+
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.78);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.32);
+    keyLight.position.set(6, 9, 8);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.72);
+    fillLight.position.set(-8, 5, -5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xfde68a, 0.48);
+    rimLight.position.set(0, 6, -9);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 3. REFERENCE AXES & GRID (OFF BY DEFAULT, ZERO FLOATING TEXT)
+    // =========================================================================
+    const axesGroup = new THREE.Group();
+    axesGroup.visible = false;
+    scene.add(axesGroup);
+
+    (function buildAxes() {
+      const len = 4.6;
+      const r = 0.028;
+      function addAxis(dir, hex) {
+        const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.35, metalness: 0.1 });
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len * 2, 12), mat);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.30, 14), mat);
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        rod.quaternion.copy(q);
+        cone.quaternion.copy(q);
+        cone.position.copy(dir.clone().normalize().multiplyScalar(len));
+        axesGroup.add(rod, cone);
+      }
+      addAxis(new THREE.Vector3(1, 0, 0), 0xef4444); // M/L (X)
+      addAxis(new THREE.Vector3(0, 1, 0), 0x10b981); // S/I (Y)
+      addAxis(new THREE.Vector3(0, 0, 1), 0x3b82f6); // A/P (Z)
+    })();
+
+    let gridHelper = null;
+    function rebuildGrid() {
+      const wasVis = gridHelper ? gridHelper.visible : false;
+      if (gridHelper) scene.remove(gridHelper);
+      const isDark = currentTheme === 'dark';
+      gridHelper = new THREE.GridHelper(
+        14,
+        28,
+        isDark ? 0x334155 : 0x94a3b8,
+        isDark ? 0x1a2232 : 0xcbd5e1
+      );
+      gridHelper.position.y = -2.45;
+      gridHelper.visible = wasVis;
+      scene.add(gridHelper);
+    }
+    rebuildGrid();
+
+    // =========================================================================
+    // 4. ANATOMY GROUPS & PROCEDURAL BUILDER (TRUE OUTWARD NORMALS)
+    // =========================================================================
+    // Midline at X = 0.
+    // Right side: s = -1 (X < 0). Left side: s = +1 (X > 0).
+    // +Y = Superior, +Z = Anterior.
+    const midlineGroup = new THREE.Group();
+    const rightGroup = new THREE.Group();
+    const leftGroup = new THREE.Group();
+    scene.add(midlineGroup, rightGroup, leftGroup);
+
+    const allMeshes = []; // Every interactive mesh across midline, right, left
+
+    function registerMesh(mesh, structId, opts = {}) {
+      const { baseOpacity = 1.0, baseTransparent = false } = opts;
+      mesh.userData.structId = structId;
+      mesh.userData.isBone = STRUCTURES[structId].isBone;
+      mesh.userData.baseOpacity = baseOpacity;
+      mesh.userData.baseTransparent = baseTransparent;
+      mesh.userData.baseEmissive = mesh.material.emissive ? mesh.material.emissive.clone() : new THREE.Color(0x000000);
+      mesh.userData.baseEmissiveIntensity = mesh.material.emissiveIntensity || 0;
+      allMeshes.push(mesh);
+      return mesh;
+    }
+
+    function makeBoneMat(hex, transOpacity = 0.34) {
+      return new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(hex),
+        roughness: 0.54,
+        metalness: 0.03,
+        transparent: transparentBones,
+        opacity: transparentBones ? transOpacity : 0.94,
+        side: THREE.DoubleSide,
+        depthWrite: !transparentBones
+      });
+    }
+
+    // Extrude a 2D shape defined in (Z, Y) along X, centered at xCenter (positive normals guaranteed)
+    function createZYSlab(shape, thickness, xCenter, hex, transOpacity, structId, parentGroup) {
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: thickness,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.045,
+        bevelThickness: 0.045
+      });
+      geo.translate(0, 0, -thickness / 2);
+      geo.rotateY(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, makeBoneMat(hex, transOpacity));
+      mesh.position.x = xCenter;
+      registerMesh(mesh, structId, { baseOpacity: transOpacity, baseTransparent: true });
+      parentGroup.add(mesh);
+      return mesh;
+    }
+
+    function createTube(points, radius, hex, structId, parentGroup, segs = 32) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const geo = new THREE.TubeGeometry(curve, segs, radius, 12, false);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(hex),
+        roughness: 0.32,
+        metalness: 0.05,
+        clearcoat: 0.25
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      registerMesh(mesh, structId, { baseOpacity: 1.0, baseTransparent: false });
+      parentGroup.add(mesh);
+      return mesh;
+    }
+
+    // -------------------------------------------------------------------------
+    // A) BUILD MIDLINE BRIDGING STRUCTURES (X = 0)
+    // -------------------------------------------------------------------------
+    function buildMidline() {
+      // 1. Central Sphenoid Body (bridges Right & Left roofs over both Sphenopalatine foramina)
+      const bodyGeo = new THREE.BoxGeometry(1.94, 0.88, 1.38);
+      const bodyMesh = new THREE.Mesh(bodyGeo, makeBoneMat(0xd4b56a, 0.32));
+      bodyMesh.position.set(0, 1.12, -0.35);
+      registerMesh(bodyMesh, 'sphenoid_body_wing', { baseOpacity: 0.32, baseTransparent: true });
+      midlineGroup.add(bodyMesh);
+
+      // Subtle Sella Turcica / Sphenoid Sinus contour on top of body
+      const sellaGeo = new THREE.CylinderGeometry(0.42, 0.46, 0.35, 20);
+      const sellaMesh = new THREE.Mesh(sellaGeo, makeBoneMat(0xd4b56a, 0.28));
+      sellaMesh.position.set(0, 1.62, -0.58);
+      registerMesh(sellaMesh, 'sphenoid_body_wing', { baseOpacity: 0.28, baseTransparent: true });
+      midlineGroup.add(sellaMesh);
+
+      // 2. Midline Nasal Septum / Vomer (thin translucent sagittal plate at X = 0)
+      const sepShape = new THREE.Shape();
+      sepShape.moveTo(-0.55, -1.52);
+      sepShape.lineTo(2.45, -1.52);
+      sepShape.lineTo(2.25, 0.65);
+      sepShape.lineTo(-0.35, 0.72);
+      sepShape.closePath();
+      createZYSlab(sepShape, 0.05, 0, 0x38bdf8, 0.24, 'nasal_cavity', midlineGroup);
+
+      // Translucent Nasal Cavity Volume bridging between X = -0.86 and +0.86
+      const cavGeo = new THREE.BoxGeometry(1.70, 2.05, 2.45);
+      const cavMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0ea5e9,
+        roughness: 0.4,
+        transparent: true,
+        opacity: 0.075,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const cavMesh = new THREE.Mesh(cavGeo, cavMat);
+      cavMesh.position.set(0, -0.45, 0.72);
+      registerMesh(cavMesh, 'nasal_cavity', { baseOpacity: 0.075, baseTransparent: true });
+      midlineGroup.add(cavMesh);
+    }
+
+    // -------------------------------------------------------------------------
+    // B) BUILD ONE ANATOMICAL SIDE (s = -1 Right, s = +1 Left)
+    // -------------------------------------------------------------------------
+    function buildSide(s, grp) {
+      const p = (ml, y, z) => new THREE.Vector3(ml * s, y, z);
+
+      // 1. MAXILLA & UPPER TEETH (#e6b8b8)
+      // Main lateral/anterior maxillary body + tuberosity (ml = 1.05 to 2.25)
+      const maxShape = new THREE.Shape();
+      maxShape.moveTo(0.50, -1.52);
+      maxShape.quadraticCurveTo(0.42, -0.35, 0.52, 0.72); // Posterior maxillary tuberosity (forms anterior PPF wall)
+      maxShape.quadraticCurveTo(1.30, 0.84, 2.12, 0.80);  // Orbital floor
+      maxShape.quadraticCurveTo(2.58, 1.25, 2.88, 1.48);  // Frontal process
+      maxShape.quadraticCurveTo(3.15, 0.65, 3.08, -0.45); // Anterior face
+      maxShape.quadraticCurveTo(3.25, -1.25, 3.12, -1.55);// Anterior alveolar margin
+      maxShape.quadraticCurveTo(1.85, -1.72, 0.50, -1.52);
+      createZYSlab(maxShape, 1.12, 1.56 * s, 0xe6b8b8, 0.34, 'maxilla', grp);
+
+      // Maxillary Palatine Process (anterior hard palate meeting midline X=0)
+      const maxPalGeo = new THREE.BoxGeometry(1.42, 0.11, 2.25);
+      const maxPalMesh = new THREE.Mesh(maxPalGeo, makeBoneMat(0xe6b8b8, 0.34));
+      maxPalMesh.position.copy(p(0.71, -1.55, 1.68));
+      registerMesh(maxPalMesh, 'maxilla', { baseOpacity: 0.34, baseTransparent: true });
+      grp.add(maxPalMesh);
+
+      // Zygomatic process stub laterally
+      const zygoGeo = new THREE.CylinderGeometry(0.24, 0.34, 0.55, 14);
+      zygoGeo.rotateZ(Math.PI / 2);
+      const zygoMesh = new THREE.Mesh(zygoGeo, makeBoneMat(0xe6b8b8, 0.34));
+      zygoMesh.position.copy(p(2.28, 0.42, 1.52));
+      registerMesh(zygoMesh, 'maxilla', { baseOpacity: 0.34, baseTransparent: true });
+      grp.add(zygoMesh);
+
+      // Upper Maxillary Dental Arch curving to meet midline X = 0
+      const teeth = [
+        { ml: 1.78, z: 0.92, r: 0.19, h: 0.28 }, // 2nd Molar
+        { ml: 1.76, z: 1.36, r: 0.20, h: 0.30 }, // 1st Molar
+        { ml: 1.62, z: 1.78, r: 0.16, h: 0.28 }, // 2nd Premolar
+        { ml: 1.42, z: 2.15, r: 0.15, h: 0.29 }, // 1st Premolar
+        { ml: 1.14, z: 2.48, r: 0.15, h: 0.34 }, // Canine
+        { ml: 0.72, z: 2.74, r: 0.13, h: 0.29 }, // Lateral Incisor
+        { ml: 0.26, z: 2.88, r: 0.14, h: 0.31 }  // Central Incisor (near midline)
+      ];
+      teeth.forEach(t => {
+        const tm = new THREE.Mesh(
+          createCapsuleGeometry(t.r, t.h * 0.42, 6, 12),
+          makeBoneMat(0xf8fafc, 0.52)
+        );
+        tm.position.copy(p(t.ml, -1.78, t.z));
+        registerMesh(tm, 'maxilla', { baseOpacity: 0.52, baseTransparent: true });
+        grp.add(tm);
+      });
+
+      // 2. SPHENOID PTERYGOID PROCESS (#e0c878)
+      const lppShape = new THREE.Shape();
+      lppShape.moveTo(-0.42, 0.72);
+      lppShape.quadraticCurveTo(-0.34, -0.35, -0.45, -1.50);
+      lppShape.quadraticCurveTo(-1.02, -1.55, -1.32, -1.08);
+      lppShape.quadraticCurveTo(-1.60, -0.22, -1.72, 0.35);
+      lppShape.quadraticCurveTo(-1.12, 0.80, -0.42, 0.72);
+      // Lateral pterygoid plate (ml = 1.95)
+      createZYSlab(lppShape, 0.20, 1.95 * s, 0xe0c878, 0.38, 'sphenoid_pterygoid', grp);
+      // Medial pterygoid plate (ml = 1.18)
+      createZYSlab(lppShape, 0.18, 1.18 * s, 0xd4b965, 0.32, 'sphenoid_pterygoid', grp);
+
+      // Pterygoid canal ring at root of pterygoid process
+      const pcRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.12, 0.025, 10, 22),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.35 })
+      );
+      pcRing.position.copy(p(1.36, 0.04, -0.82));
+      registerMesh(pcRing, 'sphenoid_pterygoid', { baseOpacity: 1.0, baseTransparent: false });
+      grp.add(pcRing);
+
+      // 3. SPHENOID GREATER WING (#d4b56a)
+      const gwShape = new THREE.Shape();
+      gwShape.moveTo(-0.18, 0.92);
+      gwShape.quadraticCurveTo(0.05, 1.65, -0.22, 2.35);
+      gwShape.quadraticCurveTo(-1.05, 2.45, -1.52, 2.15);
+      gwShape.quadraticCurveTo(-1.75, 1.32, -1.32, 0.78);
+      gwShape.closePath();
+      createZYSlab(gwShape, 1.32, 1.62 * s, 0xd4b56a, 0.32, 'sphenoid_body_wing', grp);
+
+      // Foramen rotundum ring (superolateral to pterygoid canal)
+      const frRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.16, 0.03, 10, 22),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.35 })
+      );
+      frRing.position.copy(p(1.66, 0.74, -0.82));
+      registerMesh(frRing, 'sphenoid_body_wing', { baseOpacity: 1.0, baseTransparent: false });
+      grp.add(frRing);
+
+      // 4. PALATINE BONE — BLUE PERPENDICULAR PLATE WITH REAL U-NOTCH + HORIZONTAL PLATE (#5da9e9)
+      const palShape = new THREE.Shape();
+      palShape.moveTo(0.52, -1.55);
+      palShape.lineTo(-0.56, -1.55);
+      palShape.lineTo(-0.56, 0.72);
+      palShape.lineTo(-0.24, 0.72);
+      // Real U-shaped Sphenopalatine Notch at top (capped by Sphenoid body!)
+      palShape.absarc(0.02, 0.42, 0.27, Math.PI, 0, false);
+      palShape.lineTo(0.52, 0.72);
+      palShape.closePath();
+      createZYSlab(palShape, 0.11, 0.90 * s, 0x5da9e9, 0.44, 'palatine', grp);
+
+      // Palatine Horizontal Plate joining midline X = 0 (posterior hard palate)
+      const palHorizGeo = new THREE.BoxGeometry(0.90, 0.11, 1.08);
+      const palHorizMesh = new THREE.Mesh(palHorizGeo, makeBoneMat(0x5da9e9, 0.42));
+      palHorizMesh.position.copy(p(0.45, -1.55, -0.02));
+      registerMesh(palHorizMesh, 'palatine', { baseOpacity: 0.42, baseTransparent: true });
+      grp.add(palHorizMesh);
+
+      // 5. LAYER 1: PTERYGOMAXILLARY FISSURE (Glowing Red Dashed Teardrop Ring)
+      const dashCount = 20;
+      const dashMat = new THREE.MeshStandardMaterial({
+        color: 0xff3b3b,
+        emissive: 0xef4444,
+        emissiveIntensity: 0.72,
+        roughness: 0.25
+      });
+      for (let i = 0; i < dashCount; i++) {
+        const a1 = (i / dashCount) * Math.PI * 2;
+        const a2 = ((i + 0.56) / dashCount) * Math.PI * 2;
+        const p1 = p(2.12, 0.14 + Math.sin(a1) * 0.65, 0.04 + Math.cos(a1) * 0.34);
+        const p2 = p(2.12, 0.14 + Math.sin(a2) * 0.65, 0.04 + Math.cos(a2) * 0.34);
+        const seg = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.LineCurve3(p1, p2), 3, 0.03, 8, false),
+          dashMat.clone()
+        );
+        registerMesh(seg, 'fissure_pmf', { baseOpacity: 1.0, baseTransparent: false });
+        grp.add(seg);
+      }
+
+      // 6. LAYER 2: PTERYGOPALATINE FOSSA (Translucent Violet-Teal Inverted Pyramid / Funnel)
+      // CylinderGeometry along Y: rotateZ(-PI/2) maps +Y to +X.
+      // For Left (s=+1): +X is Lateral (bigger r=0.52), -X is Medial (smaller r=0.27).
+      // For Right (s=-1): +X is Medial (smaller r=0.27), -X is Lateral (bigger r=0.52).
+      const rTop = s === 1 ? 0.52 : 0.27;
+      const rBot = s === 1 ? 0.27 : 0.52;
+      const ppfGeo = new THREE.CylinderGeometry(rTop, rBot, 1.16, 28, 1, true);
+      ppfGeo.rotateZ(-Math.PI / 2);
+      const ppfMat = new THREE.MeshPhysicalMaterial({
+        color: 0x14b8a6,
+        emissive: 0x0d9488,
+        emissiveIntensity: 0.24,
+        transparent: true,
+        opacity: 0.20,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const ppfMesh = new THREE.Mesh(ppfGeo, ppfMat);
+      ppfMesh.position.copy(p(1.52, 0.25, 0.03));
+      ppfMesh.scale.set(1.0, 1.12, 0.72);
+      registerMesh(ppfMesh, 'fossa_ppf', { baseOpacity: 0.20, baseTransparent: true });
+      grp.add(ppfMesh);
+
+      // 7. LAYER 3: SPHENOPALATINE FORAMEN (Glowing Cyan-White Ring on Blue Palatine Notch)
+      const spfGeo = new THREE.TorusGeometry(0.27, 0.032, 12, 32);
+      spfGeo.rotateY(Math.PI / 2);
+      const spfMesh = new THREE.Mesh(
+        spfGeo,
+        new THREE.MeshStandardMaterial({
+          color: 0xe0f2fe,
+          emissive: 0x22d3ee,
+          emissiveIntensity: 0.68,
+          roughness: 0.2
+        })
+      );
+      spfMesh.position.copy(p(0.92, 0.42, 0.02));
+      registerMesh(spfMesh, 'foramen_spf', { baseOpacity: 1.0, baseTransparent: false });
+      grp.add(spfMesh);
+
+      // 8. INFERIOR ORBITAL FISSURE (Glowing Orange-Amber Elongated Fissure Outline)
+      const iofPts = [
+        p(1.38, 0.86, 0.42),
+        p(1.75, 0.88, 0.88),
+        p(2.22, 0.86, 1.48),
+        p(2.38, 0.84, 1.32),
+        p(1.94, 0.85, 0.72),
+        p(1.54, 0.84, 0.32),
+        p(1.38, 0.86, 0.42)
+      ];
+      const iofCurve = new THREE.CatmullRomCurve3(iofPts, true);
+      const iofMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(iofCurve, 36, 0.028, 10, true),
+        new THREE.MeshStandardMaterial({
+          color: 0xfbbf24,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.65,
+          roughness: 0.25
+        })
+      );
+      registerMesh(iofMesh, 'fissure_iof', { baseOpacity: 1.0, baseTransparent: false });
+      grp.add(iofMesh);
+
+      // 9. NERVES & AUTONOMICS
+      // Maxillary Nerve (CN V2)
+      createTube([p(1.66, 0.74, -1.85), p(1.66, 0.74, -0.82), p(1.64, 0.75, -0.15), p(1.64, 0.76, 0.52)], 0.095, '#facc15', 'n_v2', grp);
+
+      // PPG & Two Sensory Roots
+      createTube([p(1.60, 0.73, -0.10), p(1.50, 0.42, -0.06), p(1.44, 0.14, -0.04)], 0.038, '#f59e0b', 'n_ppg', grp);
+      createTube([p(1.60, 0.73, 0.10), p(1.50, 0.42, 0.06), p(1.44, 0.14, 0.04)], 0.038, '#f59e0b', 'n_ppg', grp);
+      const ppgMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.19, 20, 18),
+        new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, roughness: 0.3, clearcoat: 0.35 })
+      );
+      ppgMesh.position.copy(p(1.44, 0.06, 0.0));
+      ppgMesh.scale.set(0.95, 1.3, 1.12);
+      registerMesh(ppgMesh, 'n_ppg', { baseOpacity: 1.0, baseTransparent: false });
+      grp.add(ppgMesh);
+
+      // Infraorbital Nerve + Middle/Anterior Superior Alveolar twigs
+      createTube([p(1.64, 0.76, 0.52), p(1.70, 0.82, 1.42), p(1.72, 0.78, 2.38), p(1.74, 0.70, 3.12)], 0.072, '#fde047', 'n_io', grp);
+      createTube([p(1.70, 0.80, 1.62), p(1.88, 0.02, 1.72), p(1.78, -1.02, 1.65), p(1.62, -1.48, 1.52)], 0.028, '#fde047', 'n_io', grp);
+      createTube([p(1.72, 0.76, 2.45), p(1.65, -0.08, 2.45), p(1.42, -1.05, 2.28), p(1.25, -1.48, 2.18)], 0.028, '#fde047', 'n_io', grp);
+
+      // Zygomatic Nerve -> Zygomaticotemporal (to Lacrimal) & Zygomaticofacial
+      createTube([p(1.66, 0.76, 0.25), p(1.98, 1.02, 0.78), p(2.26, 1.28, 1.32)], 0.052, '#fbbf24', 'n_zyg', grp);
+      createTube([p(2.26, 1.28, 1.32), p(2.40, 1.68, 1.62), p(2.44, 2.02, 1.82), p(2.46, 2.22, 2.02)], 0.036, '#fbbf24', 'n_zyg', grp);
+      createTube([p(2.26, 1.28, 1.32), p(2.48, 1.22, 2.05), p(2.55, 1.14, 2.75)], 0.036, '#fcd34d', 'n_zyg', grp);
+
+      // Lacrimal Nerve (CN V1) & Lobulated Pink Lacrimal Gland
+      createTube([p(2.12, 2.22, -0.25), p(2.30, 2.26, 0.68), p(2.40, 2.26, 1.65), p(2.46, 2.26, 2.32)], 0.044, '#fef08a', 'lacrimal', grp);
+      const lacMat = new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.38, clearcoat: 0.32 });
+      [
+        [0, 0, 0, 0.28], [0.05, 0.07, 0.19, 0.22], [-0.04, -0.05, -0.18, 0.21],
+        [-0.07, 0.15, 0.07, 0.18], [0.08, 0.12, -0.10, 0.18]
+      ].forEach(([lml, ly, lz, r]) => {
+        const lm = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), lacMat.clone());
+        lm.position.copy(p(2.48 + lml, 2.26 + ly, 2.38 + lz));
+        registerMesh(lm, 'lacrimal', { baseOpacity: 1.0, baseTransparent: false });
+        grp.add(lm);
+      });
+
+      // Greater & Lesser Palatine Nerves
+      createTube([p(1.42, -0.08, 0.08), p(1.36, -0.78, 0.12), p(1.26, -1.52, 0.14), p(0.95, -1.78, 0.58), p(0.72, -1.82, 1.25)], 0.046, '#eab308', 'n_palatine', grp);
+      createTube([p(1.36, -0.08, -0.08), p(1.28, -0.78, -0.18), p(1.18, -1.52, -0.22), p(0.98, -1.76, -0.55)], 0.034, '#facc15', 'n_palatine', grp);
+
+      // PSA, Posterior Superior Nasal (entering midline Nasal Cavity!) & Pharyngeal Nerves
+      createTube([p(1.68, 0.74, 0.30), p(2.08, 0.30, 0.55), p(2.18, -0.42, 0.75), p(2.06, -1.08, 0.92), p(1.88, -1.48, 1.08)], 0.038, '#fef08a', 'n_psa_nasal', grp);
+      createTube([p(1.36, 0.12, 0.0), p(1.08, 0.35, 0.02), p(0.88, 0.42, 0.02), p(0.28, 0.38, 0.25)], 0.040, '#fef08a', 'n_psa_nasal', grp);
+      createTube([p(0.88, 0.42, 0.02), p(0.45, 0.14, 0.48), p(0.14, -0.48, 1.15)], 0.030, '#fef08a', 'n_psa_nasal', grp);
+      createTube([p(1.36, -0.04, -0.12), p(1.12, -0.20, -0.65), p(0.96, -0.28, -1.25), p(0.85, -0.32, -1.85)], 0.032, '#fef08a', 'n_psa_nasal', grp);
+
+      // Vidian Nerve (Emerald-Lime through Pterygoid Canal)
+      createTube([p(1.36, 0.04, -1.68), p(1.36, 0.04, -0.82), p(1.40, 0.05, -0.38), p(1.44, 0.06, -0.05)], 0.060, '#84cc16', 'n_vidian', grp);
+
+      // Greater Petrosal Nerve (Magenta) + CN VII & Geniculate Ganglion (Light Blue) + Chorda Tympani
+      createTube([p(2.12, 0.72, -3.65), p(2.02, 0.65, -3.28), p(1.92, 0.55, -2.95), p(2.12, 0.02, -3.15), p(2.26, -0.78, -3.30), p(2.35, -1.45, -3.42)], 0.082, '#38bdf8', 'n_gpn_cn7', grp);
+      const genMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 18, 16),
+        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.28, clearcoat: 0.32 })
+      );
+      genMesh.position.copy(p(1.92, 0.55, -2.95));
+      registerMesh(genMesh, 'n_gpn_cn7', { baseOpacity: 1.0, baseTransparent: false });
+      grp.add(genMesh);
+      createTube([p(2.26, -0.92, -3.32), p(2.36, -0.55, -2.98), p(2.30, -0.25, -2.58), p(2.18, -0.52, -2.10)], 0.038, '#34d399', 'n_gpn_cn7', grp);
+      createTube([p(1.88, 0.52, -2.92), p(1.68, 0.34, -2.48), p(1.48, 0.16, -2.02), p(1.36, 0.06, -1.68)], 0.050, '#d946ef', 'n_gpn_cn7', grp);
+
+      // Deep Petrosal Nerve (Amber-Orange) + Internal Carotid Artery & Plexus
+      createTube([p(1.18, -1.45, -2.25), p(1.18, -0.68, -2.18), p(1.18, 0.02, -2.05), p(1.18, 0.62, -1.92)], 0.15, '#991b1b', 'n_dpn_symp', grp);
+      const hPts = [];
+      for (let i = 0; i <= 22; i++) {
+        const t = i / 22;
+        const a = t * Math.PI * 5;
+        hPts.push(p(1.18 + Math.sin(a) * 0.18, -1.35 + t * 1.85, -2.25 + t * 0.32 + Math.cos(a) * 0.18));
+      }
+      createTube(hPts, 0.020, '#fb923c', 'n_dpn_symp', grp, 40);
+      createTube([p(1.24, -0.32, -2.05), p(1.32, -0.10, -1.88), p(1.36, 0.04, -1.68)], 0.046, '#fb923c', 'n_dpn_symp', grp);
+
+      // 10. ARTERIES (3rd Part Maxillary Artery & Branches)
+      // Maxillary Artery 3rd part entering via red Pterygomaxillary Fissure
+      createTube([p(3.10, -0.32, 0.35), p(2.42, -0.15, 0.30), p(1.94, 0.06, 0.26), p(1.58, 0.25, 0.22)], 0.10, '#ef4444', 'a_max3', grp);
+
+      // Sphenopalatine Artery passing through cyan Sphenopalatine Foramen into Nasal Cavity
+      createTube([p(1.58, 0.25, 0.22), p(1.22, 0.36, 0.14), p(0.90, 0.43, 0.06), p(0.28, 0.48, 0.18)], 0.066, '#f87171', 'a_spa', grp);
+      createTube([p(0.90, 0.43, 0.06), p(0.45, 0.20, 0.48), p(0.14, -0.32, 1.18)], 0.042, '#f87171', 'a_spa', grp);
+
+      // Infraorbital Artery + ASA/MSA twigs
+      createTube([p(1.58, 0.25, 0.22), p(1.72, 0.58, 0.78), p(1.78, 0.68, 1.62), p(1.80, 0.64, 2.52), p(1.82, 0.58, 3.12)], 0.054, '#fb7185', 'a_io', grp);
+      createTube([p(1.78, 0.66, 1.76), p(1.94, -0.14, 1.82), p(1.84, -1.12, 1.68)], 0.024, '#fb7185', 'a_io', grp);
+
+      // Descending, Greater & Lesser Palatine Arteries
+      createTube([p(1.62, 0.12, 0.24), p(1.46, -0.58, 0.20), p(1.36, -1.25, 0.18)], 0.058, '#e11d48', 'a_palatine', grp);
+      createTube([p(1.36, -1.25, 0.18), p(1.28, -1.62, 0.22), p(0.98, -1.84, 0.65), p(0.75, -1.88, 1.28)], 0.044, '#e11d48', 'a_palatine', grp);
+      createTube([p(1.36, -1.25, 0.18), p(1.20, -1.60, -0.10), p(1.02, -1.82, -0.48)], 0.032, '#e11d48', 'a_palatine', grp);
+
+      // Minor Arteries (PSA, Pharyngeal & Pterygoid Canal)
+      createTube([p(2.35, -0.12, 0.30), p(2.26, -0.45, 0.65), p(2.14, -1.02, 0.94), p(1.94, -1.48, 1.15)], 0.042, '#b91c1c', 'a_minor', grp);
+      createTube([p(1.52, 0.14, 0.16), p(1.36, -0.04, -0.42), p(1.36, -0.04, -0.82), p(1.36, -0.04, -1.68)], 0.028, '#b91c1c', 'a_minor', grp);
+      createTube([p(1.44, 0.12, 0.14), p(1.12, -0.22, -0.52), p(0.94, -0.34, -1.22), p(0.82, -0.36, -1.85)], 0.026, '#b91c1c', 'a_minor', grp);
+    }
+
+    buildMidline();
+    buildSide(-1, rightGroup); // Anatomical Right (X < 0)
+    buildSide(1, leftGroup);   // Anatomical Left (X > 0)
+
+    // =========================================================================
+    // 5. VISIBILITY, TRANSPARENCY & FOCUS ENGINE
+    // =========================================================================
+    function applyAllVisualStates() {
+      const isLight = currentTheme === 'light';
+
+      allMeshes.forEach(mesh => {
+        const id = mesh.userData.structId;
+        const isVis = itemVisibility[id];
+        mesh.visible = isVis;
+        if (!isVis) return;
+
+        const mat = mesh.material;
+        const isBone = mesh.userData.isBone;
+        const isSelected = selectedId && id === selectedId;
+
+        if (!selectedId) {
+          const isTrans = isBone ? transparentBones : mesh.userData.baseTransparent;
+          mat.transparent = isTrans;
+          mat.opacity = isBone
+            ? (isTrans ? (isLight ? mesh.userData.baseOpacity + 0.06 : mesh.userData.baseOpacity) : 0.94)
+            : mesh.userData.baseOpacity;
+          if (mat.emissive) {
+            mat.emissive.copy(mesh.userData.baseEmissive);
+            mat.emissiveIntensity = mesh.userData.baseEmissiveIntensity;
+          }
+          mat.depthWrite = !isTrans;
+        } else if (isSelected) {
+          mat.transparent = isBone ? transparentBones : false;
+          mat.opacity = isBone ? Math.max(mesh.userData.baseOpacity, 0.82) : 1.0;
+          if (mat.emissive) {
+            mat.emissive.copy(mat.color);
+            mat.emissiveIntensity = 0.36;
+          }
+          mat.depthWrite = !mat.transparent;
+        } else {
+          mat.transparent = true;
+          mat.opacity = isLight ? 0.15 : 0.13;
+          if (mat.emissive) {
+            mat.emissive.setHex(0x000000);
+            mat.emissiveIntensity = 0;
+          }
+          mat.depthWrite = false;
+        }
+        mat.needsUpdate = true;
+      });
+    }
+
+    function updateDetailCard(id) {
+      const dot = document.getElementById('detail-color-dot');
+      const enTitle = document.getElementById('detail-en-title');
+      const zhTitle = document.getElementById('detail-zh-title');
+      const badge = document.getElementById('detail-badge');
+      const bounds = document.getElementById('detail-boundaries');
+      const naming = document.getElementById('detail-naming');
+      const pearl = document.getElementById('detail-pearl');
+
+      if (!id || !STRUCTURES[id]) {
+        dot.style.backgroundColor = '#3b82f6';
+        enTitle.textContent = 'Bilateral Pterygopalatine Fossa (Overview)';
+        zhTitle.textContent = '雙側翼腭窩總覽 — 點擊 3D 模型、下方結構標籤或空間層次表格以檢視詳細解剖說明';
+        badge.textContent = 'Overview / 總覽';
+        bounds.textContent = 'Right (-X) and Left (+X) pterygopalatine fossae connect medially across the midline (X=0) nasal cavity and sphenoid body. Lateral-to-medial: (1) Pterygomaxillary fissure → (2) Pterygopalatine fossa → (3) Sphenopalatine foramen → Nasal cavity.';
+        naming.textContent = 'Modern anatomy distinguishes the outer "pterygomaxillary fissure" (pterygoid + maxilla) from the inner "pterygopalatine fossa" (posterior pterygoid + deep medial palatine), avoiding confusion with old terms like "sphenomaxillary fissure" (actually the inferior orbital fissure).';
+        pearl.textContent = 'Toggle individual bones or click the Eye icon on any of the 24 structures below to isolate the deep blue palatine perpendicular plate, CN V2 hitchhiking pathways, or 3rd part of Maxillary artery.';
+        return;
+      }
+
+      const s = STRUCTURES[id];
+      dot.style.backgroundColor = s.color;
+      enTitle.textContent = s.en;
+      zhTitle.textContent = s.zh;
+      badge.textContent = s.badge;
+      bounds.textContent = s.boundaries;
+      naming.textContent = s.naming;
+      pearl.textContent = s.pearl;
+    }
+
+    const chipElements = {};
+    function selectStructure(id) {
+      selectedId = id;
+      if (id && !itemVisibility[id]) {
+        itemVisibility[id] = true;
+        refreshChipUI(id);
+      }
+      Object.entries(chipElements).forEach(([cid, el]) => {
+        el.wrapper.classList.toggle('selected', cid === id);
+      });
+      applyAllVisualStates();
+      updateDetailCard(id);
+    }
+
+    // =========================================================================
+    // 6. CAMERA PRESETS & LATERALITY / THEME SWITCHING
+    // =========================================================================
+    let camAnim = null;
+    function animateCameraTo(posArr, targetArr) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...posArr),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...targetArr),
+        t: 0
+      };
+    }
+
+    function getPresetCoords(presetId) {
+      const s = currentSide === 'left' ? 1 : -1; // Right or Bilateral defaults lateral views to Right (-X)
+      const isBi = currentSide === 'bilateral';
+      switch (presetId) {
+        case 'front':
+          return isBi
+            ? { pos: [0, 1.35, 11.4], target: [0, 0.1, 0.2] }
+            : { pos: [1.6 * s, 1.15, 9.6], target: [1.2 * s, 0.1, 0.2] };
+        case 'lateral':
+          return { pos: [10.4 * s, 0.55, 0.35], target: [1.4 * s, 0.15, 0.05] };
+        case 'funnel':
+          return { pos: [6.8 * s, 0.45, 0.45], target: [0.8 * s, 0.28, 0.02] };
+        case 'superior':
+          return isBi
+            ? { pos: [0, 11.2, 0.8], target: [0, 0, -0.1] }
+            : { pos: [1.5 * s, 9.8, 0.6], target: [1.2 * s, 0, -0.1] };
+        case 'medial':
+          return { pos: [-3.8 * s, 0.55, 0.85], target: [1.0 * s, 0.30, 0.05] };
+        case 'posterior':
+          return isBi
+            ? { pos: [0, 1.4, -10.8], target: [0, 0.1, -0.8] }
+            : { pos: [2.2 * s, 1.1, -8.8], target: [1.4 * s, 0.1, -0.8] };
+        case 'reset':
+        default:
+          return isBi
+            ? { pos: [-5.6, 2.5, 9.2], target: [0, 0.05, 0.1] }
+            : { pos: [9.8 * s, 0.6, 0.5], target: [1.4 * s, 0.1, 0.05] };
+      }
+    }
+
+    const PRESETS = [
+      { id: 'front',     en: 'Bilateral Front',    zh: '雙側正面' },
+      { id: 'lateral',   en: 'Lateral Fissure View', zh: '外側門縫視角' },
+      { id: 'funnel',    en: 'Funnel Penetration', zh: '由外而內穿入視角' },
+      { id: 'superior',  en: 'Superior Axial',     zh: '上方俯視' },
+      { id: 'medial',    en: 'Medial Nasal View',  zh: '鼻腔內側視角' },
+      { id: 'posterior', en: 'Posterior Vidian',   zh: '後方翼管視角' },
+      { id: 'reset',     en: 'Reset Camera',       zh: '重置視角' }
+    ];
+
+    const presetsEl = document.getElementById('camera-presets');
+    PRESETS.forEach(p => {
+      const btn = document.createElement('button');
+      btn.className = 'seg-btn px-3.5 py-2 rounded-xl text-left flex flex-col justify-center';
+      btn.innerHTML = `
+        <span class="text-xs font-semibold leading-tight">${p.en}</span>
+        <span class="text-[11px] text-muted leading-tight mt-0.5">${p.zh}</span>
+      `;
+      btn.addEventListener('click', () => {
+        const c = getPresetCoords(p.id);
+        animateCameraTo(c.pos, c.target);
+        if (p.id === 'reset') selectStructure(null);
+      });
+      presetsEl.appendChild(btn);
+    });
+
+    function setSide(mode) {
+      currentSide = mode;
+      rightGroup.visible = (mode === 'bilateral' || mode === 'right');
+      leftGroup.visible  = (mode === 'bilateral' || mode === 'left');
+
+      document.getElementById('btn-side-bilateral').classList.toggle('active', mode === 'bilateral');
+      document.getElementById('btn-side-right').classList.toggle('active', mode === 'right');
+      document.getElementById('btn-side-left').classList.toggle('active', mode === 'left');
+
+      const c = getPresetCoords('reset');
+      animateCameraTo(c.pos, c.target);
+    }
+
+    function setTheme(theme) {
+      currentTheme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      const isDark = theme === 'dark';
+
+      scene.background = new THREE.Color(isDark ? 0x05070b : 0xf4f6f9);
+      hemiLight.intensity = isDark ? 0.78 : 1.05;
+      keyLight.intensity = isDark ? 1.32 : 1.15;
+      renderer.toneMappingExposure = isDark ? 1.12 : 1.02;
+
+      document.getElementById('btn-theme-dark').classList.toggle('active', isDark);
+      document.getElementById('btn-theme-light').classList.toggle('active', !isDark);
+
+      rebuildGrid();
+      applyAllVisualStates();
+    }
+
+    document.getElementById('btn-side-bilateral').addEventListener('click', () => setSide('bilateral'));
+    document.getElementById('btn-side-right').addEventListener('click', () => setSide('right'));
+    document.getElementById('btn-side-left').addEventListener('click', () => setSide('left'));
+    document.getElementById('btn-theme-dark').addEventListener('click', () => setTheme('dark'));
+    document.getElementById('btn-theme-light').addEventListener('click', () => setTheme('light'));
+
+    // =========================================================================
+    // 7. DISPLAY TOGGLES & QUICK ACTIONS
+    // =========================================================================
+    document.getElementById('toggle-axes').addEventListener('change', (e) => {
+      axesGroup.visible = e.target.checked;
+    });
+    document.getElementById('toggle-grid').addEventListener('change', (e) => {
+      if (gridHelper) gridHelper.visible = e.target.checked;
+    });
+    document.getElementById('toggle-trans-bones').addEventListener('change', (e) => {
+      transparentBones = e.target.checked;
+      applyAllVisualStates();
+    });
+
+    document.getElementById('btn-reset-vis').addEventListener('click', () => {
+      Object.keys(itemVisibility).forEach(k => {
+        itemVisibility[k] = true;
+        refreshChipUI(k);
+      });
+      applyAllVisualStates();
+    });
+    document.getElementById('btn-clear-focus').addEventListener('click', () => {
+      selectStructure(null);
+    });
+
+    // =========================================================================
+    // 8. GROUPED 24 STRUCTURE CHIPS WITH INDEPENDENT EYE TOGGLES
+    // =========================================================================
+    const EYE_OPEN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>`;
+    const EYE_OFF_SVG  = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>`;
+
+    function refreshChipUI(id) {
+      const el = chipElements[id];
+      if (!el) return;
+      const vis = itemVisibility[id];
+      el.wrapper.classList.toggle('hidden-item', !vis);
+      el.eyeBtn.innerHTML = vis ? EYE_OPEN_SVG : EYE_OFF_SVG;
+      el.eyeBtn.title = vis ? 'Hide structure / 隱藏此結構' : 'Show structure / 顯示此結構';
+    }
+
+    const chipsContainer = document.getElementById('structure-chips-container');
+    GROUPS.forEach(grp => {
+      const section = document.createElement('div');
+      section.className = 'space-y-2.5';
+
+      const header = document.createElement('div');
+      header.className = 'flex flex-wrap items-center justify-between gap-2 pb-1.5';
+      header.style.borderBottom = '1px solid var(--border-subtle)';
+      header.innerHTML = `
+        <div class="flex items-baseline gap-2">
+          <h3 class="text-xs font-bold text-primary uppercase tracking-wide">${grp.en}</h3>
+          <span class="text-xs text-muted">${grp.zh}</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button class="grp-show-all seg-btn px-2.5 py-1 rounded-lg text-[11px] font-medium">Show All / 全顯</button>
+          <button class="grp-hide-all seg-btn px-2.5 py-1 rounded-lg text-[11px] font-medium">Hide All / 全隱</button>
+        </div>
+      `;
+      section.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2';
+      section.appendChild(grid);
+
+      const groupIds = Object.keys(STRUCTURES).filter(k => STRUCTURES[k].group === grp.id);
+
+      header.querySelector('.grp-show-all').addEventListener('click', () => {
+        groupIds.forEach(id => { itemVisibility[id] = true; refreshChipUI(id); });
+        applyAllVisualStates();
+      });
+      header.querySelector('.grp-hide-all').addEventListener('click', () => {
+        groupIds.forEach(id => { itemVisibility[id] = false; refreshChipUI(id); });
+        applyAllVisualStates();
+      });
+
+      groupIds.forEach(id => {
+        const info = STRUCTURES[id];
+        const wrapper = document.createElement('div');
+        wrapper.className = 'struct-chip rounded-xl flex items-stretch overflow-hidden';
+
+        // (a) Main Chip Body: Select / Focus
+        const mainBtn = document.createElement('button');
+        mainBtn.className = 'flex-1 px-3 py-2 text-left flex items-center gap-2.5 min-w-0';
+        mainBtn.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${info.color};"></span>
+          <div class="flex flex-col min-w-0">
+            <span class="text-xs font-semibold text-primary leading-tight truncate">${info.en}</span>
+            <span class="text-[11px] text-muted leading-tight mt-0.5 truncate">${info.zh}</span>
+          </div>
+        `;
+        mainBtn.addEventListener('click', () => {
+          selectStructure(selectedId === id ? null : id);
+        });
+
+        // (b) Independent Eye Toggle Button
+        const eyeBtn = document.createElement('button');
+        eyeBtn.className = 'eye-btn px-3 flex items-center justify-center shrink-0';
+        eyeBtn.innerHTML = EYE_OPEN_SVG;
+        eyeBtn.title = 'Hide structure / 隱藏此結構';
+        eyeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          itemVisibility[id] = !itemVisibility[id];
+          refreshChipUI(id);
+          applyAllVisualStates();
+        });
+
+        wrapper.appendChild(mainBtn);
+        wrapper.appendChild(eyeBtn);
+        grid.appendChild(wrapper);
+
+        chipElements[id] = { wrapper, mainBtn, eyeBtn };
+      });
+
+      chipsContainer.appendChild(section);
+    });
+
+    // Clickable Table Rows in Row 6
+    document.querySelectorAll('.hierarchy-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const fid = row.dataset.focusId;
+        const preset = row.dataset.focusPreset;
+        selectStructure(fid);
+        const c = getPresetCoords(preset);
+        animateCameraTo(c.pos, c.target);
+      });
+    });
+
+    // =========================================================================
+    // 9. RAYCASTING (CLICK TO SELECT + HOVER CURSOR FEEDBACK)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    function getVisibleMeshes() {
+      return allMeshes.filter(m => {
+        let obj = m;
+        while (obj) {
+          if (!obj.visible) return false;
+          obj = obj.parent;
+        }
+        return true;
+      });
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(getVisibleMeshes(), false);
+      viewport.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(getVisibleMeshes(), false);
+      if (hits.length > 0) {
+        const hitId = hits[0].object.userData.structId;
+        selectStructure(hitId === selectedId ? null : hitId);
+      } else {
+        selectStructure(null);
+      }
+    });
+
+    // =========================================================================
+    // 10. STANDALONE HTML EXPORT
+    // =========================================================================
+    document.getElementById('btn-download-html').addEventListener('click', () => {
+      try {
+        const clone = document.documentElement.cloneNode(true);
+        clone.setAttribute('data-theme', 'dark');
+        const vp = clone.querySelector('#viewport');
+        if (vp) vp.innerHTML = '';
+        ['#camera-presets', '#structure-chips-container'].forEach(sel => {
+          const el = clone.querySelector(sel);
+          if (el) el.innerHTML = '';
+        });
+
+        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '10_pterygopalatine_fossa_3d.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        const toast = document.getElementById('toast');
+        toast.classList.remove('opacity-0');
+        setTimeout(() => toast.classList.add('opacity-0'), 2400);
+      } catch (err) {
+        console.error('Export failed:', err);
+      }
+    });
+
+    // =========================================================================
+    // 11. INIT & ANIMATION LOOP
+    // =========================================================================
+    const initCam = getPresetCoords('reset');
+    camera.position.set(...initCam.pos);
+    controls.target.set(...initCam.target);
+    controls.update();
+
+    function handleResize() {
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(handleResize).observe(viewport);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (camAnim) {
+        camAnim.t += 0.055;
+        const ease = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    handleResize();
+    animate();
+  });
+  </script>
+
+<script>
+(function initUnifiedHeadSearch() {
+  const CFG = {"cid": "structure-chips-container", "chipSel": ".struct-chip", "grpSel": "#structure-chips-container > div", "eyeSel": ".eye-btn, button:last-of-type", "hidCls": ["hidden-item"], "hasBatch": true, "isGuide": false};
+
+  function mountBar() {
+    const anchor = document.getElementById(CFG.cid);
+    if (!anchor || document.getElementById('atlas-usearch-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'atlas-usearch-bar';
+    bar.className = 'atlas-usearch-bar';
+    bar.innerHTML = `
+      <input type="text" class="atlas-usearch-input" placeholder="🔍 搜尋本頁結構（中英文／縮寫，空白可多關鍵字）..." />
+      <span class="atlas-usearch-cnt"></span>
+      ${CFG.hasBatch ? `
+        <button type="button" class="atlas-usearch-btn" data-act="only" title="隱藏其他，僅顯示符合搜尋的結構">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add" title="保留目前畫面，加入符合搜尋的結構">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide" title="隱藏符合搜尋的結構">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+      ` : ''}
+      <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+    `;
+
+    if (CFG.isGuide) {
+      anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    } else {
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+
+    const input = bar.querySelector('.atlas-usearch-input');
+    const cntEl = bar.querySelector('.atlas-usearch-cnt');
+    const rootScope = CFG.isGuide ? document : anchor;
+
+    function getChips() {
+      return Array.from(rootScope.querySelectorAll(CFG.chipSel));
+    }
+
+    function isChipHidden(chip) {
+      const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+      for (const cls of CFG.hidCls) {
+        if (chip.classList.contains(cls)) return true;
+        if (eye && eye.classList.contains(cls)) return true;
+      }
+      if (eye) {
+        const t = (eye.textContent || '').trim();
+        if (t === '✕' || t === '🙈' || t === '🚫') return true;
+        const ap = eye.getAttribute('aria-pressed');
+        if (ap === 'false') return true;
+      }
+      return false;
+    }
+
+    function matchesQuery(chip, terms) {
+      if (!terms.length) return true;
+      const grp = CFG.grpSel ? chip.closest(CFG.grpSel) : null;
+      const grpHead = grp ? (grp.querySelector('h2, h3, .group-title, .section-title, span')?.textContent || '') : '';
+      const hay = ((chip.textContent || '') + ' ' + (chip.dataset.id || chip.dataset.chipId || chip.dataset.structureId || '') + ' ' + grpHead).toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    let applying = false;
+    function applyFilter() {
+      if (applying) return;
+      applying = true;
+      try {
+        const q = (input.value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        const chips = getChips();
+        let matched = 0;
+        const grpCounts = new Map();
+
+        chips.forEach(chip => {
+          const ok = matchesQuery(chip, terms);
+          chip.classList.toggle('atlas-usearch-hidden', !ok);
+          if (ok) matched++;
+          if (CFG.grpSel) {
+            const grp = chip.closest(CFG.grpSel);
+            if (grp) grpCounts.set(grp, (grpCounts.get(grp) || 0) + (ok ? 1 : 0));
+          }
+        });
+
+        grpCounts.forEach((c, grp) => {
+          grp.classList.toggle('atlas-usearch-hidden', terms.length > 0 && c === 0);
+        });
+
+        cntEl.textContent = chips.length ? `${matched} / ${chips.length}` : '';
+      } finally {
+        applying = false;
+      }
+    }
+
+    function batchSetVisibility(mode) {
+      const q = (input.value || '').trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      // Snapshot indices/IDs so even if clicking an eye triggers full DOM re-render, we safely iterate!
+      const total = getChips().length;
+      for (let i = 0; i < total; i++) {
+        const curChips = getChips();
+        const chip = curChips[i];
+        if (!chip) break;
+        const isMatch = matchesQuery(chip, terms);
+        let wantVisible = null;
+        if (mode === 'only') wantVisible = isMatch;
+        else if (mode === 'add') { if (isMatch) wantVisible = true; }
+        else if (mode === 'hide') { if (isMatch) wantVisible = false; }
+        else if (mode === 'allon') wantVisible = true;
+        else if (mode === 'alloff') wantVisible = false;
+
+        if (wantVisible !== null) {
+          const currentlyHidden = isChipHidden(chip);
+          if ((wantVisible && currentlyHidden) || (!wantVisible && !currentlyHidden)) {
+            const eye = CFG.eyeSel ? chip.querySelector(CFG.eyeSel) : null;
+            if (eye) eye.click();
+          }
+        }
+      }
+      setTimeout(applyFilter, 30);
+    }
+
+    input.addEventListener('input', applyFilter);
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === 'clear') {
+        input.value = '';
+        applyFilter();
+      } else {
+        batchSetVisibility(act);
+      }
+    });
+
+    // Re-apply search filter whenever host page re-renders chips (e.g., tab switch or eye toggle)
+    const obsTarget = CFG.isGuide ? document.body : anchor;
+    if (typeof MutationObserver !== 'undefined') {
+      let timer = null;
+      const mo = new MutationObserver(() => {
+        if (applying) return;
+        clearTimeout(timer);
+        timer = setTimeout(applyFilter, 25);
+      });
+      mo.observe(obsTarget, { childList: true, subtree: true });
+    }
+
+    setTimeout(applyFilter, 60);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBar);
+  else mountBar();
+  window.addEventListener('load', mountBar);
+})();
+</script>
+
+
+<script>
+(function initNativeThemeSync() {
+  let syncingFromParent = false;
+  function applyDesired(theme) {
+    const wantLight = (theme === 'light');
+    const curLight = (document.documentElement.getAttribute("data-theme") === "light");
+    if (wantLight === curLight) return;
+    syncingFromParent = true;
+    const btn = document.getElementById(wantLight ? 'btn-theme-light' : 'btn-theme-dark');
+    if (btn) btn.click();
+    setTimeout(() => { syncingFromParent = false; }, 30);
+  }
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') applyDesired(e.data.theme);
+  });
+  function bindNotify(id, th) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', () => {
+      if (syncingFromParent) return;
+      try { localStorage.setItem('atlas_theme_v1', th); } catch (err) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: th }, '*');
+      }
+    });
+  }
+  function boot() {
+    bindNotify('btn-theme-dark', 'dark');
+    bindNotify('btn-theme-light', 'light');
+    try {
+      const saved = localStorage.getItem('atlas_theme_v1');
+      if (saved === 'light') applyDesired('light');
+    } catch (err) {}
+  }
+  window.addEventListener('load', () => setTimeout(boot, 80));
+})();
+</script>
+
+
+<script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 6-2 & 8 Full Chapter｜PPF 7 Passages, Sinuses & Kiesselbach", "title": "📝 翼腭窩、副鼻竇開口與鼻腔五動脈｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 Pterygopalatine Fossa (翼腭窩) 7 通道＆管轄區（BM109–BM114 年年必考）</h4>\n              <ul>\n                <li><strong>7 個連通通道</strong>：<strong>Foramen Rotundum (圓孔, 通中顱窩 V2)</strong>、<strong>Pterygoid Canal (翼管, 通中顱窩 Nerve of Pterygoid Canal / Vidian Nerve)</strong>、<strong>Inferior Orbital Fissure (下眶裂, 通眼眶)</strong>、<strong>Sphenopalatine Foramen (蝶腭孔, 通鼻腔)</strong>、<strong>Pterygomaxillary Fissure (翼上頷裂, 通顳下窩)</strong>、<strong>Greater &amp; Lesser Palatine Canals (腭大／小管, 通口腔硬軟腭)</strong>、<strong>Pharyngeal Canal (咽管, 通鼻咽)</strong>。</li>\n                <li><strong>不通翼腭窩（年年必考錯誤選項）</strong>：<strong>Optic Canal (視神經管→走 Optic Nerve 視覺)</strong>、<strong>Foramen Ovale (卵圓孔→V3)</strong>、<strong>Foramen Spinosum (棘孔→MMA)</strong>、<strong>Anterior Cranial Fossa (前顱窩)</strong>。</li>\n                <li><strong>翼腭神經節 (Pterygopalatine Ganglion, 綽號 Hay Fever Ganglion)</strong>：管 <strong>Lacrimal (淚腺)、Nasal (鼻腺)、Palatine (腭腺)</strong> 分泌（CN VII 副交感）；經過神經<strong>不管 Parotid Gland (腮腺, IX)、Pupil Constriction (瞳孔, III)、Tongue (舌)、Laryngopharynx (喉咽, X)</strong>。（講義特註：Palatine Tonsil 腭扁桃腺有 VII 經小腭神經，故同時出現 Oropharynx 與 Laryngopharynx/Tongue 時選後者）。</li>\n                <li><strong>鼻腔骨與神經（Ch 8-2）</strong>：<strong>Nasal Septum (鼻中隔)</strong> 最後下方為 <strong>Vomer (犁骨)</strong>；<strong>Temporal Bone (顳骨)</strong> 完全不參與鼻腔；<strong>Respiratory Epithelium (呼吸上皮)</strong> 感覺＝前上 <strong>V1 (Anterior Ethmoidal Nerve)</strong>、後下 <strong>V2 (Nasopalatine &amp; Posterior Lateral Nasal Nerves，阻斷翼腭節麻醉上頷竇開口)</strong>，腺體＝<strong>Nerve of Pterygoid Canal</strong>；<strong>Olfactory Nerve (CN I)</strong> 只管嗅區不管呼吸上皮。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 副鼻竇＆鼻出血必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>Nasolacrimal Duct (鼻淚管) 開口（連考 2 卷！）</strong>：獨自開在 <strong>Inferior Meatus (下鼻道)</strong>，考題最愛配成 Superior/Middle Meatus 當錯誤選項！</li>\n                <li><strong>額竇＆上頷竇冷門必考（M105C-11 / 80 / 81）</strong>：<strong>Frontal Sinus (額竇)</strong> 出生時容積幾乎為 <strong>0（不存在）</strong>，感覺靠 <strong>Supraorbital Nerve (V1)</strong>；<strong>Canine Fossa (犬齒窩)</strong> 鑽孔進入 <strong>Maxillary Sinus (上頷竇)</strong>；眼眶上下內後四周皆被副鼻竇包圍。</li>\n                <li><strong>Kiesselbach's Area (前下鼻中隔) 五動脈（連考 4 題！）</strong>：<strong>Anterior &amp; Posterior Ethmoidal Arteries (前／後篩動脈, Ophthalmic a.)</strong>、<strong>Sphenopalatine Artery (蝶腭動脈, Maxillary a.)</strong>、<strong>Greater Palatine Artery (大腭動脈, Maxillary a.)</strong>、<strong>Septal Branch of Superior Labial Artery (上唇動脈鼻中隔支, Facial a.)</strong>。常考錯誤選項：<strong>Inferior Labial Artery (下唇動脈)</strong>、<strong>Lesser Palatine Artery (小腭動脈)</strong>！</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-tbl-wrap\">\n            <table class=\"atlas-exam-tbl\">\n              <thead><tr><th>鼻腔外側壁鼻道 (由上往下)</th><th>開口進入的副鼻竇／構造 (Full English &amp; 中文)</th><th>常考細節</th></tr></thead>\n              <tbody>\n                <tr><td><strong>Sphenoethmoidal Recess (蝶篩隱窩)</strong></td><td><strong>Sphenoid Sinus (蝶竇)</strong></td><td>比上鼻道更高更後</td></tr>\n                <tr><td><strong>Superior Meatus (上鼻道)</strong></td><td><strong>Posterior Ethmoidal Air Cells (後篩竇)</strong></td><td>不收鼻淚管、不收蝶竇</td></tr>\n                <tr><td><strong>Middle Meatus (中鼻道)</strong></td><td><strong>Frontal (額竇)、Anterior/Middle Ethmoidal (前中篩)、Maxillary Sinus (上頷竇)</strong></td><td>Semilunar Hiatus 半月裂孔＝Maxillary（講義另列 Frontal）；Ethmoidal Bulla 篩泡＝Middle Ethmoidal</td></tr>\n                <tr><td><strong>Inferior Meatus (下鼻道)</strong></td><td><strong>Nasolacrimal Duct (鼻淚管)</strong></td><td>沒有副鼻竇，只收眼淚！</td></tr>\n              </tbody>\n            </table>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>Kiesselbach's Area 五動脈「LEGS」</strong>：<strong>L</strong>abial (<strong>Superior</strong> labial a. 上唇)、<strong>E</strong>thmoidal (Ant. &amp; Post. 前後篩)、<strong>G</strong>reater palatine (大腭)、<strong>S</strong>phenopalatine (蝶腭) — 看到 <strong>Inferior</strong> labial 或 <strong>Lesser</strong> palatine 直接刪！</li>\n              <li><strong>副鼻竇開口由上往下</strong>：「<strong>蝶隱窩、上後篩、中道全包（額前中上頷）、下道只流眼淚（鼻淚管）</strong>」。</li>\n              <li><strong>翼腭窩不通三洞口訣</strong>：「<strong>視（Optic）、卵（Ovale）、棘（Spinosum）都不通翼腭窩</strong>」（因為圓孔才屬 V2 翼腭窩，卵圓與棘孔屬 V3 顳下窩）。</li>\n            </ul>\n          </div>\n        "};
+  function buildAndMount() {
+    if (document.getElementById('atlas-exam-hints')) return;
+    const candidates = [
+      '#panel-scroll > .max-w-7xl',
+      '#panel-scroll > .panel-inner',
+      '#panel-scroll',
+      '#control-panel > .panel-inner',
+      '#control-panel > .panel-container',
+      '#control-panel',
+      '#bottom-panel > .max-w-7xl',
+      '#bottom-panel',
+      '#bottom-scroll > .max-w-7xl',
+      '#bottom-scroll',
+      '#control-section > .max-w-7xl',
+      '#control-section',
+      '#panel-wrap > .panel-inner',
+      '#panel-wrap',
+      'main.controls-wrapper',
+      '#mainScroll',
+      'main.main-wrap',
+      'main.container',
+      'main'
+    ];
+    let target = null;
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (el) { target = el; break; }
+    }
+    if (!target) target = document.body;
+
+    const details = document.createElement('details');
+    details.id = 'atlas-exam-hints';
+    details.className = 'atlas-exam-card';
+    details.open = true;
+    details.innerHTML = `
+      <summary>
+        <span class="atlas-exam-sum-left">
+          <span>${EXAM_CFG.title}</span>
+          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+        </span>
+        <span class="atlas-exam-chev"></span>
+      </summary>
+      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+    `;
+    target.appendChild(details);
+
+    if (!document.querySelector('.atlas-exam-jump-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-exam-jump-btn';
+      btn.textContent = '📝 考點提示';
+      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+      btn.addEventListener('click', () => {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        details.classList.add('pulse-hl');
+        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+      });
+      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+      if (bar) {
+        bar.appendChild(btn);
+      } else {
+        const chipSearch = document.getElementById('chip-search-input');
+        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+        if (hdr) hdr.appendChild(btn);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+})();
+</script>
+
+</body>
+</html>

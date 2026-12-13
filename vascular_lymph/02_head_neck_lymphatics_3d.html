@@ -1,0 +1,3299 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 — Head & Neck Lymphatics, Level I–VI & Neurovascular Landmarks 3D (頭頸部淋巴系統與動靜脈導軌)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #050810;
+      --bg-panel: #0b1120;
+      --bg-card: #111a2e;
+      --bg-chip: #162238;
+      --bg-chip-hover: #1e2f4d;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text-main: #e2e8f0;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --blue: #38bdf8;
+      --crimson: #ef4444;
+      --amber: #f59e0b;
+      --magenta: #f43f5e;
+      --cyan: #22d3ee;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top 52dvh: Completely unobstructed 3D WebGL Canvas */
+    #viewport-wrap {
+      height: 52dvh;
+      width: 100%;
+      flex-shrink: 0;
+      position: relative;
+      background: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    #viewport-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Bottom 48dvh: Independent scrollable medical control panel */
+    #control-panel {
+      height: 48dvh;
+      flex: 1;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      padding: 12px 14px 28px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #control-panel::-webkit-scrollbar { width: 8px; height: 8px; }
+    #control-panel::-webkit-scrollbar-track { background: #070c18; }
+    #control-panel::-webkit-scrollbar-thumb { background: #26354f; border-radius: 99px; }
+    #control-panel::-webkit-scrollbar-thumb:hover { background: #3b5178; }
+
+    /* Cards & Sections */
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-sub);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Top Header Bar */
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 12px;
+      background: linear-gradient(135deg, #0f172a 0%, #111c33 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.3;
+    }
+
+    .title-block p {
+      margin: 2px 0 0 0;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-chip);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.25;
+      text-align: left;
+    }
+
+    .btn:hover {
+      background: var(--bg-chip-hover);
+      border-color: #475569;
+    }
+
+    .btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--emerald);
+      color: #ecfdf5;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn.active-blue {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--blue);
+      color: #e0f2fe;
+    }
+
+    .btn.active-red {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--crimson);
+      color: #fee2e2;
+    }
+
+    .btn.active-amber {
+      background: rgba(245, 158, 11, 0.20);
+      border-color: var(--amber);
+      color: #fef3c7;
+    }
+
+    .btn.active-magenta {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: var(--magenta);
+      color: #ffe4e6;
+    }
+
+    .btn.active-gray {
+      background: rgba(148, 163, 184, 0.22);
+      border-color: #94a3b8;
+      color: #f8fafc;
+    }
+
+    .btn-download {
+      background: linear-gradient(135deg, #059669, #0d9488);
+      border-color: #34d399;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 7px 12px;
+    }
+
+    .btn-download:hover {
+      background: linear-gradient(135deg, #10b981, #14b8a6);
+      border-color: #6ee7b7;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Controls Grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 8px;
+    }
+
+    .control-subgroup {
+      background: #0d1526;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .subgroup-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .axes-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-sub);
+      background: #09101d;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .speed-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-sub);
+      background: #09101d;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .speed-wrap input[type="range"] {
+      width: 82px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    /* Clinical Simulation Box */
+    .sim-pearl {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #091120;
+      border-left: 3px solid var(--emerald);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    /* Active Detail Card */
+    .detail-card {
+      background: linear-gradient(180deg, #101a30 0%, #0d1526 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .detail-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .detail-zh {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: #17233b;
+      color: #cbd5e1;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .detail-box {
+      background: #09101f;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .detail-box strong {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    /* Structure Chips Grid */
+    .chips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .struct-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      transition: all 0.14s ease;
+    }
+
+    .struct-chip:hover {
+      background: var(--bg-chip-hover);
+      border-color: #475569;
+    }
+
+    .struct-chip.selected {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.28);
+    }
+
+    .struct-chip.hidden-item {
+      opacity: 0.45;
+    }
+
+    .chip-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+
+    .chip-text {
+      min-width: 0;
+    }
+
+    .chip-en {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-zh {
+      font-size: 10.5px;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .side-pill {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: #0d1629;
+      color: #cbd5e1;
+      font-size: 10px;
+      font-weight: 700;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .side-pill:hover { background: #1e293b; color: #fff; }
+    .side-pill.active-side {
+      background: var(--emerald);
+      border-color: #6ee7b7;
+      color: #022c22;
+    }
+
+    .eye-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: #0d1629;
+      color: #cbd5e1;
+      font-size: 12px;
+      width: 26px;
+      height: 22px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .eye-btn:hover { background: #1e293b; }
+    .eye-btn.is-off {
+      background: #1f1320;
+      border-color: #7f1d1d;
+      color: #f87171;
+      text-decoration: line-through;
+    }
+
+    /* Searchable Abbreviation Reference Table */
+    .table-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+      background: #09101d;
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--emerald);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    table.ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      text-align: left;
+    }
+
+    table.ref-table thead th {
+      position: sticky;
+      top: 0;
+      background: #162238;
+      color: #cbd5e1;
+      padding: 7px 9px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-strong);
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    table.ref-table tbody tr {
+      border-bottom: 1px solid #162033;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    table.ref-table tbody tr:hover {
+      background: #182640;
+    }
+
+    table.ref-table tbody tr.row-selected {
+      background: rgba(16, 185, 129, 0.18);
+    }
+
+    table.ref-table td {
+      padding: 6px 9px;
+      vertical-align: top;
+      color: #cbd5e1;
+    }
+
+    .abbr-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    /* Toast notification */
+    #toast-msg {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #0f172a;
+      border: 1px solid var(--emerald);
+      color: #ecfdf5;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      z-index: 9999;
+    }
+
+    #toast-msg.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      #control-panel { padding: 10px 10px 24px 10px; }
+      .chips-grid { grid-template-columns: 1fr; }
+    }
+  
+    /* =========================================================================
+       UNIFIED V3: HIGH-CONTRAST LIGHT MODE (白底模式，預設黑底)
+       ========================================================================= */
+    .atlas-inline-theme-btn {
+      appearance: none;
+      background: #162238;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .atlas-inline-theme-btn:hover { border-color: #38bdf8; }
+    .atlas-float-theme-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px 0;
+    }
+
+    html.atlas-light {
+      color-scheme: light;
+      /* Override all CSS variable conventions across head / neck / vascular_lymph */
+      --bg: #eef2f6;
+      --bg-app: #eef2f6;
+      --bg-base: #eef2f6;
+      --bg-canvas: #e6ecf2;
+      --bg-panel: #f1f5f9;
+      --bg-surface: #ffffff;
+      --surface: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-elevated-hover: #e2e8f0;
+      --elevated: #f8fafc;
+      --elevated-hover: #e2e8f0;
+      --bg-chip: #f8fafc;
+      --bg-chip-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-primary: #0f172a;
+      --text-sub: #475569;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0284c7;
+      --sky: #0284c7;
+      --accent: #0284c7;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --emerald-bright: #059669;
+      --amber: #d97706;
+      --gold: #b45309;
+      --violet: #7c3aed;
+    }
+
+    html.atlas-light,
+    html.atlas-light body {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 3D Viewport wrappers (including transparent alpha canvases 04a & 06) */
+    html.atlas-light #viewport-wrap,
+    html.atlas-light #viewport-container,
+    html.atlas-light #viewport-section,
+    html.atlas-light .viewport-shell,
+    html.atlas-light #canvas-container {
+      background: #e6ecf2 !important;
+      background-color: #e6ecf2 !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+
+    /* Scrollable control panels & main containers */
+    html.atlas-light #control-panel,
+    html.atlas-light #panel-wrap,
+    html.atlas-light #panel-scroll,
+    html.atlas-light #bottom-panel,
+    html.atlas-light #bottom-scroll,
+    html.atlas-light main.deck,
+    html.atlas-light main.controls-wrapper {
+      background: #f1f5f9 !important;
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* Cards, headers, detail panels, groups */
+    html.atlas-light .header-bar,
+    html.atlas-light .panel-card,
+    html.atlas-light .control-card,
+    html.atlas-light .ctrl-box,
+    html.atlas-light .browser-box,
+    html.atlas-light .detail-card,
+    html.atlas-light .section-card,
+    html.atlas-light .group-card,
+    html.atlas-light .group-box,
+    html.atlas-light .group-block,
+    html.atlas-light .card,
+    html.atlas-light .module-card,
+    html.atlas-light .file-row,
+    html.atlas-light .cp-card,
+    html.atlas-light details.ref-acc,
+    html.atlas-light details.ref-acc summary,
+    html.atlas-light .atlas-usearch-bar,
+    html.atlas-light .neck-search-bar {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.atlas-light .control-subgroup,
+    html.atlas-light .detail-box,
+    html.atlas-light .detail-cell,
+    html.atlas-light .sim-pearl,
+    html.atlas-light .mnem-card,
+    html.atlas-light .axes-legend,
+    html.atlas-light .speed-wrap,
+    html.atlas-light .slider-wrap,
+    html.atlas-light .group-header,
+    html.atlas-light .detail-clinical {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    /* Structure Chips & Buttons */
+    html.atlas-light .struct-chip,
+    html.atlas-light .struct-chip-wrap,
+    html.atlas-light .structure-chip,
+    html.atlas-light .structure-chip-wrap,
+    html.atlas-light .btn,
+    html.atlas-light .pill-btn,
+    html.atlas-light .mini-btn,
+    html.atlas-light .filter-pill,
+    html.atlas-light .atlas-usearch-btn,
+    html.atlas-light .neck-sbtn,
+    html.atlas-light .atlas-inline-theme-btn,
+    html.atlas-light .side-pill,
+    html.atlas-light .side-mini,
+    html.atlas-light .eye-btn,
+    html.atlas-light .neck-eye-btn,
+    html.atlas-light .eye-toggle-btn,
+    html.atlas-light .struct-chip-eye,
+    html.atlas-light .toggle-pill {
+      background: #f8fafc !important;
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .struct-chip:hover,
+    html.atlas-light .struct-chip-wrap:hover,
+    html.atlas-light .btn:hover,
+    html.atlas-light .pill-btn:hover,
+    html.atlas-light .mini-btn:hover,
+    html.atlas-light .atlas-usearch-btn:hover,
+    html.atlas-light .neck-sbtn:hover {
+      background: #e2e8f0 !important;
+      border-color: #0284c7 !important;
+      color: #0f172a !important;
+    }
+    html.atlas-light .btn.active,
+    html.atlas-light .pill-btn.active,
+    html.atlas-light .filter-pill.active,
+    html.atlas-light .struct-chip.selected,
+    html.atlas-light .struct-chip.active,
+    html.atlas-light .struct-chip-wrap.selected {
+      background: rgba(2, 132, 199, 0.14) !important;
+      border-color: #0284c7 !important;
+      color: #0369a1 !important;
+    }
+    html.atlas-light .pill-btn.toggle-on,
+    html.atlas-light .atlas-usearch-btn.accent,
+    html.atlas-light .neck-sbtn.accent,
+    html.atlas-light .btn.active-emerald {
+      background: rgba(5, 150, 105, 0.14) !important;
+      border-color: #059669 !important;
+      color: #047857 !important;
+    }
+    html.atlas-light .pill-btn.solo-on,
+    html.atlas-light .btn.active-red,
+    html.atlas-light .btn.active-magenta {
+      background: rgba(225, 29, 72, 0.14) !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+    html.atlas-light .btn.active-amber,
+    html.atlas-light .pill-btn.tree-active,
+    html.atlas-light .pill-btn.sim-gold {
+      background: rgba(217, 119, 6, 0.15) !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+    }
+    html.atlas-light .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488) !important;
+      color: #ffffff !important;
+      border-color: #0284c7 !important;
+    }
+    html.atlas-light .eye-btn.is-off,
+    html.atlas-light .neck-eye-btn.is-off,
+    html.atlas-light .eye-btn.off {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+    }
+
+    /* Inputs & Search */
+    html.atlas-light input[type="text"],
+    html.atlas-light input[type="search"],
+    html.atlas-light select,
+    html.atlas-light .search-input,
+    html.atlas-light .atlas-usearch-input,
+    html.atlas-light .neck-search-input {
+      background: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Typography & Badges */
+    html.atlas-light h1,
+    html.atlas-light h2,
+    html.atlas-light h3,
+    html.atlas-light h4,
+    html.atlas-light .detail-title,
+    html.atlas-light .detail-en,
+    html.atlas-light .chip-en,
+    html.atlas-light .en,
+    html.atlas-light .group-title,
+    html.atlas-light .abbr-code,
+    html.atlas-light strong {
+      color: #0f172a !important;
+    }
+    html.atlas-light .detail-zh,
+    html.atlas-light .chip-zh,
+    html.atlas-light .zh,
+    html.atlas-light .atlas-usearch-cnt,
+    html.atlas-light .neck-search-cnt,
+    html.atlas-light .section-label,
+    html.atlas-light .row-label {
+      color: #475569 !important;
+    }
+    html.atlas-light .badge,
+    html.atlas-light .code-badge,
+    html.atlas-light .abbr-badge,
+    html.atlas-light .chip-abbr,
+    html.atlas-light .group-count,
+    html.atlas-light .active-pill,
+    html.atlas-light .side-badge,
+    html.atlas-light .level-pill,
+    html.atlas-light .axis-pill {
+      background: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    /* Tables */
+    html.atlas-light .table-wrap,
+    html.atlas-light .glossary-scroll {
+      border-color: #cbd5e1 !important;
+      background: #ffffff !important;
+    }
+    html.atlas-light table thead th {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html.atlas-light table tbody tr {
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+    }
+    html.atlas-light table tbody tr:hover {
+      background: #eff6ff !important;
+    }
+    html.atlas-light table td {
+      color: #1e293b !important;
+    }
+
+    /* Tailwind dark utility overrides (for 02a, 03a, 04a, 06) */
+    html.atlas-light [class*="bg-slate-950"],
+    html.atlas-light [class*="bg-slate-900"],
+    html.atlas-light [class*="bg-gray-950"],
+    html.atlas-light [class*="bg-gray-900"] {
+      background-color: #ffffff !important;
+    }
+    html.atlas-light [class*="bg-slate-800"],
+    html.atlas-light [class*="bg-gray-800"] {
+      background-color: #f1f5f9 !important;
+    }
+    html.atlas-light [class*="border-slate-800"],
+    html.atlas-light [class*="border-slate-700"],
+    html.atlas-light [class*="border-slate-600"] {
+      border-color: #cbd5e1 !important;
+    }
+    html.atlas-light [class*="text-slate-100"],
+    html.atlas-light [class*="text-slate-200"],
+    html.atlas-light [class*="text-slate-300"],
+    html.atlas-light .text-white {
+      color: #0f172a !important;
+    }
+    html.atlas-light [class*="text-slate-400"],
+    html.atlas-light [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html.atlas-light .text-sky-300,
+    html.atlas-light .text-cyan-300,
+    html.atlas-light .text-teal-300,
+    html.atlas-light .text-teal-400 {
+      color: #0369a1 !important;
+    }
+    html.atlas-light .text-amber-300,
+    html.atlas-light .text-yellow-300 {
+      color: #b45309 !important;
+    }
+    html.atlas-light .text-emerald-300,
+    html.atlas-light .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html.atlas-light .text-purple-300,
+    html.atlas-light .text-violet-300 {
+      color: #6d28d9 !important;
+    }
+    html.atlas-light .text-rose-300 {
+      color: #be123c !important;
+    }
+    /* Keep download/primary blue buttons readable in light mode */
+    html.atlas-light button[class*="bg-sky-500"],
+    html.atlas-light button[class*="bg-sky-600"],
+    html.atlas-light button[class*="bg-teal-600"],
+    html.atlas-light button[class*="bg-emerald-600"] {
+      color: #ffffff !important;
+    }
+
+  </style>
+
+<style id="atlas-exam-hints-css">
+  .atlas-exam-card {
+    margin: 14px 0 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+
+</style>
+
+</head>
+<body>
+  <!-- TOP 52dvh: PURE UNOBSTRUCTED 3D CANVAS -->
+  <div id="viewport-wrap"></div>
+
+  <!-- BOTTOM 48dvh: INDEPENDENT SCROLLABLE CONTROL PANEL -->
+  <div id="control-panel">
+    <!-- TOP BAR -->
+    <div class="header-bar">
+      <div class="title-block">
+        <h1>02 — Head &amp; Neck Lymphatics, Level I–VI &amp; Neurovascular Landmarks 3D</h1>
+        <p>頭頸部淋巴系統、Level I–VI 分區與動靜脈導軌 3D 互動模型（嚴格單側單一結構選取・動態彗星流光）</p>
+      </div>
+      <button id="btn-download" class="btn btn-download" type="button">
+        ⬇ Download Offline HTML (下載單檔離線版 02_head_neck_lymphatics_3d.html)
+      </button>
+    </div>
+
+    <!-- ROW 1: CAMERA PRESETS -->
+    <div class="panel-card">
+      <div class="section-label">
+        <span>Camera Presets · 觀察視角切換</span>
+        <span style="font-weight:400; color:#64748b;">Drag to rotate · Scroll to zoom · Right-drag to pan · Click mesh to select</span>
+      </div>
+      <div class="btn-row" id="camera-presets-row"></div>
+    </div>
+
+    <!-- ROW 2: ANTI-CLUTTER, LAYER & FLOW CONTROLS -->
+    <div class="panel-card">
+      <div class="section-label">
+        <span>Anti-Clutter, Layer &amp; Flow Controls · 防混隔離、圖層與動態流光控制</span>
+      </div>
+      <div class="controls-grid">
+        <!-- Selection & Isolation -->
+        <div class="control-subgroup">
+          <div class="subgroup-title">Selection &amp; Isolation · 選取與隔離</div>
+          <div class="btn-row">
+            <button id="toggle-trace" class="btn" type="button">Trace Drainage (追蹤引流上下游): OFF</button>
+            <button id="toggle-solo" class="btn" type="button">Solo Selected (獨顯此結構・其餘全隱藏): OFF</button>
+            <button id="btn-clear-sel" class="btn" type="button">Clear Selection (清除選取)</button>
+          </div>
+          <div class="btn-row" id="side-filter-row">
+            <button class="btn btn-sm active" data-sidefilter="both" type="button">Both Sides (雙側)</button>
+            <button class="btn btn-sm" data-sidefilter="R" type="button">Right Only (僅右側)</button>
+            <button class="btn btn-sm" data-sidefilter="L" type="button">Left Only (僅左側)</button>
+          </div>
+        </div>
+
+        <!-- 4 Independent Layers -->
+        <div class="control-subgroup">
+          <div class="subgroup-title">4 Independent Layers · 四大獨立圖層</div>
+          <div class="btn-row">
+            <button id="layer-lymph" class="btn active" type="button"><span class="dot" style="background:#10b981;"></span>Lymph Nodes &amp; Ducts (淋巴結與幹)</button>
+            <button id="layer-vein" class="btn active-blue" type="button"><span class="dot" style="background:#38bdf8;"></span>Venous Landmarks (靜脈導軌)</button>
+            <button id="layer-artery" class="btn active-red" type="button"><span class="dot" style="background:#ef4444;"></span>Arterial Landmarks (動脈導軌)</button>
+            <button id="layer-landmark" class="btn active-gray" type="button"><span class="dot" style="background:#cbd5e1;"></span>Level I–VI Boundaries (骨骼與肌肉邊界)</button>
+          </div>
+        </div>
+
+        <!-- Visual, Reference & Flow -->
+        <div class="control-subgroup">
+          <div class="subgroup-title">Reference &amp; Flow Animation · 參考界線與流光</div>
+          <div class="btn-row">
+            <button id="toggle-axes" class="btn btn-sm" type="button">Axes (軸向): OFF</button>
+            <button id="toggle-grid" class="btn btn-sm" type="button">Grid (網格): OFF</button>
+            <button id="toggle-trans-lm" class="btn btn-sm active-gray" type="button">Transparent Landmarks (界標半透明): ON</button>
+            <button id="toggle-planes" class="btn btn-sm active-gray" type="button">Level I–VI Planes (分區界線): ON</button>
+          </div>
+          <div class="btn-row">
+            <button id="toggle-lymph-flow" class="btn btn-sm active" type="button">Lymph Comet Flow (淋巴彗星流光): ON</button>
+            <button id="toggle-artery-flow" class="btn btn-sm" type="button">Arterial Pulse Flow (動脈搏動流光): OFF</button>
+            <button id="toggle-pause" class="btn btn-sm" type="button">⏸ Pause (暫停)</button>
+            <label class="speed-wrap">
+              <span>Speed</span>
+              <input id="flow-speed" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+              <span id="flow-speed-val">1.0x</span>
+            </label>
+          </div>
+          <div class="axes-legend">
+            <span><strong style="color:#ef4444;">+X</strong> Left (左) / <strong style="color:#ef4444;">-X</strong> Right (右)</span>
+            <span><strong style="color:#22c55e;">+Y</strong> Superior (上) / <strong style="color:#22c55e;">-Y</strong> Inferior (下)</span>
+            <span><strong style="color:#3b82f6;">+Z</strong> Anterior (前) / <strong style="color:#3b82f6;">-Z</strong> Posterior (後)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 3: CLINICAL DRAINAGE SIMULATIONS -->
+    <div class="panel-card">
+      <div class="section-label">
+        <span>Clinical Drainage Pathway Simulations · 臨床引流路徑模擬</span>
+      </div>
+      <div class="btn-row" id="sim-buttons-row">
+        <button class="btn active" data-sim="normal" type="button">Normal Full Flow (正常全區循環)</button>
+        <button class="btn" data-sim="sim1" type="button">Sim 1: Tongue Tip (SM-LN Ia → Bilateral JO-LN) vs. Lateral Tongue &amp; Tonsil (SMB-LN Ib / JD-LN)</button>
+        <button class="btn" data-sim="sim2" type="button">Sim 2: Scalp/Parotid Collar → EJV Superficial (SC-LN) → Deep Cervical → Venous Angle</button>
+        <button class="btn" data-sim="sim3" type="button">Sim 3: Left Virchow's Node (VIR-LN) &amp; Thoracic Duct (TD) Retrograde Metastasis</button>
+      </div>
+      <div id="sim-pearl-box" class="sim-pearl">
+        <strong>Normal Full Flow (正常全區循環)：</strong> 亮翠綠彗星流光展示雙側頭頸交界領圈（Pericervical Collar）、淺頸（沿 EJV）、深頸（Level II–IV 沿 IJV）、咽後、中央前區（Level VI）與硬腦膜淋巴出口（MLV），最終不對稱匯入左側胸管（TD → 左靜脈角）與右側淋巴幹（RLD → 右靜脈角）。
+      </div>
+    </div>
+
+    <!-- ROW 4: ACTIVE STRUCTURE DETAIL CARD -->
+    <div id="detail-card" class="detail-card"></div>
+
+    <!-- ROW 5: INTERACTIVE STRUCTURE SELECTOR TABS & CHIPS -->
+    <div class="panel-card">
+      <div class="section-label">
+        <span>Interactive Structure Selector · 53 項解剖結構獨立選取與眼睛開關</span>
+        <div class="btn-row">
+          <button id="cat-all-on" class="btn btn-sm" type="button">👁 Show Category (本類全顯)</button>
+          <button id="cat-all-off" class="btn btn-sm" type="button">🚫 Hide Category (本類全隱)</button>
+        </div>
+      </div>
+      <div class="btn-row" id="category-tabs-row">
+        <button class="btn btn-sm active" data-cat="all" type="button">All (全部 53)</button>
+        <button class="btn btn-sm" data-cat="lymph" type="button"><span class="dot" style="background:#10b981;"></span>Lymphatics (淋巴系統 21)</button>
+        <button class="btn btn-sm" data-cat="vein" type="button"><span class="dot" style="background:#38bdf8;"></span>Veins (靜脈導軌 8)</button>
+        <button class="btn btn-sm" data-cat="artery" type="button"><span class="dot" style="background:#ef4444;"></span>Arteries (動脈導軌 14)</button>
+        <button class="btn btn-sm" data-cat="landmark" type="button"><span class="dot" style="background:#cbd5e1;"></span>Landmarks (骨骼與肌肉界標 10)</button>
+      </div>
+      <div class="table-tools" style="margin-top:8px; margin-bottom:2px;">
+        <input id="chip-search-input" class="search-input" type="text" placeholder="🔍 搜尋 53 項結構（中英文／縮寫／Level，空白鍵可多關鍵字，如：IJV 胸管 Virchow Level II）..." />
+        <span id="chip-search-count" style="font-size:11px; color:#94a3b8; white-space:nowrap;">53 / 53</span>
+        <button id="chip-search-only" class="btn btn-sm" type="button">🎯 只顯搜尋</button>
+        <button id="chip-search-add" class="btn btn-sm active" type="button">＋加入顯示</button>
+        <button id="chip-search-hide" class="btn btn-sm" type="button">－隱藏搜尋</button>
+        <button id="chip-all-on" class="btn btn-sm" type="button">👁 全顯</button>
+        <button id="chip-all-off" class="btn btn-sm" type="button">🙈 全隱</button>
+        <button id="chip-search-clear" class="btn btn-sm" type="button">✕ 清除</button>
+      </div>
+      <div class="chips-grid" id="chips-container"></div>
+    </div>
+
+    <!-- ROW 6: CLICKABLE & SEARCHABLE ABBREVIATION REFERENCE TABLE -->
+    <div class="panel-card">
+      <div class="section-label">
+        <span>Clickable &amp; Searchable Abbreviation Reference Table · 可點擊搜尋縮寫速查表</span>
+        <span id="table-count-label" style="font-weight:500; color:#94a3b8;">53 / 53 entries</span>
+      </div>
+      <div class="table-tools">
+        <input id="ref-search" class="search-input" type="text" placeholder="Search abbr, English, Chinese, Level... 搜尋縮寫、英文、中文或分區 (e.g. JD-LN, Virchow, Level II, 胸管, V-A-N)..." />
+        <select id="ref-cat-filter" class="search-input" style="flex:0 0 auto; min-width:170px;">
+          <option value="all">All Layers (全部圖層)</option>
+          <option value="lymph">Lymphatics (淋巴系統)</option>
+          <option value="vein">Veins (靜脈導軌)</option>
+          <option value="artery">Arteries (動脈導軌)</option>
+          <option value="landmark">Landmarks (骨骼與肌肉界標)</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>Abbr (縮寫)</th>
+              <th>English Full Name (英文全名)</th>
+              <th>Traditional Chinese (繁體中文)</th>
+              <th>Layer / Level (分層／分區)</th>
+              <th>Key Spatial &amp; Clinical Note (空間與臨床重點)</th>
+            </tr>
+          </thead>
+          <tbody id="ref-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-msg"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. ANATOMICAL METADATA CATALOG (ALL 53 REQUIRED STRUCTURES)
+      // =========================================================================
+      const STRUCTURES = [
+        // --- LAYER 1: LYMPHATIC SYSTEM (21) ---
+        {
+          id: 'occ_ln', abbr: 'OCC-LN', en: 'Occipital Lymph Nodes', zh: '枕部淋巴結',
+          cat: 'lymph', level: 'Pericervical Collar · 頭頸領圈', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Posterior skull base near Occipital artery (OA) & trapezius attachment. 位於後枕部、鄰近枕動脈與斜方肌止點。',
+          clinical: 'Drains posterior scalp & upper posterior neck → drains into Superficial Cervical (SC-LN) & Level V/II deep cervical nodes. 引流後頭皮與後上頸部，常見於頭皮感染或德國麻疹腫大。',
+          upstream: [], downstream: ['sup_cerv_ln', 'level5_ln', 'level2_ln']
+        },
+        {
+          id: 'mast_ln', abbr: 'MAST-LN', en: 'Mastoid (Retroauricular) Lymph Nodes', zh: '乳突／耳後淋巴結',
+          cat: 'lymph', level: 'Pericervical Collar · 頭頸領圈', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Overlying mastoid process posterior to auricle, superior to SCM insertion. 位於耳後乳突表面、SCM 止點上方。',
+          clinical: 'Drains posterior auricle, external acoustic meatus & temporal scalp → drains into SC-LN along EJV & Level II. 引流耳廓後方與顳部頭皮，經淺頸淋巴結匯入深頸。',
+          upstream: [], downstream: ['sup_cerv_ln', 'level2_ln']
+        },
+        {
+          id: 'par_ln', abbr: 'PAR-LN', en: 'Parotid Lymph Nodes', zh: '腮腺淋巴結',
+          cat: 'lymph', level: 'Pericervical Collar · 頭頸領圈', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Preauricular / intraparotid near Retromandibular v. (RMV) & Superficial Temporal a. (STA). 位於耳前與腮腺實質內，鄰近下頷後靜脈與淺顳動脈。',
+          clinical: 'Drains lateral scalp, eyelids, auricle & parotid gland → drains to SC-LN (along EJV) and Level II deep cervical nodes. 引流額顳頭皮、眼瞼外側與腮腺，是皮膚鱗狀細胞癌重要轉移站。',
+          upstream: [], downstream: ['sup_cerv_ln', 'level2_ln']
+        },
+        {
+          id: 'buc_ln', abbr: 'BUC-LN', en: 'Buccal (Facial) Lymph Nodes', zh: '頰／顏面淋巴結',
+          cat: 'lymph', level: 'Pericervical Collar · 頭頸領圈', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Along Facial vein (FV) over buccinator muscle. 沿顏面靜脈分布於頰肌表面。',
+          clinical: 'Drains cheek, eyelids & nose → drains inferiorly into Submandibular (SMB-LN, Level Ib). 引流臉頰與鼻部表淺淋巴，向下匯入下頷下淋巴結。',
+          upstream: [], downstream: ['submandib_ln']
+        },
+        {
+          id: 'submental_ln', abbr: 'SM-LN (Ia)', en: 'Submental Lymph Nodes — Level Ia', zh: '頦下淋巴結 (Level Ia)',
+          cat: 'lymph', level: 'Level Ia · 頦下三角', sides: ['M'], color: '#34d399',
+          spatial: 'Midline triangle bounded bilaterally by Anterior Bellies of Digastric & Hyoid bone. 位於兩側二腹肌前腹與舌骨圍成之正中頦下三角。',
+          clinical: 'HIGH-YIELD: Drains TONGUE TIP, anterior floor of mouth, lower lip midline & lower incisors → drains BILATERALLY to Submandibular (Ib) & Jugulo-omohyoid (JO-LN)! 舌尖癌可雙側轉移至肩胛舌骨肌頸靜脈淋巴結。',
+          upstream: [], downstream: ['submandib_ln', 'jo_node']
+        },
+        {
+          id: 'submandib_ln', abbr: 'SMB-LN (Ib)', en: 'Submandibular Lymph Nodes — Level Ib', zh: '下頷下淋巴結 (Level Ib)',
+          cat: 'lymph', level: 'Level Ib · 下頷下三角', sides: ['R', 'L'], color: '#34d399',
+          spatial: 'Around Submandibular gland (SMG), between Mandible & Digastric bellies, near Facial v. (superficial) & Facial a. (deep). 圍繞下頷下腺，鄰近淺面顏面靜脈與深面顏面動脈。',
+          clinical: 'Drains lateral tongue (anterior 2/3), cheek, upper/lower lips, gums & anterior nasal cavity → drains to Level II (JD-LN) & Level III (JO-LN). 引流舌前 2/3 側緣、唇頰與齒齦。',
+          upstream: ['buc_ln', 'submental_ln'], downstream: ['jd_node', 'level2_ln', 'jo_node']
+        },
+        {
+          id: 'jd_node', abbr: 'JD-LN (IIa)', en: 'Jugulodigastric Node — Level IIa', zh: '二腹肌頸靜脈淋巴結 (扁桃腺主要哨點)',
+          cat: 'lymph', level: 'Level IIa · 上深頸哨點', sides: ['R', 'L'], color: '#6ee7b7',
+          spatial: 'Exact intersection of Posterior Belly of Digastric × Internal Jugular Vein (IJV), just below mandibular angle. 位於二腹肌後腹與內頸靜脈交叉處。',
+          clinical: 'HIGH-YIELD: Principal sentinel node of PALATINE TONSIL (Waldeyer ring) & posterior/lateral tongue. Enlarges prominently in acute tonsillitis & oropharyngeal SCC. 扁桃腺發炎或舌側緣癌最先腫大的哨點淋巴結。',
+          upstream: ['waldeyer_ring', 'submandib_ln', 'level2_ln'], downstream: ['level3_ln', 'jugular_trunk']
+        },
+        {
+          id: 'level2_ln', abbr: 'L2-LN (II)', en: 'Upper Jugular Deep Cervical Nodes — Level II', zh: '上頸靜脈深頸淋巴結 (Level II)',
+          cat: 'lymph', level: 'Level II (Skull Base → Hyoid)', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Along upper 1/3 of IJV from Skull Base down to Hyoid bone (C3), deep to SCM. 沿內頸靜脈上段（顱底至舌骨 C3），位於 SCM 深面。',
+          clinical: 'Receives Pericervical Collar, Retropharyngeal, Parotid & Meningeal lymphatics (MLV) → drains to Level III. 承接領圈、咽後、腮腺與硬腦膜淋巴出口。',
+          upstream: ['occ_ln', 'mast_ln', 'par_ln', 'submandib_ln', 'retrophar_ln', 'meningeal_lymph', 'sup_cerv_ln'], downstream: ['jd_node', 'level3_ln', 'jugular_trunk']
+        },
+        {
+          id: 'level3_ln', abbr: 'L3-LN (III)', en: 'Middle Jugular Deep Cervical Nodes — Level III', zh: '中頸靜脈深頸淋巴結 (Level III)',
+          cat: 'lymph', level: 'Level III (Hyoid C3 → Cricoid C6)', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Along middle 1/3 of IJV from Hyoid (C3) to Cricoid / Omohyoid intermediate tendon (C6). 沿內頸靜脈中段（舌骨至環狀軟骨／肩胛舌骨肌中間腱）。',
+          clinical: 'Drains larynx, hypopharynx, thyroid & upper deep cervical chain → continues to JO-LN & Level IV. 承接喉、下咽、甲狀腺與上深頸淋巴。',
+          upstream: ['jd_node', 'level2_ln', 'sup_cerv_ln', 'level6_ln'], downstream: ['jo_node', 'level4_ln', 'jugular_trunk']
+        },
+        {
+          id: 'jo_node', abbr: 'JO-LN (III/IV)', en: 'Jugulo-omohyoid Node — Level III/IV', zh: '肩胛舌骨肌頸靜脈淋巴結 (舌部主要哨點)',
+          cat: 'lymph', level: 'Level III/IV · 中下深頸哨點', sides: ['R', 'L'], color: '#6ee7b7',
+          spatial: 'Exact crossing of Omohyoid Intermediate Tendon anterior to Internal Jugular Vein (IJV) at C6 cricoid level. 位於肩胛舌骨肌中間腱跨過內頸靜脈處（C6 高度）。',
+          clinical: 'HIGH-YIELD: Principal lymph node of the TONGUE — receives direct bilateral drainage from tongue tip via Submental (Ia) & lateral tongue via Ib. 舌尖癌經 Ia 雙側引流至此，為舌癌分期關鍵哨點。',
+          upstream: ['submental_ln', 'submandib_ln', 'level3_ln'], downstream: ['level4_ln', 'jugular_trunk']
+        },
+        {
+          id: 'level4_ln', abbr: 'L4-LN (IV)', en: 'Lower Jugular Deep Cervical Nodes — Level IV', zh: '下頸靜脈深頸淋巴結 (Level IV)',
+          cat: 'lymph', level: 'Level IV (Cricoid C6 → Clavicle T1)', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Along lower 1/3 of IJV from Cricoid (C6) down to Clavicle (T1), deep to lower SCM. 沿內頸靜脈下段（環狀軟骨至鎖骨）。',
+          clinical: 'Terminal deep cervical chain draining larynx, thyroid, cervical esophagus & upper chains into Jugular Trunk → Thoracic Duct (L) / RLD (R). 匯入頸淋巴幹與靜脈角前最後一站。',
+          upstream: ['jo_node', 'level3_ln', 'level6_ln', 'level5_ln'], downstream: ['jugular_trunk', 'thoracic_duct', 'right_lymph_duct', 'virchow_node']
+        },
+        {
+          id: 'virchow_node', abbr: 'VIR-LN (IV/Vb)', en: "Virchow's Node (Left Supraclavicular Sentinel Node)", zh: '魏爾肖氏淋巴結 (左鎖骨上哨點・Troisier\'s sign)',
+          cat: 'lymph', level: 'Level IV/Vb · 左鎖骨上窩 (Left Only)', sides: ['L'], color: '#f43f5e',
+          spatial: 'LEFT ONLY (+X), in left supraclavicular fossa just superolateral to Left Venous Angle & Thoracic Duct C7 arch. 僅位於左側鎖骨上窩，緊鄰左靜脈角與胸管弓。',
+          clinical: "HIGH-YIELD (Troisier's sign): Hard, enlarged left supraclavicular node indicates retrograde metastasis from abdominal/thoracic malignancies (esp. gastric cancer) ascending via the Thoracic Duct! 胃癌等腹腔惡性腫瘤經胸管逆向轉移之經典徵象。",
+          upstream: ['thoracic_duct', 'level4_ln', 'level5_ln'], downstream: ['thoracic_duct']
+        },
+        {
+          id: 'level5_ln', abbr: 'L5-LN (Va/Vb)', en: 'Posterior Triangle Lymph Nodes — Level V', zh: '後三角／副神經與鎖骨上淋巴結 (Level V)',
+          cat: 'lymph', level: 'Level Va/Vb · 頸後三角', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Posterior to SCM & anterior to Trapezius; Va along Spinal Accessory nerve (CN XI), Vb along Transverse Cervical vessels (supraclavicular). 位於胸鎖乳突肌後方之頸後三角（Va 沿 CN XI、Vb 鎖骨上）。',
+          clinical: 'Drains posterior scalp, nasopharynx & lateral neck → drains forward into Level IV & Jugular/Subclavian trunks. 鼻咽癌常轉移至 Level II 與 Level V。',
+          upstream: ['occ_ln'], downstream: ['level4_ln', 'virchow_node', 'jugular_trunk']
+        },
+        {
+          id: 'sup_cerv_ln', abbr: 'SC-LN', en: 'Superficial Cervical Lymph Nodes (along EJV)', zh: '淺頸淋巴結 (沿外頸靜脈 EJV)',
+          cat: 'lymph', level: 'Superficial Neck · 淺頸部', sides: ['R', 'L'], color: '#34d399',
+          spatial: 'Superficial to SCM directly along External Jugular Vein (EJV). 位於胸鎖乳突肌淺面、緊貼外頸靜脈。',
+          clinical: 'Receives superficial drainage from Parotid, Mastoid & Occipital collar nodes → pierces investing fascia to enter Deep Cervical nodes (Level II–IV). 承接腮腺與耳後表淺引流後穿入深頸。',
+          upstream: ['occ_ln', 'mast_ln', 'par_ln'], downstream: ['level2_ln', 'level3_ln']
+        },
+        {
+          id: 'retrophar_ln', abbr: 'RP-LN', en: 'Retropharyngeal Lymph Nodes (Nodes of Rouvière)', zh: '咽後淋巴結',
+          cat: 'lymph', level: 'Retropharyngeal Space · 咽後間隙', sides: ['R', 'L'], color: '#10b981',
+          spatial: 'Deep posterior to pharyngeal wall, medial to ICA near skull base (C1–C2). 位於咽後壁深處、內頸動脈內側（顱底 C1–C2 高度）。',
+          clinical: 'First-echelon nodes for NASOPHARYNX, posterior nasal cavity & auditory tube → drains laterally to Level II. 鼻咽癌（NPC）最早轉移的深層淋巴結之一。',
+          upstream: ['waldeyer_ring'], downstream: ['level2_ln']
+        },
+        {
+          id: 'level6_ln', abbr: 'L6-LN (VI)', en: 'Anterior Central Compartment Nodes (Prelaryngeal / Pretracheal / Paratracheal) — Level VI', zh: '中央前區：喉前／氣管前／氣管旁淋巴結 (Level VI)',
+          cat: 'lymph', level: 'Level VI (Hyoid → Suprasternal Notch)', sides: ['M'], color: '#34d399',
+          spatial: 'Midline & paratracheal between bilateral CCAs, from Hyoid down to Suprasternal notch (includes Delphian prelaryngeal node on cricothyroid membrane). 兩側總頸動脈之間、舌骨至胸骨上切跡（含喉前 Delphian 結）。',
+          clinical: 'Primary drainage of THYROID, subglottic larynx & cervical trachea → drains laterally to Level III & IV. 甲狀腺乳突癌與聲門下喉癌第一站轉移區。',
+          upstream: [], downstream: ['level3_ln', 'level4_ln']
+        },
+        {
+          id: 'waldeyer_ring', abbr: 'WR', en: "Waldeyer's Tonsillar Ring (Pharyngeal, Tubal, Palatine, Lingual)", zh: '瓦氏淋巴環 (咽／耳咽管／腭／舌扁桃腺)',
+          cat: 'lymph', level: 'Nasopharynx & Oropharynx · 咽部淋巴環', sides: ['M'], color: '#2dd4bf',
+          spatial: 'MALT lymphoid ring encircling nasopharyngeal & oropharyngeal inlet (superior pharyngeal tonsil, lateral palatine tonsils, inferior lingual tonsil). 環繞鼻咽與口咽入口之黏膜相關淋巴組織環。',
+          clinical: 'Palatine tonsils drain directly to Jugulodigastric node (JD-LN); pharyngeal tonsil drains to Retropharyngeal (RP-LN) & Level II. 腭扁桃腺直通二腹肌頸靜脈淋巴結。',
+          upstream: [], downstream: ['jd_node', 'retrophar_ln']
+        },
+        {
+          id: 'meningeal_lymph', abbr: 'MLV', en: 'Meningeal Lymphatic Vessels (Sigmoid Sinus → Jugular Foramen)', zh: '硬腦膜淋巴出口示範路徑 (貼乙狀竇出顱)',
+          cat: 'lymph', level: 'Skull Base Outlet · 顱底出口', sides: ['R', 'L'], color: '#5eead4',
+          spatial: 'Fine dural lymphatic channels hugging the Sigmoid Sinus curve, exiting the Jugular Foramen alongside IJV. 緊貼乙狀竇走向，隨內頸靜脈穿出頸靜脈孔。',
+          clinical: 'Demonstrates CNS glymphatic/meningeal clearance exiting the skull base directly into Upper Deep Cervical nodes (Level II). 示範中樞硬腦膜淋巴代謝廢物出顱進入深頸淋巴結的路徑。',
+          upstream: [], downstream: ['level2_ln']
+        },
+        {
+          id: 'jugular_trunk', abbr: 'JT', en: 'Jugular Lymphatic Trunk', zh: '頸淋巴幹',
+          cat: 'lymph', level: 'Deep Cervical Main Trunk · 深頸總幹', sides: ['R', 'L'], color: '#34d399',
+          spatial: 'Efferent lymphatic trunk running parallel to lower IJV, uniting Level II–IV deep cervical nodes. 沿內頸靜脈下行，匯集雙側深頸淋巴結輸出管。',
+          clinical: 'Terminates asymmetrically: Left JT joins Thoracic Duct (TD) → Left Venous Angle; Right JT joins Right Lymphatic Duct (RLD) → Right Venous Angle. 左入胸管、右入右淋巴幹。',
+          upstream: ['jd_node', 'level2_ln', 'level3_ln', 'jo_node', 'level4_ln', 'level5_ln'], downstream: ['thoracic_duct', 'right_lymph_duct']
+        },
+        {
+          id: 'thoracic_duct', abbr: 'TD', en: 'Thoracic Duct (Left C7 Arch → Left Venous Angle)', zh: '胸管 (左側 C7 拱形跨鎖骨下／椎動脈匯入左靜脈角)',
+          cat: 'lymph', level: 'Left Root of Neck (C7 Arch) · 左頸根部', sides: ['L'], color: '#34d399',
+          spatial: 'LEFT ONLY (+X): Ascends posterior to L-CCA/L-IJV, arches anteriorly & laterally at C7 OVER 1st part of L-SCA & L-VA origin, terminates at Left Venous Angle. 左側於 C7 拱形跨過左鎖骨下與椎動脈前方，匯入左靜脈角。',
+          clinical: 'Drains entire lower body + left thorax + left head/neck (~75% of body lymph). Surgical injury in left neck dissection causes CHYLOTHORAX / chyle leak! 左頸根手術受損易致乳糜胸／乳糜漏。',
+          upstream: ['jugular_trunk', 'level4_ln', 'virchow_node'], downstream: []
+        },
+        {
+          id: 'right_lymph_duct', abbr: 'RLD', en: 'Right Lymphatic Duct (→ Right Venous Angle)', zh: '右淋巴幹 (匯入右靜脈角)',
+          cat: 'lymph', level: 'Right Root of Neck · 右頸根部', sides: ['R'], color: '#34d399',
+          spatial: 'RIGHT ONLY (-X): Short (~1–1.5 cm) terminal duct uniting right jugular, subclavian & bronchomediastinal trunks at Right Venous Angle. 僅右側之短總幹，匯入右靜脈角。',
+          clinical: 'Drains only the right upper quadrant (right head/neck, right upper limb, right hemithorax). 僅負責右上象限淋巴回流。',
+          upstream: ['jugular_trunk', 'level4_ln'], downstream: []
+        },
+
+        // --- LAYER 2: VENOUS LANDMARKS (8) ---
+        {
+          id: 'ijv', abbr: 'IJV', en: 'Internal Jugular Vein', zh: '內頸靜脈 (頸動脈鞘外側)',
+          cat: 'vein', level: 'Carotid Sheath Lateral · 頸動脈鞘外側', sides: ['R', 'L'], color: '#38bdf8',
+          spatial: 'Descends from Jugular Foramen strictly LATERAL to CCA/ICA inside Carotid Sheath (V-A-N rule). 自頸靜脈孔下行，恆位於頸動脈鞘外側（外靜、內動）。',
+          clinical: 'Primary anatomical rail for Deep Cervical Lymph Nodes (Levels II, III, IV) and JD-LN / JO-LN sentinel intersections. 深頸淋巴結 Level II–IV 全程沿其排列。'
+        },
+        {
+          id: 'ejv', abbr: 'EJV', en: 'External Jugular Vein', zh: '外頸靜脈 (跨胸鎖乳突肌淺面)',
+          cat: 'vein', level: 'Superficial Neck · 淺頸靜脈', sides: ['R', 'L'], color: '#38bdf8',
+          spatial: 'Formed by posterior RMV + posterior auricular v.; descends obliquely across SUPERFICIAL surface of SCM into Subclavian v. 斜跨胸鎖乳突肌淺面後匯入鎖骨下靜脈。',
+          clinical: 'Anatomical rail for Superficial Cervical Lymph Nodes (SC-LN). 淺頸淋巴結沿其走行。'
+        },
+        {
+          id: 'facial_v', abbr: 'FV', en: 'Facial Vein (Superficial to Submandibular Gland)', zh: '顏面靜脈 (走下頷下腺淺面)',
+          cat: 'vein', level: 'Level Ib Superficial · 下頷下淺層', sides: ['R', 'L'], color: '#60a5fa',
+          spatial: 'Descends SUPERFICIAL/anterior to Submandibular gland (SMG), joins anterior RMV to drain into IJV. 走於下頷下腺淺面，與顏面動脈（深面）形成夾心。',
+          clinical: 'Contrast with Facial Artery (deep to SMG). Buccal lymph nodes track along Facial Vein. 與走深面的顏面動脈形成經典立體夾心考點。'
+        },
+        {
+          id: 'rmv', abbr: 'RMV', en: 'Retromandibular Vein', zh: '下頷後靜脈 (分前後支分別入 IJV 與 EJV)',
+          cat: 'vein', level: 'Parotid Region · 腮腺區', sides: ['R', 'L'], color: '#60a5fa',
+          spatial: 'Descends inside parotid gland behind mandibular ramus; splits into anterior division (→ FV → IJV) & posterior division (→ EJV). 於下頷支後方分前後支，分別注入 IJV 與 EJV。',
+          clinical: 'Key landmark for Parotid lymph nodes (PAR-LN) & facial nerve depth in parotid surgery. 腮腺手術與腮腺淋巴結重要定位靜脈。'
+        },
+        {
+          id: 'scv', abbr: 'SCV', en: 'Subclavian Vein (Anterior to Anterior Scalene)', zh: '鎖骨下靜脈 (走前斜角肌前方)',
+          cat: 'vein', level: 'Root of Neck Anterior · 頸根前層', sides: ['R', 'L'], color: '#38bdf8',
+          spatial: 'Passes strictly ANTERIOR to Anterior Scalene muscle (AS) — separated from Subclavian Artery behind AS. 恆走於前斜角肌前方，與後方之鎖骨下動脈隔肌相對。',
+          clinical: 'Meets IJV behind sternoclavicular joint to form the Venous Angle. 與 IJV 匯合形成靜脈角。'
+        },
+        {
+          id: 'bcv', abbr: 'BCV', en: 'Brachiocephalic Vein', zh: '頭臂靜脈 (左長斜行、右短直行)',
+          cat: 'vein', level: 'Superior Mediastinum · 上縱膈', sides: ['R', 'L'], color: '#2563eb',
+          spatial: 'Asymmetric: Left BCV is longer and crosses midline obliquely anterior to aortic arch branches; Right BCV is short and vertical. 左長斜跨中線、右短直行。',
+          clinical: 'Formed at the Venous Angle (IJV × SCV) on each side, uniting into SVC. 雙側靜脈角匯合後形成。'
+        },
+        {
+          id: 'svc', abbr: 'SVC', en: 'Superior Vena Cava', zh: '上腔靜脈',
+          cat: 'vein', level: 'Right Mediastinum · 右上縱膈', sides: ['M'], color: '#1d4ed8',
+          spatial: 'Formed by union of Right & Left BCVs on right side of midline (-X), descending toward right atrium. 位於中線偏右，承接雙側頭臂靜脈回流心臟。',
+          clinical: 'Final systemic venous return receiving all head/neck venous & lymphatic drainage. 全頭頸靜脈與淋巴總回流終點。'
+        },
+        {
+          id: 'venous_angle', abbr: 'VA-ANG', en: "Venous Angle (Pirogoff's Angle: IJV × SCV Junction)", zh: '靜脈角 (內頸與鎖骨下靜脈交角)',
+          cat: 'vein', level: 'T1 Root of Neck · 淋巴總出口', sides: ['R', 'L'], color: '#22d3ee',
+          spatial: 'Exact junction of IJV and Subclavian Vein behind sternoclavicular joint. 內頸靜脈與鎖骨下靜脈交角處。',
+          clinical: 'HIGH-YIELD: Left VA-ANG receives Thoracic Duct (TD); Right VA-ANG receives Right Lymphatic Duct (RLD). 左受胸管、右受右淋巴幹。'
+        },
+
+        // --- LAYER 3: ARTERIAL LANDMARKS (14) ---
+        {
+          id: 'aortic_arch', abbr: 'AoA', en: 'Aortic Arch', zh: '主動脈弓',
+          cat: 'artery', level: 'Superior Mediastinum · 上縱膈', sides: ['M'], color: '#dc2626',
+          spatial: 'Arches posterolaterally to the left, giving off BCT (right), L-CCA, and L-SCA. 依序發出頭臂幹、左總頸動脈、左鎖骨下動脈。',
+          clinical: 'Explains left-right asymmetry of great vessels at the root of the neck. 決定左右頸根大動脈不對稱起源。'
+        },
+        {
+          id: 'bct', abbr: 'BCT', en: 'Brachiocephalic Trunk (Innominate Artery)', zh: '頭臂幹 (右側獨有)',
+          cat: 'artery', level: 'Right Root of Neck · 右頸根', sides: ['R'], color: '#ef4444',
+          spatial: 'RIGHT ONLY (-X): First branch of Aortic Arch, bifurcates behind right sternoclavicular joint into R-CCA & R-SCA. 僅右側有，分叉為右總頸與右鎖骨下動脈。',
+          clinical: 'No counterpart on the left side (L-CCA and L-SCA arise directly from Aortic Arch). 左側無頭臂幹。'
+        },
+        {
+          id: 'cca', abbr: 'CCA', en: 'Common Carotid Artery (Bifurcates at C4)', zh: '總頸動脈 (頸動脈鞘內側・甲狀軟骨上緣分叉)',
+          cat: 'artery', level: 'Carotid Sheath Medial · 頸動脈鞘內側', sides: ['R', 'L'], color: '#ef4444',
+          spatial: 'Strictly MEDIAL to IJV inside Carotid Sheath (V-A-N); bifurcates at C4 (superior border of thyroid cartilage) into ICA & ECA. 位於頸動脈鞘內側，於 C4 甲狀軟骨上緣分叉。',
+          clinical: 'Medial boundary of Level VI central compartment; carotid sinus/body sit at its C4 bifurcation. Level VI 之外側界線。'
+        },
+        {
+          id: 'ica', abbr: 'ICA', en: 'Internal Carotid Artery', zh: '內頸動脈 (無頸部分支，直上入顱)',
+          cat: 'artery', level: 'Carotid Sheath · 頸動脈鞘內側', sides: ['R', 'L'], color: '#ef4444',
+          spatial: 'Ascends medial to IJV and posterolateral to ECA with NO neck branches, entering Carotid Canal. 頸部無分支，沿 IJV 內側直上入頸動脈管。',
+          clinical: 'Retropharyngeal nodes (RP-LN) lie directly medial to upper ICA near skull base. 咽後淋巴結緊貼其內側。'
+        },
+        {
+          id: 'eca', abbr: 'ECA', en: 'External Carotid Artery Trunk', zh: '外頸動脈主幹',
+          cat: 'artery', level: 'Carotid Triangle · 頸動脈三角', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'Ascends anteromedially from C4 bifurcation, passing deep to posterior digastric to terminate in parotid as STA & MaxA. 供應頭頸表淺與顏面，終末分為 STA 與 MaxA。',
+          clinical: 'Gives off key branches guiding regional lymphatics (SThA, LA, FA, OA, STA, MaxA). 分支伴行頭頸領圈淋巴結。'
+        },
+        {
+          id: 'sup_thyroid_a', abbr: 'SThA', en: 'Superior Thyroid Artery (ECA Branch)', zh: '上甲狀腺動脈',
+          cat: 'artery', level: 'ECA Anterior Branch · 外頸動脈前支', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'First anterior branch of ECA, descending toward superior pole of thyroid gland. 外頸動脈第一條前支，下行供應甲狀腺上極與喉部。',
+          clinical: 'Accompanies External Laryngeal nerve; adjacent to Level VI prelaryngeal nodes. 伴行外喉神經。'
+        },
+        {
+          id: 'lingual_a', abbr: 'LA', en: 'Lingual Artery (ECA Branch)', zh: '舌動脈',
+          cat: 'artery', level: 'ECA Anterior Branch · 外頸動脈前支', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'Arises at Hyoid level, arching anteriorly deep to hyoglossus toward tongue. 於舌骨高度發出，穿舌骨舌肌深面供應舌部。',
+          clinical: 'Main arterial supply of tongue; tongue lymphatics drain to Ia, Ib, JD-LN & JO-LN. 供應舌部。'
+        },
+        {
+          id: 'facial_a', abbr: 'FA', en: 'Facial Artery (Deep to Submandibular Gland)', zh: '顏面動脈 (走下頷下腺深面)',
+          cat: 'artery', level: 'Level Ib Deep · 下頷下深層', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'Arches DEEP/posterior to Submandibular gland (SMG), then hooks around inferior border of mandible onto face. 走於下頷下腺深面溝槽，再繞過下頷骨下緣上臉。',
+          clinical: 'HIGH-YIELD SANDWICH: Facial Artery = DEEP to SMG; Facial Vein = SUPERFICIAL to SMG! 顏面動脈深面 vs 顏面靜脈淺面夾心下頷下腺。'
+        },
+        {
+          id: 'occipital_a', abbr: 'OA', en: 'Occipital Artery (ECA Branch)', zh: '枕動脈',
+          cat: 'artery', level: 'ECA Posterior Branch · 外頸動脈後支', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'Runs posterosuperiorly along inferior border of posterior belly of digastric toward occipital scalp. 沿二腹肌後腹向後上走至枕部。',
+          clinical: 'Accompanies Occipital Lymph Nodes (OCC-LN) in Pericervical Collar. 鄰近枕部淋巴結。'
+        },
+        {
+          id: 'sta', abbr: 'STA', en: 'Superficial Temporal Artery (ECA Terminal)', zh: '淺顳動脈',
+          cat: 'artery', level: 'ECA Terminal · 外頸動脈終末支', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'Ascends vertically anterior to auricle through parotid region toward temple. 經耳前與腮腺區垂直上行。',
+          clinical: 'Closely associated with Parotid Lymph Nodes (PAR-LN) & auriculotemporal nerve. 伴行腮腺淋巴結。'
+        },
+        {
+          id: 'maxillary_a', abbr: 'MaxA', en: 'Maxillary Artery Origin (ECA Terminal)', zh: '上頷動脈起段',
+          cat: 'artery', level: 'ECA Terminal · 外頸動脈終末支', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'Larger terminal branch of ECA turning anteriorly & medially deep to neck of mandible into infratemporal fossa. 經下頷頸深面轉向前內進入顳下窩。',
+          clinical: 'Supplies deep face, jaws, teeth & nasal cavity. 供應深層顏面與上下頷。'
+        },
+        {
+          id: 'sca', abbr: 'SCA', en: 'Subclavian Artery (3 Parts Divided by Anterior Scalene)', zh: '鎖骨下動脈 (以前斜角肌分一、二、三段)',
+          cat: 'artery', level: 'Root of Neck Posterior · 前斜角肌後方', sides: ['R', 'L'], color: '#ef4444',
+          spatial: 'Divided by Anterior Scalene (AS) into 1st (medial), 2nd (POSTERIOR to AS), and 3rd (lateral) parts. 第 2 段恆走於前斜角肌後方，與前方之鎖骨下靜脈對照。',
+          clinical: 'Left Thoracic Duct arches over the 1st part of L-SCA at C7 before entering Left Venous Angle! 左胸管於 C7 拱跨左鎖骨下動脈第一段上方。'
+        },
+        {
+          id: 'vertebral_a', abbr: 'VA', en: 'Vertebral Artery Origin (1st Part SCA)', zh: '椎動脈起段',
+          cat: 'artery', level: '1st Part SCA · 鎖骨下第一段分支', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'First branch of 1st part of SCA, ascending posterosuperiorly toward C6 transverse foramen. 自鎖骨下動脈第一段向上走入 C6 橫突孔。',
+          clinical: 'Left Thoracic Duct arches anteriorly across the Left Vertebral Artery origin! 左胸管自其前方拱形跨過。'
+        },
+        {
+          id: 'thyrocervical', abbr: 'TCT', en: 'Thyrocervical Trunk (1st Part SCA)', zh: '甲狀頸幹',
+          cat: 'artery', level: '1st Part SCA · 鎖骨下第一段分支', sides: ['R', 'L'], color: '#f87171',
+          spatial: 'Short trunk from 1st part of SCA at medial border of Anterior Scalene (gives Inferior Thyroid, Transverse Cervical, Suprascapular). 自前斜角肌內緣發出，分支伴行 Level Vb。',
+          clinical: 'Transverse cervical branch accompanies Level Vb supraclavicular lymph nodes. 橫頸動脈伴行 Level Vb 鎖骨上淋巴結。'
+        },
+
+        // --- LAYER 4: SKELETAL & MUSCULAR LANDMARKS (10) ---
+        {
+          id: 'mandible', abbr: 'MAND', en: 'Mandible', zh: '下頷骨 (Level Ia/Ib 上界)',
+          cat: 'landmark', level: 'Superior Boundary · 上界骨性界標', sides: ['M'], color: '#cbd5e1',
+          spatial: 'Horseshoe mandibular body + bilateral rami forming superior border of Level Ia & Ib. 構成 Level Ia/Ib 上界與下頷下三角頂緣。',
+          clinical: 'Facial Artery hooks over inferior border just anterior to masseter. 顏面動脈於下頷體下緣繞上臉部。'
+        },
+        {
+          id: 'hyoid', abbr: 'HYO', en: 'Hyoid Bone (C3 Level)', zh: '舌骨 (C3・Level II/III 界線)',
+          cat: 'landmark', level: 'C3 Horizontal Plane · Level II/III 界', sides: ['M'], color: '#cbd5e1',
+          spatial: 'U-shaped bone at C3 level; anchors digastric fibrous sling & omohyoid superior belly. 位於 C3 高度，為 Level II 與 Level III 分界線。',
+          clinical: 'Inferior border of Level Ia/Ib/II and superior border of Level III & VI. 臨床分區最重要水平基準線之一。'
+        },
+        {
+          id: 'thyroid_cricoid', abbr: 'THY-CRI', en: 'Thyroid & Cricoid Cartilages + Trachea (C4–C6)', zh: '甲狀軟骨、環狀軟骨與氣管 (C4 分叉 / C6 Level III–IV 界線)',
+          cat: 'landmark', level: 'C4–C6 Midline · 喉氣管界標', sides: ['M'], color: '#cbd5e1',
+          spatial: 'Thyroid cartilage superior border = C4 (CCA bifurcation); Cricoid cartilage = C6 (Level III / IV boundary); Trachea descends into Level VI. C4 定頸動脈分叉、C6 定 Level III/IV 界。',
+          clinical: 'Level VI (prelaryngeal / pretracheal / paratracheal) nodes surround these structures. 中央區 Level VI 環繞喉與氣管。'
+        },
+        {
+          id: 'clavicle', abbr: 'CLAV', en: 'Clavicles & Manubrium (T1 Level)', zh: '鎖骨與胸骨柄 (Level IV/V/VI 下界)',
+          cat: 'landmark', level: 'T1 Inferior Boundary · 下界骨性界標', sides: ['M'], color: '#cbd5e1',
+          spatial: 'Bilateral S-shaped clavicles articulating with manubrium at T1 thoracic inlet. 構成 Level IV、V、VI 下界與靜脈角前方遮蔽。',
+          clinical: 'Venous Angles & Thoracic Duct termination lie just posterior to sternoclavicular joint. 靜脈角位於胸鎖關節後方。'
+        },
+        {
+          id: 'digastric', abbr: 'DIG', en: 'Digastric Muscle (Anterior & Posterior Bellies)', zh: '二腹肌 (前腹圍 Ia；後腹交 IJV 定 JD-LN)',
+          cat: 'landmark', level: 'Level I / IIa Landmark · 肌肉界標', sides: ['R', 'L'], color: '#b89fb8',
+          spatial: 'Anterior belly (mandible → hyoid) borders Level Ia; Posterior belly (mastoid → hyoid) crosses IJV at JD-LN. 前腹界定 Ia、後腹交 IJV 定位二腹肌頸靜脈淋巴結。',
+          clinical: 'Essential surgical landmark separating Level Ib from Level IIa. 外科分區核心肌肉。'
+        },
+        {
+          id: 'omohyoid', abbr: 'OMO', en: 'Omohyoid Muscle (Superior/Inferior Bellies & Tendon)', zh: '肩胛舌骨肌 (中間腱交 IJV 定 JO-LN 與 III/IV 界)',
+          cat: 'landmark', level: 'Level III / IV Landmark · 肌肉界標', sides: ['R', 'L'], color: '#b89fb8',
+          spatial: 'Superior belly from hyoid → Intermediate Tendon crossing directly anterior to IJV at C6 → Inferior belly to scapula. 中間腱於 C6 跨過 IJV 前方定位 JO-LN。',
+          clinical: 'Clinical landmark separating Level III from Level IV & identifying Jugulo-omohyoid node. 界定 Level III/IV 與舌部哨點。'
+        },
+        {
+          id: 'scm', abbr: 'SCM', en: 'Sternocleidomastoid Muscle', zh: '胸鎖乳突肌 (分隔前深頸 II–IV 與後三角 V；EJV 走其淺面)',
+          cat: 'landmark', level: 'Anterior/Posterior Divider · 頸部主界肌', sides: ['R', 'L'], color: '#a899a8',
+          spatial: 'Sternal & clavicular heads angling posterosuperiorly to mastoid. Deep cervical nodes (II–IV) lie deep to SCM; Level V lies posterior; EJV & SC-LN lie superficial. 深面為 II–IV、後方為 V、淺面為 EJV 與淺頸。',
+          clinical: 'Toggle Transparent Landmarks to see through SCM into the Carotid Sheath & deep cervical chain. 開啟半透明可透視深頸淋巴結鏈。'
+        },
+        {
+          id: 'ant_scalene', abbr: 'AS', en: 'Anterior Scalene Muscle', zh: '前斜角肌 (分鎖骨下動脈三段；前靜後動)',
+          cat: 'landmark', level: 'Root of Neck Sandwich · 斜角肌三明治', sides: ['R', 'L'], color: '#b89fb8',
+          spatial: 'Descends from C3–C6 transverse processes to 1st rib, sandwiched directly between Subclavian Vein (anterior) & Subclavian Artery 2nd part (posterior). 夾在鎖骨下靜脈（前）與鎖骨下動脈（後）之間。',
+          clinical: 'Divides Subclavian Artery into 3 parts; Thoracic Duct arches anterior to its medial border on the Left. 分隔鎖骨下動靜脈。'
+        },
+        {
+          id: 'smg_ref', abbr: 'SMG', en: 'Submandibular Gland (Sandwich Landmark)', zh: '下頷下腺 (顏面靜脈淺面 vs 顏面動脈深面參考)',
+          cat: 'landmark', level: 'Level Ib Landmark · 下頷下夾心錨點', sides: ['R', 'L'], color: '#d4a373',
+          spatial: 'Sits inside Submandibular triangle (Level Ib), sandwiched between superficial Facial Vein (FV) and deep Facial Artery (FA). 位於 Level Ib，被顏面靜脈（淺）與顏面動脈（深）夾住。',
+          clinical: 'Submandibular lymph nodes (SMB-LN) cluster directly around this gland. 下頷下淋巴結緊貼此腺體周圍。'
+        },
+        {
+          id: 'level_planes', abbr: 'LVL I–VI', en: 'Level I–VI Clinical Boundary Planes (C3 / C6 / T1)', zh: 'Level I–VI 分區水平參考界線 (舌骨 C3 / 環狀 C6 / 鎖骨 T1)',
+          cat: 'landmark', level: 'Surgical Levels I–VI · 水平分區線', sides: ['M'], color: '#64748b',
+          spatial: 'Translucent horizontal reference arcs at Hyoid (C3: II/III), Cricoid (C6: III/IV), and Clavicle (T1: IV/V/VI inferior border). 標示 C3 舌骨、C6 環狀軟骨與 T1 鎖骨三條臨床分區水平線。',
+          clinical: 'Standard Memorial Sloan Kettering / AAO-HNS surgical neck dissection level boundaries. 頭頸腫瘤分期與頸部廓清術標準界線。'
+        }
+      ];
+
+      const STRUCT_MAP = {};
+      STRUCTURES.forEach(s => { STRUCT_MAP[s.id] = s; });
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        selectedId: null,
+        selectedSide: null, // 'R' | 'L' | 'M'
+        traceDrainage: false, // DEFAULT OFF
+        soloSelected: false,  // DEFAULT OFF
+        sideFilter: 'both',   // 'both' | 'R' | 'L'
+        layers: { lymph: true, vein: true, artery: true, landmark: true },
+        hiddenIds: new Set(),
+        showAxes: false,      // DEFAULT OFF
+        showGrid: false,      // DEFAULT OFF
+        transparentLandmarks: true,
+        showLevelPlanes: true,
+        lymphFlowOn: true,
+        arteryFlowOn: false,  // DEFAULT OFF
+        flowPaused: false,
+        flowSpeed: 1.0,
+        activeSim: 'normal',  // 'normal' | 'sim1' | 'sim2' | 'sim3'
+        activeCatTab: 'all'
+      };
+
+      // =========================================================================
+      // 3. THREE.JS SCENE SETUP (r128)
+      // =========================================================================
+      const container = document.getElementById('viewport-wrap');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050810);
+      window.__atlasSetBg = function(isLight) {
+        if (typeof scene !== 'undefined' && scene) {
+          scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x050810);
+        }
+      };
+      if (window.__atlasPendingTheme === 'light' || document.documentElement.classList.contains('atlas-light')) {
+        window.__atlasSetBg(true);
+      }
+
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 150);
+      camera.position.set(0, 1.5, 22.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.target.set(0, 1.2, 0);
+      controls.minDistance = 5;
+      controls.maxDistance = 42;
+      controls.update();
+
+      // Balanced Medical Studio Lighting
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.62));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.92);
+      keyLight.position.set(10, 18, 16);
+      scene.add(keyLight);
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+      fillLight.position.set(-14, 6, 10);
+      scene.add(fillLight);
+      const rimLight = new THREE.DirectionalLight(0x34d399, 0.35);
+      rimLight.position.set(0, 10, -18);
+      scene.add(rimLight);
+
+      // Axes & Grid (OFF by default)
+      const axesHelper = new THREE.AxesHelper(9);
+      axesHelper.visible = false;
+      scene.add(axesHelper);
+
+      const gridHelper = new THREE.GridHelper(22, 22, 0x334155, 0x1e293b);
+      gridHelper.position.y = -6.8;
+      gridHelper.visible = false;
+      scene.add(gridHelper);
+
+      // Root Anatomical Group
+      const rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+
+      // Registry of all interactive meshes
+      const meshEntries = []; // { mesh, id, side, cat, baseColor, baseOpacity, opaqueOpacity, isLandmark, isPlane, ringMat? }
+      const pickableMeshes = [];
+
+      function registerMesh(mesh, id, side, opts = {}) {
+        const info = STRUCT_MAP[id];
+        const cat = info ? info.cat : 'landmark';
+        const baseColor = mesh.material.color ? mesh.material.color.getHex() : 0xffffff;
+        const baseOpacity = opts.baseOpacity !== undefined ? opts.baseOpacity : (mesh.material.opacity !== undefined ? mesh.material.opacity : 1.0);
+        const opaqueOpacity = opts.opaqueOpacity !== undefined ? opts.opaqueOpacity : Math.min(0.85, baseOpacity + 0.42);
+
+        mesh.userData = { structId: id, side: side };
+        rootGroup.add(mesh);
+
+        const entry = {
+          mesh, id, side, cat, baseColor, baseOpacity, opaqueOpacity,
+          isLandmark: cat === 'landmark' && id !== 'level_planes',
+          isPlane: id === 'level_planes',
+          baseEmissive: mesh.material.emissive ? mesh.material.emissive.getHex() : 0x000000,
+          baseEmissiveIntensity: mesh.material.emissiveIntensity !== undefined ? mesh.material.emissiveIntensity : 0.12
+        };
+        meshEntries.push(entry);
+        if (!opts.nonPickable) pickableMeshes.push(mesh);
+        return mesh;
+      }
+
+      // Geometry helpers
+      function createTube(points, radius, colorHex, opts = {}) {
+        const vecs = points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+        const curve = new THREE.CatmullRomCurve3(vecs);
+        const geom = new THREE.TubeGeometry(curve, opts.tubularSegments || 36, radius, opts.radialSegments || 12, false);
+        const opacity = opts.opacity !== undefined ? opts.opacity : 1.0;
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: opts.roughness !== undefined ? opts.roughness : 0.38,
+          metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
+          transparent: opacity < 0.99 || opts.transparent === true,
+          opacity: opacity,
+          emissive: opts.emissive !== undefined ? opts.emissive : colorHex,
+          emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0.14,
+          depthWrite: opacity > 0.72
+        });
+        return { mesh: new THREE.Mesh(geom, mat), curve };
+      }
+
+      function createNodeCluster(centers, id, side, colorHex, opts = {}) {
+        const radius = opts.radius || 0.22;
+        const scale = opts.scale || [1.15, 0.85, 0.92];
+        centers.forEach((pt, idx) => {
+          const g = new THREE.SphereGeometry(radius * (idx === 0 && opts.leadLarger ? 1.32 : 1.0), 16, 14);
+          g.scale(scale[0], scale[1], scale[2]);
+          const mat = new THREE.MeshStandardMaterial({
+            color: colorHex,
+            roughness: 0.28,
+            metalness: 0.1,
+            emissive: colorHex,
+            emissiveIntensity: opts.emissiveIntensity || 0.26,
+            transparent: true,
+            opacity: 0.96
+          });
+          const m = new THREE.Mesh(g, mat);
+          m.position.set(pt[0], pt[1], pt[2]);
+          if (opts.rotY) m.rotation.y = opts.rotY;
+          registerMesh(m, id, side, { baseOpacity: 0.96 });
+        });
+
+        if (opts.accentRing && centers.length > 0) {
+          const rGeom = new THREE.TorusGeometry(radius * 1.65, 0.045, 10, 28);
+          const rMat = new THREE.MeshStandardMaterial({
+            color: opts.ringColor || 0x6ee7b7,
+            emissive: opts.ringColor || 0x34d399,
+            emissiveIntensity: 0.65,
+            transparent: true,
+            opacity: 0.9
+          });
+          const ring = new THREE.Mesh(rGeom, rMat);
+          ring.position.set(centers[0][0], centers[0][1], centers[0][2]);
+          ring.rotation.y = side === 'R' ? -0.4 : 0.4;
+          registerMesh(ring, id, side, { baseOpacity: 0.9 });
+        }
+      }
+
+      // =========================================================================
+      // 4. BUILD ALL 53 ANATOMICAL STRUCTURES
+      // =========================================================================
+
+      // --- A. SKELETAL & MUSCULAR LANDMARKS (Layer 4) ---
+      function buildLandmarks() {
+        const boneColor = 0xcbd5e1;
+        const muscleColor = 0xa899a8;
+
+        // 44. Mandible (Midline U-horseshoe + rami)
+        const mandBody = createTube([
+          [-3.4, 5.2, -0.4], [-3.1, 4.15, 0.6], [-2.2, 4.0, 2.3],
+          [0, 3.95, 3.35],
+          [2.2, 4.0, 2.3], [3.1, 4.15, 0.6], [3.4, 5.2, -0.4]
+        ], 0.26, boneColor, { opacity: 0.26, emissiveIntensity: 0.04, tubularSegments: 44 });
+        registerMesh(mandBody.mesh, 'mandible', 'M', { baseOpacity: 0.26, opaqueOpacity: 0.72 });
+        [-1, 1].forEach(s => {
+          const ramus = createTube([
+            [s * 3.1, 4.15, 0.6], [s * 3.45, 5.5, -0.35], [s * 3.55, 6.7, -0.8]
+          ], 0.22, boneColor, { opacity: 0.24, emissiveIntensity: 0.04 });
+          registerMesh(ramus.mesh, 'mandible', 'M', { baseOpacity: 0.24, opaqueOpacity: 0.70 });
+        });
+
+        // 45. Hyoid Bone (C3, Y = +2.8)
+        const hyoid = createTube([
+          [-1.55, 2.85, 0.45], [-1.1, 2.8, 1.55], [0, 2.78, 2.1], [1.1, 2.8, 1.55], [1.55, 2.85, 0.45]
+        ], 0.13, boneColor, { opacity: 0.34, emissiveIntensity: 0.06 });
+        registerMesh(hyoid.mesh, 'hyoid', 'M', { baseOpacity: 0.34, opaqueOpacity: 0.78 });
+
+        // 46. Thyroid & Cricoid Cartilages + Trachea (C4-C6)
+        const thyGeom = new THREE.CylinderGeometry(0.95, 0.85, 1.15, 20, 1, false, -Math.PI * 0.65, Math.PI * 1.3);
+        const thyMat = new THREE.MeshStandardMaterial({
+          color: boneColor, roughness: 0.5, transparent: true, opacity: 0.28,
+          side: THREE.DoubleSide, depthWrite: false
+        });
+        const thyMesh = new THREE.Mesh(thyGeom, thyMat);
+        thyMesh.position.set(0, 1.35, 1.05);
+        registerMesh(thyMesh, 'thyroid_cricoid', 'M', { baseOpacity: 0.28, opaqueOpacity: 0.74 });
+
+        const criGeom = new THREE.TorusGeometry(0.74, 0.16, 12, 28);
+        criGeom.rotateX(Math.PI / 2);
+        const criMesh = new THREE.Mesh(criGeom, thyMat.clone());
+        criMesh.position.set(0, -0.28, 0.85);
+        registerMesh(criMesh, 'thyroid_cricoid', 'M', { baseOpacity: 0.32, opaqueOpacity: 0.76 });
+
+        for (let i = 0; i < 6; i++) {
+          const tr = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.08, 10, 24), thyMat.clone());
+          tr.rotation.x = Math.PI / 2;
+          tr.position.set(0, -0.82 - i * 0.46, 0.72);
+          registerMesh(tr, 'thyroid_cricoid', 'M', { baseOpacity: 0.24, opaqueOpacity: 0.68 });
+        }
+
+        // 47. Clavicles & Manubrium (T1, Y = -3.1)
+        const manubGeom = new THREE.BoxGeometry(2.1, 1.4, 0.35);
+        const manubMat = new THREE.MeshStandardMaterial({
+          color: boneColor, roughness: 0.5, transparent: true, opacity: 0.26, depthWrite: false
+        });
+        const manub = new THREE.Mesh(manubGeom, manubMat);
+        manub.position.set(0, -3.9, 2.05);
+        registerMesh(manub, 'clavicle', 'M', { baseOpacity: 0.26, opaqueOpacity: 0.72 });
+
+        [-1, 1].forEach(s => {
+          const clav = createTube([
+            [s * 0.95, -3.25, 2.05], [s * 2.5, -3.05, 2.25], [s * 4.5, -3.0, 1.5], [s * 6.4, -2.95, 0.3]
+          ], 0.22, boneColor, { opacity: 0.28, emissiveIntensity: 0.04 });
+          registerMesh(clav.mesh, 'clavicle', 'M', { baseOpacity: 0.28, opaqueOpacity: 0.74 });
+        });
+
+        // Bilateral Muscles & SMG
+        [-1, 1].forEach(s => {
+          const side = s < 0 ? 'R' : 'L';
+
+          // 48. Digastric Muscle (Anterior & Posterior Bellies)
+          const digAnt = createTube([
+            [s * 0.35, 3.85, 3.15], [s * 0.85, 3.3, 2.5], [s * 1.15, 2.82, 1.55]
+          ], 0.15, 0xb89fb8, { opacity: 0.28, emissiveIntensity: 0.05 });
+          registerMesh(digAnt.mesh, 'digastric', side, { baseOpacity: 0.28, opaqueOpacity: 0.74 });
+
+          const digPost = createTube([
+            [s * 1.15, 2.82, 1.55], [s * 2.35, 3.65, 0.55], [s * 3.35, 5.05, -0.95], [s * 3.7, 6.2, -1.75]
+          ], 0.16, 0xb89fb8, { opacity: 0.28, emissiveIntensity: 0.05 });
+          registerMesh(digPost.mesh, 'digastric', side, { baseOpacity: 0.28, opaqueOpacity: 0.74 });
+
+          // 49. Omohyoid Muscle (Superior belly -> Intermediate tendon across IJV at C6 -> Inferior belly)
+          const omo = createTube([
+            [s * 0.95, 2.75, 1.65], [s * 1.55, 1.2, 1.45], [s * 2.35, -0.3, 0.95],
+            [s * 3.6, -1.45, 0.15], [s * 5.2, -2.55, -0.7]
+          ], 0.13, 0xb89fb8, { opacity: 0.30, emissiveIntensity: 0.05 });
+          registerMesh(omo.mesh, 'omohyoid', side, { baseOpacity: 0.30, opaqueOpacity: 0.76 });
+
+          // 50. Sternocleidomastoid Muscle (SCM - translucent ribbon)
+          const scmSternal = createTube([
+            [s * 0.85, -3.2, 2.15], [s * 2.1, -0.4, 1.65], [s * 3.25, 2.7, 0.35], [s * 3.85, 6.1, -1.55]
+          ], 0.34, muscleColor, { opacity: 0.18, emissiveIntensity: 0.03 });
+          registerMesh(scmSternal.mesh, 'scm', side, { baseOpacity: 0.18, opaqueOpacity: 0.65 });
+
+          const scmClav = createTube([
+            [s * 2.25, -3.05, 2.15], [s * 2.95, -0.2, 1.35], [s * 3.55, 2.8, 0.05], [s * 3.9, 6.1, -1.65]
+          ], 0.28, muscleColor, { opacity: 0.16, emissiveIntensity: 0.03 });
+          registerMesh(scmClav.mesh, 'scm', side, { baseOpacity: 0.16, opaqueOpacity: 0.62 });
+
+          // 51. Anterior Scalene Muscle (C3-C6 down to 1st rib; between SCV anterior & SCA posterior)
+          const antScal = createTube([
+            [s * 1.65, 2.2, -0.65], [s * 2.1, 0.2, -0.45], [s * 2.55, -1.75, -0.15], [s * 2.95, -3.2, 0.35]
+          ], 0.26, 0xb89fb8, { opacity: 0.28, emissiveIntensity: 0.05 });
+          registerMesh(antScal.mesh, 'ant_scalene', side, { baseOpacity: 0.28, opaqueOpacity: 0.74 });
+
+          // 52. Submandibular Gland Reference (Level Ib Sandwich Landmark)
+          const smgGeom = new THREE.SphereGeometry(0.52, 18, 14);
+          smgGeom.scale(1.15, 0.78, 0.92);
+          const smgMat = new THREE.MeshStandardMaterial({
+            color: 0xd4a373, roughness: 0.45, transparent: true, opacity: 0.26, depthWrite: false
+          });
+          const smg = new THREE.Mesh(smgGeom, smgMat);
+          smg.position.set(s * 2.05, 3.65, 1.65);
+          registerMesh(smg, 'smg_ref', side, { baseOpacity: 0.26, opaqueOpacity: 0.72 });
+        });
+
+        // 53. Level I-VI Clinical Boundary Planes (C3 Hyoid, C6 Cricoid, T1 Clavicle)
+        const levelYs = [
+          { y: 2.8, r: 4.5, col: 0x38bdf8 },   // C3 Hyoid (II / III)
+          { y: -0.3, r: 4.7, col: 0x34d399 },  // C6 Cricoid (III / IV)
+          { y: -3.1, r: 5.2, col: 0xf59e0b }   // T1 Clavicle (IV / V / VI inferior)
+        ];
+        levelYs.forEach(lp => {
+          const ringGeom = new THREE.RingGeometry(lp.r - 0.06, lp.r, 56, 1, -Math.PI * 0.15, Math.PI * 1.3);
+          ringGeom.rotateX(-Math.PI / 2);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: lp.col, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false
+          });
+          const ring = new THREE.Mesh(ringGeom, ringMat);
+          ring.position.set(0, lp.y, 0.2);
+          registerMesh(ring, 'level_planes', 'M', { baseOpacity: 0.28, opaqueOpacity: 0.45 });
+        });
+      }
+
+      // --- B. VENOUS LANDMARKS (Layer 2) ---
+      function buildVeins() {
+        const vOp = 0.46;
+
+        // 28. SVC (Midline-Right -X)
+        const svc = createTube([
+          [-1.15, -4.75, 1.25], [-1.25, -5.65, 1.2], [-1.3, -6.5, 1.15]
+        ], 0.44, 0x1d4ed8, { opacity: vOp + 0.08 });
+        registerMesh(svc.mesh, 'svc', 'M', { baseOpacity: vOp + 0.08 });
+
+        // 27. Brachiocephalic Veins (Asymmetric)
+        const rBcv = createTube([
+          [-2.05, -3.15, 0.95], [-1.55, -3.95, 1.15], [-1.15, -4.75, 1.25]
+        ], 0.34, 0x2563eb, { opacity: vOp + 0.06 });
+        registerMesh(rBcv.mesh, 'bcv', 'R', { baseOpacity: vOp + 0.06 });
+
+        const lBcv = createTube([
+          [2.05, -3.15, 0.95], [1.1, -3.85, 1.45], [-0.1, -4.35, 1.48], [-1.15, -4.75, 1.25]
+        ], 0.34, 0x2563eb, { opacity: vOp + 0.06 });
+        registerMesh(lBcv.mesh, 'bcv', 'L', { baseOpacity: vOp + 0.06 });
+
+        [-1, 1].forEach(s => {
+          const side = s < 0 ? 'R' : 'L';
+
+          // 22. IJV (Strictly LATERAL to CCA/ICA inside Carotid Sheath)
+          const ijv = createTube([
+            [s * 2.55, 6.9, -0.75], [s * 2.45, 5.1, -0.15], [s * 2.32, 3.2, 0.35],
+            [s * 2.25, 1.3, 0.55], [s * 2.18, -0.5, 0.72], [s * 2.08, -2.0, 0.85], [s * 2.05, -3.15, 0.95]
+          ], 0.28, 0x38bdf8, { opacity: vOp });
+          registerMesh(ijv.mesh, 'ijv', side, { baseOpacity: vOp });
+
+          // 23. EJV (Obliquely across superficial face of SCM into SCV)
+          const ejv = createTube([
+            [s * 3.65, 5.2, 0.15], [s * 3.62, 3.4, 0.75], [s * 3.45, 1.3, 1.25],
+            [s * 3.25, -0.9, 1.55], [s * 3.1, -2.55, 1.35], [s * 2.95, -3.12, 0.95]
+          ], 0.15, 0x38bdf8, { opacity: vOp });
+          registerMesh(ejv.mesh, 'ejv', side, { baseOpacity: vOp });
+
+          // 24. Facial Vein (SUPERFICIAL/anterior to Submandibular Gland -> IJV)
+          const fv = createTube([
+            [s * 1.95, 5.95, 2.85], [s * 2.25, 4.9, 2.75], [s * 2.38, 3.85, 2.38],
+            [s * 2.28, 3.05, 1.65], [s * 2.32, 2.5, 0.55]
+          ], 0.12, 0x60a5fa, { opacity: vOp + 0.06 });
+          registerMesh(fv.mesh, 'facial_v', side, { baseOpacity: vOp + 0.06 });
+
+          // 25. Retromandibular Vein (Anterior div -> FV/IJV, Posterior div -> EJV)
+          const rmvMain = createTube([
+            [s * 3.55, 6.75, -0.05], [s * 3.55, 5.65, -0.05], [s * 3.52, 4.75, 0.15]
+          ], 0.13, 0x60a5fa, { opacity: vOp });
+          registerMesh(rmvMain.mesh, 'rmv', side, { baseOpacity: vOp });
+
+          const rmvAnt = createTube([
+            [s * 3.52, 4.75, 0.15], [s * 2.95, 3.85, 0.85], [s * 2.35, 3.05, 1.45]
+          ], 0.10, 0x60a5fa, { opacity: vOp });
+          registerMesh(rmvAnt.mesh, 'rmv', side, { baseOpacity: vOp });
+
+          const rmvPost = createTube([
+            [s * 3.52, 4.75, 0.15], [s * 3.65, 5.2, 0.15]
+          ], 0.10, 0x60a5fa, { opacity: vOp });
+          registerMesh(rmvPost.mesh, 'rmv', side, { baseOpacity: vOp });
+
+          // 26. Subclavian Vein (Strictly ANTERIOR to Anterior Scalene)
+          const scv = createTube([
+            [s * 2.05, -3.15, 0.95], [s * 3.05, -3.05, 0.95], [s * 4.35, -3.15, 0.65], [s * 5.8, -3.55, 0.15]
+          ], 0.25, 0x38bdf8, { opacity: vOp });
+          registerMesh(scv.mesh, 'scv', side, { baseOpacity: vOp });
+
+          // 29. Venous Angle Landmark Collar (Pirogoff's Angle)
+          const vaCollar = new THREE.Mesh(
+            new THREE.TorusGeometry(0.42, 0.075, 12, 28),
+            new THREE.MeshStandardMaterial({
+              color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.55,
+              transparent: true, opacity: 0.82
+            })
+          );
+          vaCollar.position.set(s * 2.08, -3.12, 0.95);
+          vaCollar.rotation.y = s * 0.35;
+          registerMesh(vaCollar, 'venous_angle', side, { baseOpacity: 0.82 });
+        });
+      }
+
+      // --- C. ARTERIAL LANDMARKS (Layer 3) + PULSE CURVES ---
+      const arteryCurves = [];
+
+      function buildArteries() {
+        const aOp = 0.46;
+
+        // 30. Aortic Arch
+        const aoa = createTube([
+          [-0.45, -6.2, 0.65], [-0.35, -5.0, 0.55], [0.25, -4.45, 0.25], [1.15, -4.65, -0.35], [1.35, -6.1, -0.85]
+        ], 0.42, 0xdc2626, { opacity: aOp + 0.08 });
+        registerMesh(aoa.mesh, 'aortic_arch', 'M', { baseOpacity: aOp + 0.08 });
+
+        // 31. Brachiocephalic Trunk (RIGHT ONLY -X)
+        const bct = createTube([
+          [-0.35, -4.85, 0.52], [-0.95, -3.95, 0.38], [-1.45, -3.15, 0.25]
+        ], 0.27, 0xef4444, { opacity: aOp + 0.06 });
+        registerMesh(bct.mesh, 'bct', 'R', { baseOpacity: aOp + 0.06 });
+        arteryCurves.push({ curve: bct.curve, side: 'R', id: 'bct' });
+
+        [-1, 1].forEach(s => {
+          const side = s < 0 ? 'R' : 'L';
+          const ccaStart = s < 0 ? [-1.45, -3.15, 0.25] : [0.35, -4.45, 0.2];
+
+          // 32. CCA (Strictly MEDIAL to IJV -> Carotid Sheath V-A-N, bifurcates at C4 Y = +1.5)
+          const cca = createTube([
+            ccaStart, [s * 1.48, -1.8, 0.32], [s * 1.52, -0.2, 0.42], [s * 1.56, 1.5, 0.48]
+          ], 0.21, 0xef4444, { opacity: aOp });
+          registerMesh(cca.mesh, 'cca', side, { baseOpacity: aOp });
+          arteryCurves.push({ curve: cca.curve, side, id: 'cca' });
+
+          // 33. ICA (Posterolateral to ECA initially, medial to IJV, no neck branches)
+          const ica = createTube([
+            [s * 1.56, 1.5, 0.48], [s * 1.72, 2.8, 0.15], [s * 1.82, 4.6, -0.22], [s * 1.88, 6.85, -0.45]
+          ], 0.16, 0xef4444, { opacity: aOp });
+          registerMesh(ica.mesh, 'ica', side, { baseOpacity: aOp });
+          arteryCurves.push({ curve: ica.curve, side, id: 'ica' });
+
+          // 34. ECA Trunk
+          const eca = createTube([
+            [s * 1.56, 1.5, 0.48], [s * 1.62, 2.6, 0.78], [s * 2.05, 3.9, 0.62], [s * 2.95, 5.25, 0.15]
+          ], 0.15, 0xf87171, { opacity: aOp });
+          registerMesh(eca.mesh, 'eca', side, { baseOpacity: aOp });
+          arteryCurves.push({ curve: eca.curve, side, id: 'eca' });
+
+          // 35. Superior Thyroid Artery
+          const stha = createTube([
+            [s * 1.58, 1.85, 0.62], [s * 1.25, 1.4, 1.15], [s * 0.95, 0.4, 1.28]
+          ], 0.08, 0xf87171, { opacity: aOp });
+          registerMesh(stha.mesh, 'sup_thyroid_a', side, { baseOpacity: aOp });
+
+          // 36. Lingual Artery
+          const la = createTube([
+            [s * 1.65, 2.65, 0.78], [s * 1.35, 3.05, 1.45], [s * 0.85, 3.35, 2.2]
+          ], 0.085, 0xf87171, { opacity: aOp });
+          registerMesh(la.mesh, 'lingual_a', side, { baseOpacity: aOp });
+
+          // 37. Facial Artery (DEEP/posterior to Submandibular Gland, then hooks over mandible)
+          const fa = createTube([
+            [s * 1.75, 3.0, 0.75], [s * 1.92, 3.55, 1.05], [s * 2.15, 3.85, 1.85],
+            [s * 2.1, 4.75, 2.65], [s * 1.65, 5.75, 2.85]
+          ], 0.095, 0xf87171, { opacity: aOp + 0.08 });
+          registerMesh(fa.mesh, 'facial_a', side, { baseOpacity: aOp + 0.08 });
+
+          // 38. Occipital Artery
+          const oa = createTube([
+            [s * 1.85, 3.35, 0.62], [s * 2.65, 4.25, -0.35], [s * 3.25, 5.45, -1.65], [s * 2.65, 6.45, -2.65]
+          ], 0.085, 0xf87171, { opacity: aOp });
+          registerMesh(oa.mesh, 'occipital_a', side, { baseOpacity: aOp });
+
+          // 39. Superficial Temporal Artery (STA)
+          const sta = createTube([
+            [s * 2.95, 5.25, 0.15], [s * 3.55, 6.25, 0.08], [s * 3.65, 7.4, 0.25]
+          ], 0.085, 0xf87171, { opacity: aOp });
+          registerMesh(sta.mesh, 'sta', side, { baseOpacity: aOp });
+
+          // 40. Maxillary Artery Origin (MaxA)
+          const maxa = createTube([
+            [s * 2.95, 5.25, 0.15], [s * 2.45, 5.45, 0.85], [s * 1.95, 5.55, 1.45]
+          ], 0.09, 0xf87171, { opacity: aOp });
+          registerMesh(maxa.mesh, 'maxillary_a', side, { baseOpacity: aOp });
+
+          // 41. Subclavian Artery (3 Parts divided by Anterior Scalene — passes POSTERIOR to AS)
+          const scaStart = s < 0 ? [-1.45, -3.15, 0.25] : [1.05, -4.55, -0.25];
+          const sca = createTube([
+            scaStart, [s * 2.05, -2.75, -0.45], [s * 2.95, -2.55, -0.58],
+            [s * 4.25, -2.85, -0.35], [s * 5.7, -3.45, -0.15]
+          ], 0.21, 0xef4444, { opacity: aOp });
+          registerMesh(sca.mesh, 'sca', side, { baseOpacity: aOp });
+          arteryCurves.push({ curve: sca.curve, side, id: 'sca' });
+
+          // 42. Vertebral Artery Origin (1st part SCA -> C6)
+          const va = createTube([
+            [s * 1.95, -2.75, -0.42], [s * 1.78, -1.65, -0.78], [s * 1.65, -0.3, -1.05]
+          ], 0.11, 0xf87171, { opacity: aOp + 0.06 });
+          registerMesh(va.mesh, 'vertebral_a', side, { baseOpacity: aOp + 0.06 });
+
+          // 43. Thyrocervical Trunk (1st part SCA at medial border of AS)
+          const tct = createTube([
+            [s * 2.28, -2.65, -0.42], [s * 2.38, -1.95, -0.25], [s * 2.95, -1.75, -0.22]
+          ], 0.09, 0xf87171, { opacity: aOp + 0.06 });
+          registerMesh(tct.mesh, 'thyrocervical', side, { baseOpacity: aOp + 0.06 });
+        });
+      }
+
+      // --- D. LYMPHATIC SYSTEM (Layer 1) + COMET PATHS ---
+      const lymphFlowPaths = []; // { curve, side, id, tags: [...], colorHex }
+
+      function buildLymphatics() {
+        const em = 0x10b981;
+        const emBright = 0x34d399;
+
+        // 5. Submental Lymph Nodes (Level Ia — Midline)
+        createNodeCluster([[0, 3.45, 2.75], [-0.36, 3.38, 2.65], [0.36, 3.38, 2.65]], 'submental_ln', 'M', emBright, { radius: 0.20 });
+
+        // 16. Level VI Anterior Central Compartment (Prelaryngeal Delphian / Pretracheal / Paratracheal)
+        createNodeCluster([
+          [0, 0.45, 1.65],        // Prelaryngeal (Delphian)
+          [0, -0.95, 1.52],       // Pretracheal
+          [-0.88, -1.15, 0.95],   // Right Paratracheal
+          [0.88, -1.15, 0.95],    // Left Paratracheal
+          [-0.88, -2.05, 0.85],
+          [0.88, -2.05, 0.85]
+        ], 'level6_ln', 'M', emBright, { radius: 0.18 });
+
+        // 17. Waldeyer's Tonsillar Ring (Midline nasopharynx/oropharynx ring)
+        const wrGeom = new THREE.TorusGeometry(0.95, 0.14, 12, 32);
+        const wrMat = new THREE.MeshStandardMaterial({
+          color: 0x2dd4bf, emissive: 0x14b8a6, emissiveIntensity: 0.32, transparent: true, opacity: 0.86
+        });
+        const wrMesh = new THREE.Mesh(wrGeom, wrMat);
+        wrMesh.position.set(0, 4.45, 0.55);
+        wrMesh.rotation.x = 0.45;
+        registerMesh(wrMesh, 'waldeyer_ring', 'M', { baseOpacity: 0.86 });
+
+        // Bilateral Lymph Nodes & Ducts
+        [-1, 1].forEach(s => {
+          const side = s < 0 ? 'R' : 'L';
+
+          // 1. Occipital LN
+          createNodeCluster([[s * 2.15, 6.25, -2.65], [s * 1.55, 6.45, -2.85]], 'occ_ln', side, em, { radius: 0.20 });
+
+          // 2. Mastoid / Retroauricular LN
+          createNodeCluster([[s * 3.85, 6.05, -1.65], [s * 3.65, 5.65, -1.95]], 'mast_ln', side, em, { radius: 0.20 });
+
+          // 3. Parotid LN
+          createNodeCluster([[s * 3.78, 5.65, 0.15], [s * 3.72, 5.05, 0.35]], 'par_ln', side, em, { radius: 0.21 });
+
+          // 4. Buccal / Facial LN
+          createNodeCluster([[s * 2.38, 4.95, 2.78], [s * 2.52, 4.45, 2.65]], 'buc_ln', side, em, { radius: 0.18 });
+
+          // 6. Submandibular LN (Level Ib — around SMG)
+          createNodeCluster([[s * 2.05, 3.65, 2.25], [s * 2.48, 3.55, 1.75], [s * 1.65, 3.45, 2.15]], 'submandib_ln', side, emBright, { radius: 0.21 });
+
+          // 7. Jugulodigastric Node (Level IIa — Posterior Belly of Digastric × IJV)
+          createNodeCluster([[s * 2.58, 3.48, 0.52]], 'jd_node', side, 0x6ee7b7, { radius: 0.28, leadLarger: true, accentRing: true, ringColor: 0xfbbf24 });
+
+          // 8. Level II Upper Jugular
+          createNodeCluster([[s * 2.75, 5.35, -0.25], [s * 2.68, 4.45, 0.12], [s * 2.65, 3.05, 0.45]], 'level2_ln', side, em, { radius: 0.21 });
+
+          // 9. Level III Middle Jugular
+          createNodeCluster([[s * 2.62, 2.15, 0.58], [s * 2.58, 1.15, 0.65], [s * 2.55, 0.35, 0.72]], 'level3_ln', side, em, { radius: 0.21 });
+
+          // 10. Jugulo-omohyoid Node (Level III/IV — Omohyoid Intermediate Tendon × IJV)
+          createNodeCluster([[s * 2.52, -0.32, 0.85]], 'jo_node', side, 0x6ee7b7, { radius: 0.27, leadLarger: true, accentRing: true, ringColor: 0x22d3ee });
+
+          // 11. Level IV Lower Jugular
+          createNodeCluster([[s * 2.48, -1.15, 0.88], [s * 2.42, -1.95, 0.95], [s * 2.38, -2.65, 0.98]], 'level4_ln', side, em, { radius: 0.21 });
+
+          // 13. Level V Posterior Triangle (Va along CN XI / Vb supraclavicular)
+          createNodeCluster([
+            [s * 3.85, 3.35, -1.25], [s * 4.15, 1.85, -1.05],
+            [s * 4.35, 0.15, -0.75], [s * 4.25, -1.65, -0.25], [s * 3.95, -2.45, 0.35]
+          ], 'level5_ln', side, em, { radius: 0.20 });
+
+          // 14. Superficial Cervical LN (along EJV superficial to SCM)
+          createNodeCluster([[s * 3.72, 3.55, 0.82], [s * 3.58, 1.75, 1.25], [s * 3.38, -0.15, 1.52]], 'sup_cerv_ln', side, emBright, { radius: 0.19 });
+
+          // 15. Retropharyngeal LN (Deep medial to ICA near skull base)
+          createNodeCluster([[s * 1.05, 5.45, -0.55], [s * 1.12, 4.75, -0.45]], 'retrophar_ln', side, em, { radius: 0.19 });
+
+          // 18. Meningeal Lymphatic Vessels (Sigmoid Sinus -> Jugular Foramen -> Level II)
+          const mlv = createTube([
+            [s * 3.45, 7.65, -2.35], [s * 3.15, 7.25, -1.55], [s * 2.75, 6.85, -0.82], [s * 2.75, 5.35, -0.25]
+          ], 0.055, 0x5eead4, { opacity: 0.85, emissiveIntensity: 0.35 });
+          registerMesh(mlv.mesh, 'meningeal_lymph', side, { baseOpacity: 0.85 });
+          lymphFlowPaths.push({ curve: mlv.curve, side, id: 'meningeal_lymph', tags: ['normal'], colorHex: 0x5eead4 });
+
+          // 19. Jugular Lymphatic Trunk (links Level II -> III -> IV -> Venous Angle)
+          const jt = createTube([
+            [s * 2.75, 5.35, -0.25], [s * 2.58, 3.48, 0.52], [s * 2.58, 1.15, 0.65],
+            [s * 2.52, -0.32, 0.85], [s * 2.42, -1.95, 0.95], [s * 2.22, -2.95, 0.96]
+          ], 0.068, emBright, { opacity: 0.88, emissiveIntensity: 0.32 });
+          registerMesh(jt.mesh, 'jugular_trunk', side, { baseOpacity: 0.88 });
+          lymphFlowPaths.push({ curve: jt.curve, side, id: 'jugular_trunk', tags: ['normal', 'sim2'], colorHex: 0x34d399 });
+
+          // Connecting lymphatic flow channels (for animated comets)
+          const collarEJV = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(s * 3.85, 6.05, -1.65),
+            new THREE.Vector3(s * 3.78, 5.65, 0.15),
+            new THREE.Vector3(s * 3.72, 3.55, 0.82),
+            new THREE.Vector3(s * 3.58, 1.75, 1.25),
+            new THREE.Vector3(s * 3.38, -0.15, 1.52),
+            new THREE.Vector3(s * 2.52, -0.32, 0.85)
+          ]);
+          lymphFlowPaths.push({ curve: collarEJV, side, id: 'sup_cerv_ln', tags: ['normal', 'sim2'], colorHex: 0x34d399 });
+
+          const occToCollar = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(s * 2.15, 6.25, -2.65),
+            new THREE.Vector3(s * 3.85, 6.05, -1.65),
+            new THREE.Vector3(s * 3.85, 3.35, -1.25),
+            new THREE.Vector3(s * 4.25, -1.65, -0.25),
+            new THREE.Vector3(s * 2.38, -2.65, 0.98)
+          ]);
+          lymphFlowPaths.push({ curve: occToCollar, side, id: 'level5_ln', tags: ['normal', 'sim2'], colorHex: 0x10b981 });
+
+          // Sim 1A: Tongue tip (Ia) -> Bilateral JO-LN -> L4 -> Venous Angle
+          const sim1TipCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 3.75, 2.95),
+            new THREE.Vector3(0, 3.45, 2.75),
+            new THREE.Vector3(s * 1.25, 2.05, 1.95),
+            new THREE.Vector3(s * 2.52, -0.32, 0.85),
+            new THREE.Vector3(s * 2.38, -2.65, 0.98),
+            new THREE.Vector3(s * 2.08, -3.12, 0.95)
+          ]);
+          lymphFlowPaths.push({ curve: sim1TipCurve, side, id: 'submental_ln', tags: ['sim1_tip'], colorHex: 0x22d3ee });
+
+          // Sim 1B: Lateral Tongue & Tonsil -> Ib / JD-LN -> L3/L4 -> Venous Angle
+          if (side === 'R') {
+            const sim1LatCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(-0.75, 4.35, 0.95),
+              new THREE.Vector3(-2.05, 3.65, 2.25),
+              new THREE.Vector3(-2.58, 3.48, 0.52),
+              new THREE.Vector3(-2.58, 1.15, 0.65),
+              new THREE.Vector3(-2.38, -2.65, 0.98),
+              new THREE.Vector3(-2.08, -3.12, 0.95)
+            ]);
+            lymphFlowPaths.push({ curve: sim1LatCurve, side: 'R', id: 'jd_node', tags: ['sim1_lat'], colorHex: 0xf59e0b });
+          }
+        });
+
+        // 12. Virchow's Node (LEFT ONLY +X, superolateral to Left Venous Angle & TD arch)
+        createNodeCluster([[2.98, -2.35, 0.72]], 'virchow_node', 'L', 0xf43f5e, {
+          radius: 0.30, leadLarger: true, accentRing: true, ringColor: 0xe879f9, emissiveIntensity: 0.42
+        });
+
+        // 20. Thoracic Duct (LEFT ONLY +X: ascends mediastinum -> arches at C7 over L-SCA & L-VA -> Left Venous Angle)
+        const td = createTube([
+          [0.35, -6.4, -0.95], [0.85, -4.8, -0.88], [1.45, -3.1, -0.82],
+          [1.82, -1.9, -0.58], [2.15, -1.95, 0.08], [2.25, -2.55, 0.68], [2.1, -3.1, 0.94]
+        ], 0.095, 0x34d399, { opacity: 0.94, emissiveIntensity: 0.38 });
+        registerMesh(td.mesh, 'thoracic_duct', 'L', { baseOpacity: 0.94 });
+        lymphFlowPaths.push({ curve: td.curve, side: 'L', id: 'thoracic_duct', tags: ['normal', 'sim2', 'sim3_main'], colorHex: 0x34d399 });
+
+        // Sim 3 Retrograde Reflux from TD Arch -> Virchow's Node -> Left Supraclavicular
+        const sim3Reflux = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(1.82, -1.9, -0.58),
+          new THREE.Vector3(2.35, -2.1, 0.15),
+          new THREE.Vector3(2.98, -2.35, 0.72),
+          new THREE.Vector3(3.95, -2.45, 0.35)
+        ]);
+        lymphFlowPaths.push({ curve: sim3Reflux, side: 'L', id: 'virchow_node', tags: ['sim3_reflux'], colorHex: 0xf43f5e });
+
+        // 21. Right Lymphatic Duct (RIGHT ONLY -X: short terminal trunk -> Right Venous Angle)
+        const rld = createTube([
+          [-2.38, -2.65, 0.98], [-2.22, -2.88, 0.96], [-2.08, -3.12, 0.95]
+        ], 0.095, 0x34d399, { opacity: 0.94, emissiveIntensity: 0.38 });
+        registerMesh(rld.mesh, 'right_lymph_duct', 'R', { baseOpacity: 0.94 });
+        lymphFlowPaths.push({ curve: rld.curve, side: 'R', id: 'right_lymph_duct', tags: ['normal', 'sim2'], colorHex: 0x34d399 });
+      }
+
+      buildLandmarks();
+      buildVeins();
+      buildArteries();
+      buildLymphatics();
+
+      // =========================================================================
+      // 5. ANIMATED TAPERED COMET PARTICLE SYSTEM (LYMPH + ARTERIAL PULSES)
+      // =========================================================================
+      const cometGroup = new THREE.Group();
+      scene.add(cometGroup);
+
+      const lymphComets = [];
+      const arteryComets = [];
+
+      function createCometUnit(colorHex, headRadius = 0.095) {
+        const g = new THREE.Group();
+        const segs = [];
+        const radii = [headRadius, headRadius * 0.72, headRadius * 0.48, headRadius * 0.28];
+        const opacities = [0.98, 0.65, 0.38, 0.18];
+        for (let i = 0; i < 4; i++) {
+          const m = new THREE.Mesh(
+            new THREE.SphereGeometry(radii[i], 10, 8),
+            new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: opacities[i] })
+          );
+          g.add(m);
+          segs.push(m);
+        }
+        cometGroup.add(g);
+        return { group: g, segs };
+      }
+
+      lymphFlowPaths.forEach(pathObj => {
+        const count = pathObj.tags.includes('sim3_main') || pathObj.tags.includes('sim1_tip') ? 4 : 3;
+        for (let i = 0; i < count; i++) {
+          const unit = createCometUnit(pathObj.colorHex, 0.088);
+          lymphComets.push({
+            ...unit,
+            path: pathObj,
+            t: i / count,
+            speed: 0.24
+          });
+        }
+      });
+
+      arteryCurves.forEach(aObj => {
+        for (let i = 0; i < 2; i++) {
+          const unit = createCometUnit(0xfb7185, 0.09);
+          unit.group.visible = false;
+          arteryComets.push({
+            ...unit,
+            path: aObj,
+            t: i / 2,
+            speed: 0.42
+          });
+        }
+      });
+
+      // =========================================================================
+      // 6. DRAINAGE TRACING GRAPH (UPSTREAM / DOWNSTREAM)
+      // =========================================================================
+      function getTracedSets(startId) {
+        const up = new Set();
+        const down = new Set();
+        const s = STRUCT_MAP[startId];
+        if (!s || s.cat !== 'lymph') return { up, down };
+
+        const qUp = [...(s.upstream || [])];
+        while (qUp.length) {
+          const cur = qUp.shift();
+          if (!up.has(cur) && cur !== startId) {
+            up.add(cur);
+            const node = STRUCT_MAP[cur];
+            if (node && node.upstream) node.upstream.forEach(u => qUp.push(u));
+          }
+        }
+
+        const qDown = [...(s.downstream || [])];
+        while (qDown.length) {
+          const cur = qDown.shift();
+          if (!down.has(cur) && cur !== startId) {
+            down.add(cur);
+            const node = STRUCT_MAP[cur];
+            if (node && node.downstream) node.downstream.forEach(d => qDown.push(d));
+          }
+        }
+        return { up, down };
+      }
+
+      // =========================================================================
+      // 7. VISUAL STATE & VISIBILITY ENGINE (STRICT SINGLE-SIDE SELECTION + SOLO)
+      // =========================================================================
+      const SIM_HIGHLIGHTS = {
+        sim1: new Set(['submental_ln', 'jo_node', 'submandib_ln', 'jd_node', 'waldeyer_ring', 'level3_ln', 'level4_ln', 'jugular_trunk', 'thoracic_duct', 'right_lymph_duct', 'venous_angle', 'ijv']),
+        sim2: new Set(['occ_ln', 'mast_ln', 'par_ln', 'buc_ln', 'sup_cerv_ln', 'level2_ln', 'level3_ln', 'level4_ln', 'level5_ln', 'jugular_trunk', 'thoracic_duct', 'right_lymph_duct', 'ejv', 'ijv', 'scm', 'venous_angle']),
+        sim3: new Set(['virchow_node', 'thoracic_duct', 'level4_ln', 'level5_ln', 'venous_angle', 'sca', 'vertebral_a', 'ijv', 'scv'])
+      };
+
+      function updateVisualState() {
+        const hasSel = Boolean(state.selectedId);
+        const traced = (hasSel && state.traceDrainage) ? getTracedSets(state.selectedId) : { up: new Set(), down: new Set() };
+        const simSet = state.activeSim !== 'normal' ? SIM_HIGHLIGHTS[state.activeSim] : null;
+
+        meshEntries.forEach(entry => {
+          const { mesh, id, side, cat, baseColor, baseOpacity, opaqueOpacity, isLandmark, isPlane, baseEmissive, baseEmissiveIntensity } = entry;
+
+          // 1. Base visibility: Layer + Eye + Side Filter + Level Planes
+          let visible = !state.hiddenIds.has(id);
+          if (isPlane && !state.showLevelPlanes) visible = false;
+          if (state.sideFilter !== 'both' && side !== 'M' && side !== state.sideFilter) visible = false;
+
+          // Determine selection / trace match
+          const isExactSel = hasSel && id === state.selectedId && (side === state.selectedSide || state.selectedSide === 'M' || side === 'M');
+          let isTracedUp = false;
+          let isTracedDown = false;
+          if (hasSel && state.traceDrainage && !isExactSel) {
+            const sideMatch = (state.selectedSide === 'M' || side === 'M' || side === state.selectedSide);
+            if (sideMatch && traced.up.has(id)) isTracedUp = true;
+            if (sideMatch && traced.down.has(id)) isTracedDown = true;
+          }
+
+          // 2. Solo Selected override
+          if (state.soloSelected && hasSel) {
+            if (!isExactSel && !isTracedUp && !isTracedDown) visible = false;
+          }
+
+          mesh.visible = visible;
+          if (!visible) return;
+
+          // 3. Opacity & Emissive Highlighting
+          const targetBaseOp = isLandmark ? (state.transparentLandmarks ? baseOpacity : opaqueOpacity) : baseOpacity;
+          let finalOp = targetBaseOp;
+          let finalColor = baseColor;
+          let finalEmissive = baseEmissive;
+          let finalEmInt = baseEmissiveIntensity;
+
+          if (hasSel) {
+            if (isExactSel) {
+              finalOp = 1.0;
+              finalEmissive = baseColor;
+              finalEmInt = 0.65;
+            } else if (isTracedUp) {
+              finalOp = 0.95;
+              finalColor = 0x22d3ee;
+              finalEmissive = 0x06b6d4;
+              finalEmInt = 0.55;
+            } else if (isTracedDown) {
+              finalOp = 0.98;
+              finalColor = 0x34d399;
+              finalEmissive = 0x10b981;
+              finalEmInt = 0.6;
+            } else {
+              finalOp = Math.min(targetBaseOp * 0.24, 0.16);
+              finalEmInt = 0.02;
+            }
+          } else if (simSet) {
+            const inSim = simSet.has(id) && (state.activeSim !== 'sim3' || side === 'L' || side === 'M');
+            if (inSim) {
+              finalOp = Math.max(targetBaseOp, cat === 'lymph' ? 0.98 : 0.55);
+              if (state.activeSim === 'sim3' && (id === 'virchow_node' || id === 'thoracic_duct')) {
+                finalColor = 0xf43f5e;
+                finalEmissive = 0xf43f5e;
+                finalEmInt = 0.72;
+              }
+            } else {
+              finalOp = Math.min(targetBaseOp * 0.22, 0.15);
+              finalEmInt = 0.02;
+            }
+          }
+
+          if (mesh.material.color) mesh.material.color.setHex(finalColor);
+          if (mesh.material.emissive) {
+            mesh.material.emissive.setHex(finalEmissive);
+            mesh.material.emissiveIntensity = finalEmInt;
+          }
+          mesh.material.opacity = finalOp;
+          mesh.material.transparent = finalOp < 0.99;
+          mesh.material.depthWrite = finalOp > 0.75;
+        });
+
+        renderDetailCard();
+        syncChipsSelectionUI();
+        syncTableSelectionUI();
+        if (typeof syncLayerButtonsUI === 'function') syncLayerButtonsUI();
+      }
+
+      // =========================================================================
+      // 8. CAMERA PRESETS & SMOOTH INTERPOLATION
+      // =========================================================================
+      const CAMERA_PRESETS = [
+        { id: 'anterior', label: 'Anterior (前正視)', pos: [0, 1.5, 22.5], target: [0, 1.2, 0] },
+        { id: 'right_lat', label: 'Right Lateral (右側視)', pos: [-20.5, 1.8, 3.5], target: [-1.5, 1.4, 0] },
+        { id: 'left_td', label: 'Left / Thoracic Duct (左側・胸管)', pos: [14.5, -1.2, 11.5], target: [2.0, -2.0, 0.3] },
+        { id: 'carotid_van', label: 'Carotid V-A-N (頸動脈鞘 V-A-N)', pos: [0, 2.2, 13.5], target: [0, 1.2, 0.3] },
+        { id: 'root_va', label: 'Root & Venous Angles (頸根與靜脈角)', pos: [0.5, -2.2, 14.5], target: [0, -2.8, 0.5] },
+        { id: 'smg_sand', label: 'Submandibular Sandwich (下頷下動靜脈夾心)', pos: [-9.2, 3.8, 9.8], target: [-2.0, 3.6, 1.7] },
+        { id: 'posterior', label: 'Posterior Collar & RP (後視・領圈與咽後)', pos: [0, 3.8, -19.5], target: [0, 3.2, -0.5] },
+        { id: 'superior', label: 'Superior Axial (俯視軸切)', pos: [0, 22.0, 4.5], target: [0, 1.0, 0.3] }
+      ];
+
+      let camAnim = null;
+      function moveCameraTo(pos, target) {
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(pos[0], pos[1], pos[2]),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(target[0], target[1], target[2]),
+          t: 0
+        };
+      }
+
+      controls.addEventListener('start', () => { camAnim = null; });
+
+      // =========================================================================
+      // 9. RAYCASTING (CLICK TO SELECT SINGLE STRUCTURE & SIDE)
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+
+      renderer.domElement.addEventListener('pointerdown', e => {
+        downPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener('pointerup', e => {
+        const dx = e.clientX - downPos.x;
+        const dy = e.clientY - downPos.y;
+        if (Math.hypot(dx, dy) > 6) return;
+
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const visiblePickables = pickableMeshes.filter(m => m.visible);
+        const hits = raycaster.intersectObjects(visiblePickables, false);
+        if (hits.length > 0) {
+          const hit = hits[0].object;
+          selectStructure(hit.userData.structId, hit.userData.side);
+        } else {
+          clearSelection();
+        }
+      });
+
+      function selectStructure(id, side) {
+        const info = STRUCT_MAP[id];
+        if (!info) return;
+        const resolvedSide = side || info.sides[0];
+        state.selectedId = id;
+        state.selectedSide = resolvedSide;
+        updateVisualState();
+      }
+
+      function clearSelection() {
+        state.selectedId = null;
+        state.selectedSide = null;
+        updateVisualState();
+      }
+
+      // =========================================================================
+      // 10. UI RENDERING (PRESETS, DETAIL CARD, CHIPS, SEARCHABLE TABLE)
+      // =========================================================================
+      const presetsRow = document.getElementById('camera-presets-row');
+      CAMERA_PRESETS.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-sm' + (idx === 0 ? ' active' : '');
+        btn.textContent = p.label;
+        btn.addEventListener('click', () => {
+          presetsRow.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          moveCameraTo(p.pos, p.target);
+        });
+        presetsRow.appendChild(btn);
+      });
+
+      function sideLabel(s) {
+        if (s === 'R') return 'Right (右側)';
+        if (s === 'L') return 'Left (左側)';
+        return 'Midline (正中)';
+      }
+
+      function renderDetailCard() {
+        const card = document.getElementById('detail-card');
+        if (!state.selectedId) {
+          card.innerHTML = `
+            <div class="detail-header">
+              <div>
+                <div class="detail-title">No Structure Selected · 尚未選取結構（預設嚴格單一結構・單側選取）</div>
+                <div class="detail-zh">點擊上方 3D 模型、下方結構按鈕（或 R / L 鈕）或縮寫速查表任一列，即可單獨高亮並檢視解剖與臨床考點。</div>
+              </div>
+              <span class="badge">53 Structures Ready</span>
+            </div>
+          `;
+          return;
+        }
+
+        const s = STRUCT_MAP[state.selectedId];
+        const traced = getTracedSets(s.id);
+        const upList = Array.from(traced.up).map(id => STRUCT_MAP[id] ? STRUCT_MAP[id].abbr : id).join(' → ') || 'None / Origin (起點)';
+        const downList = Array.from(traced.down).map(id => STRUCT_MAP[id] ? STRUCT_MAP[id].abbr : id).join(' → ') || 'Venous Angle (匯入靜脈角)';
+
+        card.innerHTML = `
+          <div class="detail-header">
+            <div>
+              <div class="detail-title"><span class="dot" style="background:${s.color}; margin-right:6px;"></span>${s.abbr} — ${s.en}</div>
+              <div class="detail-zh">${s.zh}</div>
+            </div>
+            <div class="btn-row">
+              <span class="badge">${sideLabel(state.selectedSide)}</span>
+              <span class="badge">${s.level}</span>
+            </div>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-box">
+              <strong>Spatial Landmarks &amp; Vascular Relations · 空間定位與動靜脈關係</strong>
+              ${s.spatial}
+            </div>
+            <div class="detail-box">
+              <strong>Clinical &amp; Exam Pearl · 臨床與國考重點</strong>
+              ${s.clinical}
+            </div>
+            ${s.cat === 'lymph' ? `
+              <div class="detail-box">
+                <strong>Lymphatic Drainage Chain · 淋巴引流上下游 (${state.traceDrainage ? 'Trace ON 追蹤中' : 'Trace OFF 單獨選取'})</strong>
+                <div><span style="color:#22d3ee;">Upstream (上游):</span> ${upList}</div>
+                <div style="margin-top:3px;"><span style="color:#34d399;">Downstream (下游):</span> ${downList}</div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      const chipsContainer = document.getElementById('chips-container');
+
+      function renderChips() {
+        chipsContainer.innerHTML = '';
+        const chipSearchEl = document.getElementById('chip-search-input');
+        const chipQ = chipSearchEl ? chipSearchEl.value.trim().toLowerCase() : '';
+        const chipTerms = chipQ ? chipQ.split(/\s+/).filter(Boolean) : [];
+        const list = STRUCTURES.filter(s => {
+          if (!chipTerms.length && state.activeCatTab !== 'all' && s.cat !== state.activeCatTab) return false;
+          if (!chipTerms.length) return true;
+          const hay = `${s.abbr} ${s.en} ${s.zh} ${s.level} ${s.spatial} ${s.clinical}`.toLowerCase();
+          return chipTerms.every(t => hay.includes(t));
+        });
+        const cntLbl = document.getElementById('chip-search-count');
+        if (cntLbl) cntLbl.textContent = `${list.length} / ${STRUCTURES.length}`;
+
+        list.forEach(s => {
+          const isHidden = state.hiddenIds.has(s.id);
+          const isSel = state.selectedId === s.id;
+
+          const chip = document.createElement('div');
+          chip.className = 'struct-chip' + (isSel ? ' selected' : '') + (isHidden ? ' hidden-item' : '');
+          chip.dataset.id = s.id;
+
+          const main = document.createElement('div');
+          main.className = 'chip-main';
+          main.innerHTML = `
+            <span class="dot" style="background:${s.color}; margin-top:4px;"></span>
+            <div class="chip-text">
+              <div class="chip-en" title="${s.abbr} — ${s.en}">${s.abbr} — ${s.en}</div>
+              <div class="chip-zh" title="${s.zh}">${s.zh}</div>
+            </div>
+          `;
+          main.addEventListener('click', () => {
+            if (state.selectedId === s.id && s.sides.length === 2) {
+              selectStructure(s.id, state.selectedSide === 'R' ? 'L' : 'R');
+            } else {
+              selectStructure(s.id, s.sides[0]);
+            }
+          });
+
+          const actions = document.createElement('div');
+          actions.className = 'chip-actions';
+
+          s.sides.forEach(sd => {
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = 'side-pill' + (isSel && state.selectedSide === sd ? ' active-side' : '');
+            pill.textContent = sd;
+            pill.title = `Select ${sideLabel(sd)}`;
+            pill.addEventListener('click', e => {
+              e.stopPropagation();
+              selectStructure(s.id, sd);
+            });
+            actions.appendChild(pill);
+          });
+
+          const eye = document.createElement('button');
+          eye.type = 'button';
+          eye.className = 'eye-btn' + (isHidden ? ' is-off' : '');
+          eye.textContent = isHidden ? '✕' : '👁';
+          eye.title = isHidden ? 'Show structure (顯示此結構)' : 'Hide structure (隱藏此結構)';
+          eye.addEventListener('click', e => {
+            e.stopPropagation();
+            if (state.hiddenIds.has(s.id)) state.hiddenIds.delete(s.id);
+            else state.hiddenIds.add(s.id);
+            renderChips();
+            updateVisualState();
+          });
+          actions.appendChild(eye);
+
+          chip.appendChild(main);
+          chip.appendChild(actions);
+          chipsContainer.appendChild(chip);
+        });
+      }
+
+      function syncChipsSelectionUI() {
+        chipsContainer.querySelectorAll('.struct-chip').forEach(chip => {
+          const id = chip.dataset.id;
+          const isSel = state.selectedId === id;
+          chip.classList.toggle('selected', isSel);
+          chip.querySelectorAll('.side-pill').forEach(pill => {
+            pill.classList.toggle('active-side', isSel && pill.textContent === state.selectedSide);
+          });
+        });
+      }
+
+      // Searchable Abbreviation Reference Table
+      const refTableBody = document.getElementById('ref-table-body');
+      const refSearch = document.getElementById('ref-search');
+      const refCatFilter = document.getElementById('ref-cat-filter');
+      const tableCountLabel = document.getElementById('table-count-label');
+
+      function renderRefTable() {
+        const q = (refSearch.value || '').trim().toLowerCase();
+        const catF = refCatFilter.value;
+
+        const filtered = STRUCTURES.filter(s => {
+          if (catF !== 'all' && s.cat !== catF) return false;
+          if (!q) return true;
+          return (
+            s.abbr.toLowerCase().includes(q) ||
+            s.en.toLowerCase().includes(q) ||
+            s.zh.toLowerCase().includes(q) ||
+            s.level.toLowerCase().includes(q) ||
+            s.clinical.toLowerCase().includes(q)
+          );
+        });
+
+        tableCountLabel.textContent = `${filtered.length} / ${STRUCTURES.length} entries`;
+        refTableBody.innerHTML = '';
+
+        filtered.forEach(s => {
+          const tr = document.createElement('tr');
+          tr.dataset.id = s.id;
+          if (state.selectedId === s.id) tr.classList.add('row-selected');
+          tr.innerHTML = `
+            <td class="abbr-code"><span class="dot" style="background:${s.color}; margin-right:6px;"></span>${s.abbr}</td>
+            <td style="font-weight:600; color:#f1f5f9;">${s.en}</td>
+            <td>${s.zh}</td>
+            <td style="white-space:nowrap;">${s.level}</td>
+            <td>${s.clinical}</td>
+          `;
+          tr.addEventListener('click', () => {
+            selectStructure(s.id, s.sides[0]);
+            showToast(`Selected ${s.abbr} — ${s.en} (${sideLabel(s.sides[0])})`);
+          });
+          refTableBody.appendChild(tr);
+        });
+      }
+
+      function syncTableSelectionUI() {
+        refTableBody.querySelectorAll('tr').forEach(tr => {
+          tr.classList.toggle('row-selected', tr.dataset.id === state.selectedId);
+        });
+      }
+
+      refSearch.addEventListener('input', renderRefTable);
+      refCatFilter.addEventListener('change', renderRefTable);
+
+      // =========================================================================
+      // 11. CONTROL EVENT BINDINGS
+      // =========================================================================
+      const btnTrace = document.getElementById('toggle-trace');
+      btnTrace.addEventListener('click', () => {
+        state.traceDrainage = !state.traceDrainage;
+        btnTrace.classList.toggle('active', state.traceDrainage);
+        btnTrace.textContent = `Trace Drainage (追蹤引流上下游): ${state.traceDrainage ? 'ON' : 'OFF'}`;
+        updateVisualState();
+      });
+
+      const btnSolo = document.getElementById('toggle-solo');
+      btnSolo.addEventListener('click', () => {
+        state.soloSelected = !state.soloSelected;
+        btnSolo.classList.toggle('active-amber', state.soloSelected);
+        btnSolo.textContent = `Solo Selected (獨顯此結構・其餘全隱藏): ${state.soloSelected ? 'ON' : 'OFF'}`;
+        updateVisualState();
+      });
+
+      document.getElementById('btn-clear-sel').addEventListener('click', clearSelection);
+
+      document.querySelectorAll('#side-filter-row button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#side-filter-row button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.sideFilter = btn.dataset.sidefilter;
+          updateVisualState();
+        });
+      });
+
+      // Layer Toggles (Unified: batch-toggle individual hiddenIds — never locks out single-structure eye!)
+      const layerBtns = [
+        { id: 'layer-lymph', key: 'lymph', cls: 'active', label: 'Lymph Nodes & Ducts (淋巴結與幹)', dot: '#10b981' },
+        { id: 'layer-vein', key: 'vein', cls: 'active-blue', label: 'Venous Landmarks (靜脈導軌)', dot: '#38bdf8' },
+        { id: 'layer-artery', key: 'artery', cls: 'active-red', label: 'Arterial Landmarks (動脈導軌)', dot: '#ef4444' },
+        { id: 'layer-landmark', key: 'landmark', cls: 'active-gray', label: 'Level I–VI Boundaries (骨骼與肌肉邊界)', dot: '#cbd5e1' }
+      ];
+      function syncLayerButtonsUI() {
+        layerBtns.forEach(lb => {
+          const el = document.getElementById(lb.id);
+          const items = STRUCTURES.filter(s => s.cat === lb.key);
+          const onCnt = items.filter(s => !state.hiddenIds.has(s.id)).length;
+          state.layers[lb.key] = onCnt > 0;
+          el.classList.toggle(lb.cls, onCnt > 0);
+          el.style.opacity = onCnt === 0 ? '0.52' : '1';
+          el.innerHTML = `<span class="dot" style="background:${lb.dot};"></span>${lb.label} (${onCnt}/${items.length})`;
+        });
+      }
+      layerBtns.forEach(lb => {
+        const el = document.getElementById(lb.id);
+        el.addEventListener('click', () => {
+          const items = STRUCTURES.filter(s => s.cat === lb.key);
+          const allOn = items.every(s => !state.hiddenIds.has(s.id));
+          items.forEach(s => {
+            if (allOn) state.hiddenIds.add(s.id);
+            else state.hiddenIds.delete(s.id);
+          });
+          renderChips();
+          updateVisualState();
+        });
+      });
+
+      // Axes & Grid
+      const btnAxes = document.getElementById('toggle-axes');
+      btnAxes.addEventListener('click', () => {
+        state.showAxes = !state.showAxes;
+        axesHelper.visible = state.showAxes;
+        btnAxes.classList.toggle('active-gray', state.showAxes);
+        btnAxes.textContent = `Axes (軸向): ${state.showAxes ? 'ON' : 'OFF'}`;
+      });
+
+      const btnGrid = document.getElementById('toggle-grid');
+      btnGrid.addEventListener('click', () => {
+        state.showGrid = !state.showGrid;
+        gridHelper.visible = state.showGrid;
+        btnGrid.classList.toggle('active-gray', state.showGrid);
+        btnGrid.textContent = `Grid (網格): ${state.showGrid ? 'ON' : 'OFF'}`;
+      });
+
+      const btnTransLm = document.getElementById('toggle-trans-lm');
+      btnTransLm.addEventListener('click', () => {
+        state.transparentLandmarks = !state.transparentLandmarks;
+        btnTransLm.classList.toggle('active-gray', state.transparentLandmarks);
+        btnTransLm.textContent = `Transparent Landmarks (界標半透明): ${state.transparentLandmarks ? 'ON' : 'OFF'}`;
+        updateVisualState();
+      });
+
+      const btnPlanes = document.getElementById('toggle-planes');
+      btnPlanes.addEventListener('click', () => {
+        state.showLevelPlanes = !state.showLevelPlanes;
+        btnPlanes.classList.toggle('active-gray', state.showLevelPlanes);
+        btnPlanes.textContent = `Level I–VI Planes (分區界線): ${state.showLevelPlanes ? 'ON' : 'OFF'}`;
+        updateVisualState();
+      });
+
+      const btnLymphFlow = document.getElementById('toggle-lymph-flow');
+      btnLymphFlow.addEventListener('click', () => {
+        state.lymphFlowOn = !state.lymphFlowOn;
+        btnLymphFlow.classList.toggle('active', state.lymphFlowOn);
+        btnLymphFlow.textContent = `Lymph Comet Flow (淋巴彗星流光): ${state.lymphFlowOn ? 'ON' : 'OFF'}`;
+      });
+
+      const btnArteryFlow = document.getElementById('toggle-artery-flow');
+      btnArteryFlow.addEventListener('click', () => {
+        state.arteryFlowOn = !state.arteryFlowOn;
+        btnArteryFlow.classList.toggle('active-red', state.arteryFlowOn);
+        btnArteryFlow.textContent = `Arterial Pulse Flow (動脈搏動流光): ${state.arteryFlowOn ? 'ON' : 'OFF'}`;
+      });
+
+      const btnPause = document.getElementById('toggle-pause');
+      btnPause.addEventListener('click', () => {
+        state.flowPaused = !state.flowPaused;
+        btnPause.classList.toggle('active-amber', state.flowPaused);
+        btnPause.textContent = state.flowPaused ? '▶ Play (繼續)' : '⏸ Pause (暫停)';
+      });
+
+      const speedSlider = document.getElementById('flow-speed');
+      const speedVal = document.getElementById('flow-speed-val');
+      speedSlider.addEventListener('input', () => {
+        state.flowSpeed = parseFloat(speedSlider.value);
+        speedVal.textContent = `${state.flowSpeed.toFixed(1)}x`;
+      });
+
+      // Category Tabs & Show/Hide Category
+      document.querySelectorAll('#category-tabs-row button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#category-tabs-row button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.activeCatTab = btn.dataset.cat;
+          renderChips();
+        });
+      });
+
+      document.getElementById('cat-all-on').addEventListener('click', () => {
+        STRUCTURES.filter(s => state.activeCatTab === 'all' || s.cat === state.activeCatTab)
+          .forEach(s => state.hiddenIds.delete(s.id));
+        renderChips();
+        updateVisualState();
+      });
+
+      document.getElementById('cat-all-off').addEventListener('click', () => {
+        STRUCTURES.filter(s => state.activeCatTab === 'all' || s.cat === state.activeCatTab)
+          .forEach(s => state.hiddenIds.add(s.id));
+        renderChips();
+        updateVisualState();
+      });
+
+      function getChipSearchMatches() {
+        const q = (document.getElementById('chip-search-input').value || '').trim().toLowerCase();
+        const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        return STRUCTURES.filter(s => {
+          if (!terms.length) return state.activeCatTab === 'all' || s.cat === state.activeCatTab;
+          const hay = `${s.abbr} ${s.en} ${s.zh} ${s.level} ${s.spatial} ${s.clinical}`.toLowerCase();
+          return terms.every(t => hay.includes(t));
+        });
+      }
+      document.getElementById('chip-search-input').addEventListener('input', renderChips);
+      document.getElementById('chip-search-clear').addEventListener('click', () => {
+        document.getElementById('chip-search-input').value = '';
+        renderChips();
+      });
+      document.getElementById('chip-search-only').addEventListener('click', () => {
+        const hits = new Set(getChipSearchMatches().map(s => s.id));
+        if (!hits.size) return;
+        STRUCTURES.forEach(s => { if (hits.has(s.id)) state.hiddenIds.delete(s.id); else state.hiddenIds.add(s.id); });
+        renderChips(); updateVisualState();
+      });
+      document.getElementById('chip-search-add').addEventListener('click', () => {
+        getChipSearchMatches().forEach(s => state.hiddenIds.delete(s.id));
+        renderChips(); updateVisualState();
+      });
+      document.getElementById('chip-search-hide').addEventListener('click', () => {
+        getChipSearchMatches().forEach(s => state.hiddenIds.add(s.id));
+        renderChips(); updateVisualState();
+      });
+      document.getElementById('chip-all-on').addEventListener('click', () => {
+        state.hiddenIds.clear();
+        renderChips(); updateVisualState();
+      });
+      document.getElementById('chip-all-off').addEventListener('click', () => {
+        STRUCTURES.forEach(s => state.hiddenIds.add(s.id));
+        renderChips(); updateVisualState();
+      });
+
+      // Clinical Simulations
+      const SIM_TEXTS = {
+        normal: '<strong>Normal Full Flow (正常全區循環)：</strong> 亮翠綠彗星流光展示雙側頭頸交界領圈（Pericervical Collar）、淺頸（沿 EJV）、深頸（Level II–IV 沿 IJV）、咽後、中央前區（Level VI）與硬腦膜淋巴出口（MLV），最終不對稱匯入左側胸管（TD → 左靜脈角）與右側淋巴幹（RLD → 右靜脈角）。',
+        sim1: '<strong>Sim 1 — Tongue Tip vs. Lateral Tongue &amp; Tonsil (舌尖雙側 vs. 舌側緣與扁桃腺單側對照)：</strong> <span style="color:#22d3ee;">青藍流光</span>為舌尖 → 頦下淋巴結 (SM-LN Ia) → <strong>雙側</strong>跨行至左右肩胛舌骨肌頸靜脈淋巴結 (JO-LN) → Level IV；<span style="color:#f59e0b;">金黃流光</span>為右側舌側緣與腭扁桃腺 (WR) → 同側下頷下 (SMB-LN Ib) 與二腹肌頸靜脈淋巴結 (JD-LN) → 右靜脈角。',
+        sim2: '<strong>Sim 2 — Scalp &amp; Parotid Superficial Drainage (頭皮／腮腺表淺引流)：</strong> 枕 (OCC-LN)、乳突 (MAST-LN)、腮腺 (PAR-LN) 與頰部 (BUC-LN) 領圈 → 沿外頸靜脈 (EJV) 跨過 SCM 淺面之淺頸淋巴結 (SC-LN) → 穿入深頸淋巴結鏈 (Level II–IV) → 頸淋巴幹 (JT) → 匯入左右靜脈角。',
+        sim3: '<strong>Sim 3 — Left Virchow\'s Node &amp; Thoracic Duct Retrograde Metastasis (左魏爾肖氏淋巴結與胸管逆向轉移)：</strong> <span style="color:#f43f5e;">洋紅赤色流光</span>模擬腹腔（如胃癌）腫瘤栓子沿左側胸管 (TD) 上行至 C7 拱跨左鎖骨下／椎動脈處，於左鎖骨上 <strong>Virchow\'s Node (VIR-LN)</strong> 滯留脈動並逆向溢出至左鎖骨上淋巴結（Troisier\'s sign）。'
+      };
+
+      const simPearlBox = document.getElementById('sim-pearl-box');
+      document.querySelectorAll('#sim-buttons-row button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#sim-buttons-row button').forEach(b => {
+            b.classList.remove('active', 'active-amber', 'active-magenta');
+          });
+          const sim = btn.dataset.sim;
+          state.activeSim = sim;
+          state.selectedId = null;
+          state.selectedSide = null;
+
+          if (sim === 'sim3') btn.classList.add('active-magenta');
+          else if (sim === 'sim1') btn.classList.add('active-amber');
+          else btn.classList.add('active');
+
+          simPearlBox.innerHTML = SIM_TEXTS[sim];
+          simPearlBox.style.borderLeftColor = sim === 'sim3' ? '#f43f5e' : (sim === 'sim1' ? '#f59e0b' : '#10b981');
+
+          if (sim === 'sim1') moveCameraTo([-3.2, 2.2, 16.5], [0, 1.4, 0.8]);
+          else if (sim === 'sim2') moveCameraTo([-17.5, 2.2, 9.5], [-1.0, 1.8, 0]);
+          else if (sim === 'sim3') moveCameraTo([9.5, -1.5, 11.2], [2.2, -2.2, 0.4]);
+          else moveCameraTo([0, 1.5, 22.5], [0, 1.2, 0]);
+
+          updateVisualState();
+        });
+      });
+
+      // =========================================================================
+      // 12. STANDALONE OFFLINE HTML DOWNLOAD BUTTON
+      // =========================================================================
+      function showToast(msg) {
+        const t = document.getElementById('toast-msg');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(showToast._tid);
+        showToast._tid = setTimeout(() => t.classList.remove('show'), 2400);
+      }
+
+      document.getElementById('btn-download').addEventListener('click', () => {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          const vp = clone.querySelector('#viewport-wrap');
+          if (vp) vp.innerHTML = '';
+          const toast = clone.querySelector('#toast-msg');
+          if (toast) { toast.classList.remove('show'); toast.textContent = ''; }
+          const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '02_head_neck_lymphatics_3d.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Downloaded 02_head_neck_lymphatics_3d.html');
+        } catch (err) {
+          showToast('Export failed: ' + err.message);
+        }
+      });
+
+      // =========================================================================
+      // 13. RESIZE OBSERVER & ANIMATION LOOP
+      // =========================================================================
+      function handleResize() {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(handleResize).observe(container);
+      }
+      window.addEventListener('resize', handleResize);
+
+      let lastTime = performance.now();
+
+      function updateComets(dt) {
+        const sim = state.activeSim;
+        const step = state.flowPaused ? 0 : dt * state.flowSpeed;
+
+        // Lymphatic Comets
+        lymphComets.forEach(c => {
+          const p = c.path;
+          let show = state.lymphFlowOn && !state.hiddenIds.has(p.id);
+          if (state.sideFilter !== 'both' && p.side !== 'M' && p.side !== state.sideFilter) show = false;
+          if (state.soloSelected && state.selectedId) {
+            if (p.id !== state.selectedId && !state.traceDrainage) show = false;
+          }
+
+          let activeColor = p.colorHex;
+          let speedMult = 1.0;
+
+          if (sim === 'normal') {
+            if (!p.tags.includes('normal')) show = false;
+          } else if (sim === 'sim1') {
+            if (p.tags.includes('sim1_tip')) { activeColor = 0x22d3ee; speedMult = 1.25; }
+            else if (p.tags.includes('sim1_lat')) { activeColor = 0xf59e0b; speedMult = 1.25; }
+            else show = false;
+          } else if (sim === 'sim2') {
+            if (!p.tags.includes('sim2')) show = false;
+            else { activeColor = 0x34d399; speedMult = 1.3; }
+          } else if (sim === 'sim3') {
+            if (p.tags.includes('sim3_main') || p.tags.includes('sim3_reflux')) {
+              activeColor = p.tags.includes('sim3_reflux') ? 0xe879f9 : 0xf43f5e;
+              speedMult = 1.35;
+            } else show = false;
+          }
+
+          c.group.visible = show;
+          if (!show) return;
+
+          c.t = (c.t + step * c.speed * speedMult) % 1.0;
+          for (let i = 0; i < 4; i++) {
+            const ti = (c.t - i * 0.028 + 1.0) % 1.0;
+            const pt = p.curve.getPointAt(ti);
+            c.segs[i].position.copy(pt);
+            c.segs[i].material.color.setHex(activeColor);
+          }
+        });
+
+        // Arterial Pulse Comets
+        arteryComets.forEach(c => {
+          const p = c.path;
+          let show = state.arteryFlowOn && !state.hiddenIds.has(p.id);
+          if (state.sideFilter !== 'both' && p.side !== 'M' && p.side !== state.sideFilter) show = false;
+          if (state.soloSelected && state.selectedId && p.id !== state.selectedId) show = false;
+          c.group.visible = show;
+          if (!show) return;
+
+          c.t = (c.t + step * c.speed) % 1.0;
+          for (let i = 0; i < 4; i++) {
+            const ti = (c.t - i * 0.032 + 1.0) % 1.0;
+            const pt = p.curve.getPointAt(ti);
+            c.segs[i].position.copy(pt);
+          }
+        });
+      }
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (camAnim) {
+          camAnim.t = Math.min(1, camAnim.t + dt * 2.4);
+          const ease = 1 - Math.pow(1 - camAnim.t, 3);
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+          if (camAnim.t >= 1) camAnim = null;
+        }
+
+        updateComets(dt);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      // Initialize UI & start loop on window load
+      renderChips();
+      renderRefTable();
+      updateVisualState();
+
+      window.onload = function () {
+        handleResize();
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+
+<script>
+(function initUnifiedThemeBridge() {
+  const THEME_KEY = 'atlas_theme_v1';
+  let curTheme = 'dark';
+
+  function updateInlineButtons() {
+    document.querySelectorAll('.atlas-inline-theme-btn').forEach(btn => {
+      btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+    });
+  }
+
+  function applyTheme(theme, notifyParent) {
+    curTheme = (theme === 'light') ? 'light' : 'dark';
+    window.__atlasPendingTheme = curTheme;
+    document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+    if (typeof window.__atlasSetBg === 'function') {
+      try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+    }
+    updateInlineButtons();
+    if (notifyParent) {
+      try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+  }
+
+  window.addEventListener('message', e => {
+    if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+      applyTheme(e.data.theme, false);
+    }
+  });
+
+  function mountStandaloneButton() {
+    if (document.querySelector('.atlas-inline-theme-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-inline-theme-btn';
+    btn.title = '切換黑底／白底模式（預設黑底）';
+    btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar, #chip-search-input');
+    if (searchBar && searchBar.id === 'chip-search-input' && searchBar.parentNode) {
+      searchBar.parentNode.appendChild(btn);
+    } else if (searchBar) {
+      searchBar.appendChild(btn);
+    } else {
+      const hdr = document.querySelector('.header-bar, .search-bar-row, .hero-actions, header');
+      if (hdr) {
+        hdr.appendChild(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'atlas-float-theme-wrap';
+        wrap.appendChild(btn);
+        document.body.insertBefore(wrap, document.body.firstChild);
+      }
+    }
+    updateInlineButtons();
+  }
+
+  function boot() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') applyTheme('light', false);
+      else applyTheme('dark', false);
+    } catch (e) {
+      applyTheme('dark', false);
+    }
+    mountStandaloneButton();
+    setTimeout(() => {
+      mountStandaloneButton();
+      if (typeof window.__atlasSetBg === 'function') {
+        try { window.__atlasSetBg(curTheme === 'light'); } catch (e) {}
+      }
+    }, 260);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', () => setTimeout(boot, 120));
+})();
+</script>
+
+
+<script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 12-5｜Pericervical Collar, Deep Cervical & Sentinel Nodes", "title": "📝 頭頸部淋巴系統 Level I–VI｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105 / M109 / M112 / BM113)</h4>\n              <ul>\n                <li><strong>上下深頸淋巴結分界肌（3 年連考：M109C-2 / M112C-14 / BM113C-2）</strong>：沿 <strong>Internal Jugular Vein (IJV, 內頸靜脈)</strong> 排列的 <strong>Superior &amp; Inferior Deep Cervical Lymph Nodes (上／下深頸淋巴結)</strong>，以 <strong>Intermediate Tendon of Omohyoid Muscle (肩胛舌骨肌中間肌腱)</strong> 跨過 IJV 處作為分界！</li>\n                <li><strong>Pericervical Collar (頭頸交界領圈淋巴結)</strong>：<strong>Submental (頦下, Level Ia)、Submandibular (下頷下, Level Ib)、Parotid (腮腺)、Mastoid / Retroauricular (乳突)、Occipital (枕部)</strong> → 全數往下匯入深頸淋巴結鏈。</li>\n                <li><strong>兩大明星哨兵淋巴結 (Sentinel Nodes)</strong>：<strong>Jugulodigastric Node (二腹肌頸靜脈淋巴結，位於 Digastric 後腹 × IJV)</strong> 專收 <strong>Palatine Tonsil (腭扁桃腺)</strong> 與舌後部；<strong>Jugulo-omohyoid Node (肩胛舌骨肌頸靜脈淋巴結，位於 Omohyoid 中間腱 × IJV)</strong> 專收 <strong>Tongue (舌頭，特別是舌尖)</strong>。</li>\n                <li><strong>嘴唇與舌尖引流精準分區（M105C-47 / 67 / M112C-11）</strong>：<strong>Upper Lip (上唇) ＋ Lateral 1/3 of Lower Lip (下唇外側 1/3) → Submandibular Lymph Nodes (下頷下淋巴結, Level Ib)</strong>；<strong>Central Lower Lip (下唇中央) ＋ Tip of Tongue (舌尖) → Submental Lymph Nodes (頦下淋巴結, Level Ia) → Submandibular → Jugulo-omohyoid Node</strong>。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>舌尖引流陷阱（M105C-67）</strong>：舌尖前側緣引流至 Submental、Submandibular 與 Jugulo-omohyoid Nodes，<strong>不會直接引流至 Jugulodigastric Node (二腹肌頸靜脈淋巴結，那是扁桃腺專用的！)</strong>。</li>\n                <li><strong>上下深頸分界陷阱（3 年連考！）</strong>：分界肌是 <strong>Omohyoid Muscle (肩胛舌骨肌)</strong>，千萬別誤選成 Digastric (二腹肌)、Thyrohyoid 或 SCM！</li>\n                <li><strong>下唇外側 1/3 陷阱（M105C-47）</strong>：下唇外側 1/3 進 <strong>Submandibular Nodes (下頷下)</strong>；只有下唇<strong>正中</strong>才進 Submental Nodes (頦下)。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>兩大哨兵結秒區分</strong>：「<strong>『二腹』(Jugulodigastric) 專吃『扁桃腺』(Tonsil)；『肩胛』(Jugulo-omohyoid) 專收『舌尖』(Tip of Tongue)</strong>」。</li>\n              <li><strong>上下深頸分界</strong>：「<strong>Omohyoid 像一條腰帶，把深頸淋巴結切成上半身 (Superior) 和下半身 (Inferior)</strong>」。</li>\n              <li><strong>嘴唇引流口訣</strong>：「<strong>下唇正中＋舌尖找頦下 (Submental)，其餘上唇與下唇外側全找下頷下 (Submandibular)</strong>」。</li>\n            </ul>\n          </div>\n        "};
+  function buildAndMount() {
+    if (document.getElementById('atlas-exam-hints')) return;
+    const candidates = [
+      '#panel-scroll > .max-w-7xl',
+      '#panel-scroll > .panel-inner',
+      '#panel-scroll',
+      '#control-panel > .panel-inner',
+      '#control-panel > .panel-container',
+      '#control-panel',
+      '#bottom-panel > .max-w-7xl',
+      '#bottom-panel',
+      '#bottom-scroll > .max-w-7xl',
+      '#bottom-scroll',
+      '#control-section > .max-w-7xl',
+      '#control-section',
+      '#panel-wrap > .panel-inner',
+      '#panel-wrap',
+      'main.controls-wrapper',
+      '#mainScroll',
+      'main.main-wrap',
+      'main.container',
+      'main'
+    ];
+    let target = null;
+    for (const sel of candidates) {
+      const el = document.querySelector(sel);
+      if (el) { target = el; break; }
+    }
+    if (!target) target = document.body;
+
+    const details = document.createElement('details');
+    details.id = 'atlas-exam-hints';
+    details.className = 'atlas-exam-card';
+    details.open = true;
+    details.innerHTML = `
+      <summary>
+        <span class="atlas-exam-sum-left">
+          <span>${EXAM_CFG.title}</span>
+          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+        </span>
+        <span class="atlas-exam-chev"></span>
+      </summary>
+      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+    `;
+    target.appendChild(details);
+
+    if (!document.querySelector('.atlas-exam-jump-btn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-exam-jump-btn';
+      btn.textContent = '📝 考點提示';
+      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+      btn.addEventListener('click', () => {
+        details.open = true;
+        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        details.classList.add('pulse-hl');
+        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+      });
+      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+      if (bar) {
+        bar.appendChild(btn);
+      } else {
+        const chipSearch = document.getElementById('chip-search-input');
+        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+        if (hdr) hdr.appendChild(btn);
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+})();
+</script>
+
+</body>
+</html>
