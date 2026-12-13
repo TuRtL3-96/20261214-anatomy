@@ -311,19 +311,30 @@
   </style>
 
 <style id="atlas-exam-hints-css">
+  /* Prevent flex-column fixed-height scroll containers (neck/01-08, vascular_lymph/02) from shrinking children to 0px */
+  main.deck > *,
+  main.controls-wrapper > *,
+  #control-panel > * {
+    flex-shrink: 0 !important;
+  }
   .atlas-exam-card {
-    margin: 14px 0 20px 0;
+    display: block !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px 0 24px 0 !important;
     border-radius: 12px;
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
     color: #f1f5f9;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-    overflow: hidden;
+    overflow: visible !important;
     text-align: left;
   }
   .atlas-exam-card.pulse-hl {
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0, 0, 0, 0.35);
     transition: box-shadow 0.3s ease;
   }
   .atlas-exam-card > summary {
@@ -336,11 +347,15 @@
     justify-content: space-between;
     gap: 8px;
     background: rgba(245, 158, 11, 0.14);
-    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 11px;
     font-weight: 800;
     font-size: 13px;
     color: #fde68a;
     user-select: none;
+  }
+  .atlas-exam-card[open] > summary {
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
   }
   .atlas-exam-card > summary::-webkit-details-marker { display: none; }
   .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -413,6 +428,22 @@
     color: #e2e8f0;
     vertical-align: top;
   }
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
   .atlas-exam-jump-btn {
     appearance: none;
     background: rgba(245, 158, 11, 0.20) !important;
@@ -464,6 +495,13 @@
   html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
   html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
   html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
   html.atlas-light .atlas-exam-jump-btn {
     background: #fef3c7 !important;
     border-color: #d97706 !important;
@@ -473,31 +511,6 @@
     background: #f59e0b !important;
     color: #ffffff !important;
   }
-
-  .atlas-exam-mnemonic {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
-    border: 1px solid rgba(16, 185, 129, 0.45);
-    border-radius: 9px;
-    padding: 9px 12px;
-  }
-  .atlas-exam-mnemonic h4 {
-    margin: 0 0 6px 0;
-    font-size: 12px;
-    font-weight: 800;
-    color: #6ee7b7;
-    letter-spacing: 0.02em;
-  }
-  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
-  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
-  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
-  html.atlas-light .atlas-exam-mnemonic {
-    background: #ecfdf5 !important;
-    border-color: #10b981 !important;
-  }
-  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
-  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
-  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
-
 </style>
 
 </head>
@@ -2088,77 +2101,127 @@
 <script id="atlas-exam-hints-script">
 (function mountAtlasExamHints() {
   const EXAM_CFG = {"badge": "Ch 2 & 9 Full Chapter｜External, Middle & Inner Ear", "title": "📝 中耳鼓室、顏面神經管與內耳迷路｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105–BM114 超高頻)</h4>\n              <ul>\n                <li><strong>External Acoustic Meatus (外耳道) &amp; Tympanic Membrane (鼓膜)</strong>：外 1/3 軟骨、內 2/3 硬骨；供血為 <strong>Posterior Auricular, Superficial Temporal, Deep Auricular Arteries</strong>（全屬 External Carotid 系統，<strong>不含 Labyrinthine Artery 迷路動脈</strong>）。<strong>Cone of Light (光錐)</strong> 在 <strong>Anteroinferior Quadrant (前下象限)</strong>；<strong>Myringotomy (鼓膜切開引流)</strong> 選 <strong>Inferior / Posteroinferior Quadrant (下方象限)</strong> 避開後上方聽小骨與鼓索。</li>\n                <li><strong>Auditory Ossicles (聽小骨) &amp; 兩條煞車肌</strong>：<strong>Handle of Malleus (錘骨柄)</strong> 貼鼓膜內面；<strong>Base / Footplate of Stapes (鐙骨底)</strong> 封住 <strong>Oval Window / Fenestra Vestibuli (卵圓窗)</strong>；<strong>Round Window (圓窗)</strong> 由 Secondary Tympanic Membrane (第二鼓膜) 封住釋壓。<strong>Tensor Tympani (鼓膜張肌, CN V3)</strong> 拉錘骨柄；<strong>Stapedius (鐙骨肌, CN VII)</strong> 拉鐙骨頸 — 兩者皆<strong>減弱</strong>聽小骨振動。</li>\n                <li><strong>Hyperacusis (聽覺過敏, 3 卷連考)</strong>：講話聲變得吵雜刺耳 → <strong>Stapedius (鐙骨肌)</strong> 麻痺 → <strong>Facial Nerve (CN VII, 顏面神經)</strong> 受損！</li>\n                <li><strong>Otitis Media (中耳炎) 與供血</strong>：嚴重中耳炎波及 <strong>Chorda Tympani (鼓索神經)</strong> → <strong>舌前 2/3 味覺喪失</strong>；中耳供血含 <strong>Middle Meningeal Artery (中腦膜動脈上鼓室支／岩支)</strong>、Anterior Tympanic Artery、Caroticotympanic Branches (ICA)；<strong>Auditory / Pharyngotympanic Tube (耳咽管)</strong> 供血不含 Sphenopalatine Artery。</li>\n                <li><strong>新生兒產鉗傷顏面神經（M105C-50）</strong>：因新生兒尚未長出 <strong>Mastoid Process (乳突)</strong>，Stylomastoid Foramen (莖乳孔) 缺乏保護。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>中耳看不到的構造（M111C-48）</strong>：<strong>Greater Petrosal Nerve (大岩神經)</strong> 在 <strong>Geniculate Ganglion (膝狀神經節)</strong> 直接往前穿出進中顱窩，<strong>不經過中耳鼓室</strong>！</li>\n                <li><strong>鼓室內側壁陷阱（M105C-104）</strong>：<strong>Chorda Tympani (鼓索神經)</strong> 貼在 <strong>Lateral Wall (外側壁／鼓膜內面)</strong>，不在內側壁（Medial Wall 有 Promontory 鼓岬、Tympanic Plexus 鼓室叢、Oval Window 卵圓窗、Facial Canal 隆起）。</li>\n                <li><strong>內耳看不到的構造（M112C-36）</strong>：<strong>Lesser Petrosal Nerve (小岩神經)</strong> 在中耳鼓岬形成，不在內耳！</li>\n                <li><strong>Bony Labyrinth (骨迷路) vs. Membranous Labyrinth (膜迷路)（5 題連考！）</strong>：<strong>Semicircular Canal (骨半規管)、Vestibule (前庭)、Cochlea (耳蝸)</strong> 屬骨迷路；<strong>Semicircular Duct (膜半規管)、Utricle (橢圓囊)、Saccule (球囊)、Cochlear Duct (耳蝸管)、Ampulla (壺腹)</strong> 屬膜迷路。<strong>Round Window (圓窗)</strong> 是骨壁上的洞（講義歸骨迷路），<strong>絕非膜迷路</strong>！</li>\n                <li><strong>平衡受器別寫反（M111C-35）</strong>：<strong>Maculae (斑, 位於 Utricle &amp; Saccule)</strong> 管 <strong>Linear Acceleration (直線加速度與重力)</strong>；<strong>Ampullary Crest / Crista Ampullaris (壺腹嵴, 位於半規管壺腹)</strong> 管 <strong>Angular Acceleration (旋轉角加速度)</strong>。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-tbl-wrap\">\n            <table class=\"atlas-exam-tbl\">\n              <thead><tr><th>Facial Nerve (CN VII) 病灶位置（公車定位法）</th><th>表情肌 (Facial Expression)</th><th>聽覺過敏 (Hyperacusis)</th><th>舌前 2/3 味覺＆頷下／舌下腺</th><th>淚液 (Lacrimation)</th></tr></thead>\n              <tbody>\n                <tr><td>Internal Acoustic Meatus (內聽道，另加聽力／平衡異常)</td><td>麻痺</td><td>有</td><td>喪失</td><td>減少</td></tr>\n                <tr><td>Geniculate Ganglion → Nerve to Stapedius 之間</td><td>麻痺</td><td>有</td><td>喪失</td><td>正常</td></tr>\n                <tr><td>Nerve to Stapedius → Chorda Tympani 之間</td><td>麻痺</td><td>無</td><td>喪失</td><td>正常</td></tr>\n                <tr><td>Stylomastoid Foramen 外（Bell's Palsy／腮腺手術）</td><td>麻痺</td><td>無</td><td>正常</td><td>正常</td></tr>\n              </tbody>\n            </table>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>骨迷路 vs. 膜迷路字尾口訣</strong>：「<strong>Canal 開運河是骨頭 (Bony)，Duct 軟導管是膜管 (Membranous)</strong>」；<strong>Oval/Round Window</strong> 是牆上的窗洞，絕不是膜管！</li>\n              <li><strong>中耳雙神經「7 貼外牆純過路，9 鋪內牆本地戶」</strong>：外牆＝CN VII Chorda Tympani；內牆＝CN IX Tympanic Plexus；「<strong>7 is Greater than 9</strong>」（7 大岩、9 小岩）。</li>\n              <li><strong>平衡受器口訣</strong>：「<strong>『斑』馬走直線（Maculae = Linear）、『壺』蘆轉圈圈（Ampullary crest = Angular rotation）</strong>」。</li>\n            </ul>\n          </div>\n        "};
-  function buildAndMount() {
-    if (document.getElementById('atlas-exam-hints')) return;
-    const candidates = [
-      '#panel-scroll > .max-w-7xl',
-      '#panel-scroll > .panel-inner',
-      '#panel-scroll',
-      '#control-panel > .panel-inner',
-      '#control-panel > .panel-container',
-      '#control-panel',
-      '#bottom-panel > .max-w-7xl',
-      '#bottom-panel',
-      '#bottom-scroll > .max-w-7xl',
-      '#bottom-scroll',
-      '#control-section > .max-w-7xl',
-      '#control-section',
-      '#panel-wrap > .panel-inner',
-      '#panel-wrap',
-      'main.controls-wrapper',
-      '#mainScroll',
-      'main.main-wrap',
-      'main.container',
-      'main'
-    ];
-    let target = null;
-    for (const sel of candidates) {
-      const el = document.querySelector(sel);
-      if (el) { target = el; break; }
-    }
-    if (!target) target = document.body;
 
-    const details = document.createElement('details');
-    details.id = 'atlas-exam-hints';
-    details.className = 'atlas-exam-card';
+  function jumpToExamCard(details) {
+    if (!details) return;
     details.open = true;
-    details.innerHTML = `
-      <summary>
-        <span class="atlas-exam-sum-left">
-          <span>${EXAM_CFG.title}</span>
-          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
-        </span>
-        <span class="atlas-exam-chev"></span>
-      </summary>
-      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
-    `;
-    target.appendChild(details);
+    const scroller = details.closest('main.deck, main.controls-wrapper, #control-panel, #panel-scroll, #bottom-panel, #bottom-scroll, #control-section, #panel-wrap, #mainScroll');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+      const cardRect = details.getBoundingClientRect();
+      const scrRect = scroller.getBoundingClientRect();
+      const targetTop = scroller.scrollTop + (cardRect.top - scrRect.top) - 10;
+      scroller.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    } else {
+      details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    details.classList.add('pulse-hl');
+    setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+  }
 
-    if (!document.querySelector('.atlas-exam-jump-btn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'atlas-exam-jump-btn';
-      btn.textContent = '📝 考點提示';
-      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
-      btn.addEventListener('click', () => {
-        details.open = true;
-        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        details.classList.add('pulse-hl');
-        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
-      });
-      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
-      if (bar) {
-        bar.appendChild(btn);
-      } else {
-        const chipSearch = document.getElementById('chip-search-input');
-        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
-        if (hdr) hdr.appendChild(btn);
+  function makeJumpBtn(details, extraRole) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-exam-jump-btn';
+    btn.dataset.examJumpRole = extraRole;
+    btn.textContent = '📝 考點提示';
+    btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+    btn.addEventListener('click', () => jumpToExamCard(details));
+    return btn;
+  }
+
+  function ensureJumpButtons(details) {
+    // 1. Place in search bar (.atlas-usearch-bar / .neck-search-bar / #chip-search-input parent) if present
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+    if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
+      searchBar.appendChild(makeJumpBtn(details, 'search'));
+    } else if (!searchBar) {
+      const chipSearch = document.getElementById('chip-search-input');
+      if (chipSearch && chipSearch.parentNode && !chipSearch.parentNode.querySelector('.atlas-exam-jump-btn')) {
+        chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
+      }
+    }
+    // 2. Also ensure a visible top jump button in header-actions (especially helpful on neck/01-08 & guide pages)
+    const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
+    const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
+    if (!hasSearchBtn || isNeck3D) {
+      const hdr = document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+      if (hdr && !hdr.querySelector('.atlas-exam-jump-btn')) {
+        hdr.appendChild(makeJumpBtn(details, 'header'));
       }
     }
   }
+
+  function buildAndMount() {
+    let details = document.getElementById('atlas-exam-hints');
+    if (!details) {
+      const candidates = [
+        '#panel-scroll > .max-w-7xl',
+        '#panel-scroll > .panel-inner',
+        '#panel-scroll',
+        '#control-panel > .panel-inner',
+        '#control-panel > .panel-container',
+        '#control-panel',
+        '#bottom-panel > .max-w-7xl',
+        '#bottom-panel',
+        '#bottom-scroll > .max-w-7xl',
+        '#bottom-scroll',
+        '#control-section > .max-w-7xl',
+        '#control-section',
+        '#panel-wrap > .panel-inner',
+        '#panel-wrap',
+        'main.controls-wrapper',
+        'main.deck',
+        '#mainScroll > .container',
+        '#mainScroll',
+        'main.main-wrap',
+        'main.container',
+        'main'
+      ];
+      let target = null;
+      for (const sel of candidates) {
+        const el = document.querySelector(sel);
+        if (el) { target = el; break; }
+      }
+      if (!target) target = document.body;
+
+      details = document.createElement('details');
+      details.id = 'atlas-exam-hints';
+      details.className = 'atlas-exam-card';
+      details.open = true;
+      details.innerHTML = `
+        <summary>
+          <span class="atlas-exam-sum-left">
+            <span>${EXAM_CFG.title}</span>
+            <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+          </span>
+          <span class="atlas-exam-chev"></span>
+        </summary>
+        <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+      `;
+      target.appendChild(details);
+    }
+
+    ensureJumpButtons(details);
+
+    // Watch for async module-injected .neck-search-bar / .atlas-usearch-bar
+    if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
+      window.__atlasExamObserver = new MutationObserver(() => {
+        const d = document.getElementById('atlas-exam-hints');
+        if (d) ensureJumpButtons(d);
+      });
+      window.__atlasExamObserver.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => {
+        if (window.__atlasExamObserver) {
+          window.__atlasExamObserver.disconnect();
+          window.__atlasExamObserver = null;
+        }
+      }, 8000);
+    }
+  }
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
   else buildAndMount();
-  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+  window.addEventListener('load', () => setTimeout(buildAndMount, 250));
 })();
 </script>
 

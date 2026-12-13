@@ -1052,19 +1052,30 @@
   </style>
 
 <style id="atlas-exam-hints-css">
+  /* Prevent flex-column fixed-height scroll containers (neck/01-08, vascular_lymph/02) from shrinking children to 0px */
+  main.deck > *,
+  main.controls-wrapper > *,
+  #control-panel > * {
+    flex-shrink: 0 !important;
+  }
   .atlas-exam-card {
-    margin: 14px 0 20px 0;
+    display: block !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px 0 24px 0 !important;
     border-radius: 12px;
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    background: linear-gradient(180deg, rgba(30, 27, 18, 0.92) 0%, rgba(15, 23, 42, 0.94) 100%);
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
     color: #f1f5f9;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-    overflow: hidden;
+    overflow: visible !important;
     text-align: left;
   }
   .atlas-exam-card.pulse-hl {
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75), 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0, 0, 0, 0.35);
     transition: box-shadow 0.3s ease;
   }
   .atlas-exam-card > summary {
@@ -1077,11 +1088,15 @@
     justify-content: space-between;
     gap: 8px;
     background: rgba(245, 158, 11, 0.14);
-    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 11px;
     font-weight: 800;
     font-size: 13px;
     color: #fde68a;
     user-select: none;
+  }
+  .atlas-exam-card[open] > summary {
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
   }
   .atlas-exam-card > summary::-webkit-details-marker { display: none; }
   .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1154,6 +1169,22 @@
     color: #e2e8f0;
     vertical-align: top;
   }
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
   .atlas-exam-jump-btn {
     appearance: none;
     background: rgba(245, 158, 11, 0.20) !important;
@@ -1205,6 +1236,13 @@
   html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
   html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
   html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
   html.atlas-light .atlas-exam-jump-btn {
     background: #fef3c7 !important;
     border-color: #d97706 !important;
@@ -1214,31 +1252,6 @@
     background: #f59e0b !important;
     color: #ffffff !important;
   }
-
-  .atlas-exam-mnemonic {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
-    border: 1px solid rgba(16, 185, 129, 0.45);
-    border-radius: 9px;
-    padding: 9px 12px;
-  }
-  .atlas-exam-mnemonic h4 {
-    margin: 0 0 6px 0;
-    font-size: 12px;
-    font-weight: 800;
-    color: #6ee7b7;
-    letter-spacing: 0.02em;
-  }
-  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
-  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
-  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
-  html.atlas-light .atlas-exam-mnemonic {
-    background: #ecfdf5 !important;
-    border-color: #10b981 !important;
-  }
-  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
-  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
-  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
-
 </style>
 
 </head>
@@ -3250,78 +3263,128 @@ function refreshScene() {
 
 <script id="atlas-exam-hints-script">
 (function mountAtlasExamHints() {
-  const EXAM_CFG = {"badge": "Ch 7, 10-3, 11-1~2, 11-5, 12-1~2｜Anterior Triangle, Hyoid, Tongue & CVC", "title": "📝 頸前三角、舌骨肌群、口底舌頭與頸動脈｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜超高密度考區！)</h4>\n              <ul>\n                <li><strong>Anterior Triangle (頸前三角) 邊界＆穿刺傷分區</strong>：<strong>Submental Triangle (頦下三角)</strong> 跨中線（左右 Anterior Bellies of Digastric ＋ Hyoid），全頸<strong>唯一單一無成對 (Unpaired)</strong>；<strong>Carotid Triangle (頸動脈三角)</strong>＝SCM 前緣＋Digastric <strong>Posterior Belly (後腹)</strong>＋Omohyoid <strong>Superior Belly (上腹)</strong>。貫穿傷最常見於 <strong>Zone II (Cricoid Cartilage 環狀軟骨 ～ Angle of Mandible 下頷角)</strong>。</li>\n                <li><strong>Lesser Supraclavicular Fossa (鎖骨上小窩) 放 CVC（4 年連考！）</strong>：位於 SCM 胸骨頭與鎖骨頭之間，正下方即 <strong>Internal Jugular Vein (IJV, 內頸靜脈)</strong>！</li>\n                <li><strong>Suprahyoid &amp; Infrahyoid Muscles (舌骨上下肌群) 神經支配</strong>：前 2 歸 <strong>Mandibular Nerve (CN V3, Nerve to Mylohyoid)</strong>＝Anterior Belly of Digastric、Mylohyoid；後 2 歸 <strong>Facial Nerve (CN VII)</strong>＝Posterior Belly of Digastric、Stylohyoid（與 Platysma 同神經）；<strong>Geniohyoid (頦舌骨肌) 與 Thyrohyoid (甲狀舌骨肌) 皆由 C1 via Hypoglossal Nerve (CN XII) 支配</strong>；其餘 3 條舌骨下肌（Sternohyoid, Sternothyroid, Omohyoid）歸 <strong>Ansa Cervicalis (頸袢, C1–C3)</strong>。</li>\n                <li><strong>口底肌層排序（BM113/114-20）＆ Hyoglossus 三明治</strong>：由舌往皮膚（深→淺）＝<strong>Inferior Longitudinal (舌下縱肌) → Genioglossus (頦舌肌) → Geniohyoid (頦舌骨肌) → Mylohyoid (下頷舌骨肌) → Anterior Belly of Digastric (二腹肌前腹) → Platysma</strong>。<strong>Hyoglossus Muscle (舌骨舌肌)</strong> 淺面（外側）＝Hypoglossal Nerve (CN XII)、Lingual Nerve (V3)、Submandibular Duct；深面（內側）＝<strong>Lingual Artery (舌動脈)</strong>。</li>\n                <li><strong>舌頭感覺、味覺與運動（Ch 3-3 &amp; 7-2, 7-4）</strong>：前 2/3 一般感覺（含<strong>辣覺</strong>）＝<strong>Lingual Nerve (CN V3)</strong>、味覺＝<strong>Chorda Tympani (CN VII)</strong>；後 1/3 感覺＋味覺全歸 <strong>Glossopharyngeal Nerve (CN IX)</strong>；<strong>Epiglottis (會厭)</strong> 味覺與感覺＝<strong>Vagus Nerve (CN X, Internal Laryngeal Nerve)</strong>；舌肌運動全歸 <strong>Hypoglossal Nerve (CN XII)</strong>，唯獨 <strong>Palatoglossus (腭舌肌) 歸 CN X</strong>（抬升舌根）；<strong>Foramen Cecum (舌盲孔)</strong> 為甲狀腺發育起點；左 CN XII 損傷伸舌<strong>偏左（Ipsilateral Deviation 偏向患側）</strong>。</li>\n                <li><strong>Carotid Bifurcation, Sinus &amp; Body（Ch 12-1）</strong>：Common Carotid Artery 於 <strong>Superior Border of Thyroid Cartilage (C4)</strong> 分叉（ICA 頸部無分支）；<strong>Carotid Sinus (頸動脈竇, ICA 基部)＝Baroreceptor (壓力受器, CN IX)</strong>；<strong>Carotid Body (頸動脈體)＝Chemoreceptor (化學受器)</strong>；ECA 最低分支＝<strong>Superior Thyroid Artery (上甲狀腺動脈)</strong>。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>不附著舌骨的舌骨下肌（BM109C-25）</strong>：<strong>Sternothyroid Muscle (胸骨甲狀肌)</strong> 止於甲狀軟骨斜線，名字沒有 -hyoid，不到舌骨！</li>\n                <li><strong>不被 Ansa Cervicalis 支配（連考 4 次！）</strong>：<strong>Thyrohyoid Muscle (甲狀舌骨肌)</strong> 由 <strong>C1 直接從 CN XII 分出</strong>；<strong>Geniohyoid (頦舌骨肌)</strong> 也不是 CN V3！</li>\n                <li><strong>口腔找不到哪塊肌（BM111C-30）</strong>：<strong>Stylohyoid Muscle (莖突舌骨肌)</strong> 整條在頸部，不在口腔內。</li>\n                <li><strong>Lingual Nerve (舌神經) 不含運動纖維（M112C-42）</strong>：含 GSA (V3) + SVA &amp; GVE (鼓索)，絕無 SVE；味覺必經 <strong>Thalamus (Ventral Posteromedial Nucleus, VPM 視丘腹後內側核)</strong> 中繼；舌前味覺第一級神經元細胞體在 <strong>Geniculate Ganglion (膝狀神經節)</strong>。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>舌骨上 4 肌「M-D-S-G (My Dear Sweet Girl)」</strong>：前二 (Mylohyoid, Ant. Digastric) 歸 <strong>V3</strong>、後二 (Post. Digastric, Stylohyoid) 歸 <strong>VII</strong>、最深貼舌骨 (Geniohyoid) 歸 <strong>C1 via XII</strong>。</li>\n              <li><strong>舌骨下 4 肌「T-O-S-S」</strong>：<strong>T</strong>hyrohyoid（例外：<strong>C1 via XII</strong>，跟上面的 Geniohyoid 成雙兄弟）、<strong>O</strong>mohyoid、<strong>S</strong>ternohyoid、<strong>S</strong>ternothyroid（後三條全歸 <strong>Ansa Cervicalis</strong>）。</li>\n              <li><strong>莖突三肌「舌 12、咽 9、舌骨 7」</strong>：<strong>Styloglossus (CN XII)</strong>、<strong>Stylopharyngeus (CN IX)</strong>、<strong>Stylohyoid (CN VII)</strong>。</li>\n              <li><strong>頸動脈竇 vs. 體</strong>：「<strong>Sinus 空腔裝血量壓力 (Baroreceptor)、Body 細胞團化驗血氧 (Chemoreceptor)</strong>」。</li>\n              <li><strong>伸舌偏向口訣</strong>：「<strong>舌頭舔傷口（Lick your lesion）</strong>」— 左邊 CN XII 壞掉，右邊健康 Genioglossus 把舌頭推向<strong>左邊（患側）</strong>！</li>\n            </ul>\n          </div>\n        "};
-  function buildAndMount() {
-    if (document.getElementById('atlas-exam-hints')) return;
-    const candidates = [
-      '#panel-scroll > .max-w-7xl',
-      '#panel-scroll > .panel-inner',
-      '#panel-scroll',
-      '#control-panel > .panel-inner',
-      '#control-panel > .panel-container',
-      '#control-panel',
-      '#bottom-panel > .max-w-7xl',
-      '#bottom-panel',
-      '#bottom-scroll > .max-w-7xl',
-      '#bottom-scroll',
-      '#control-section > .max-w-7xl',
-      '#control-section',
-      '#panel-wrap > .panel-inner',
-      '#panel-wrap',
-      'main.controls-wrapper',
-      '#mainScroll',
-      'main.main-wrap',
-      'main.container',
-      'main'
-    ];
-    let target = null;
-    for (const sel of candidates) {
-      const el = document.querySelector(sel);
-      if (el) { target = el; break; }
-    }
-    if (!target) target = document.body;
+  const EXAM_CFG = {"badge": "Ch 7, 10-3, 11-1~2, 11-5, 12-1~2｜Anterior Triangle, Hyoid, Tongue & CVC", "title": "📝 頸前三角、舌骨肌群、口底舌頭與頸動脈｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜超高密度考區！)</h4>\n              <ul>\n                <li><strong>Anterior Triangle (頸前三角) 邊界＆穿刺傷分區</strong>：<strong>Submental Triangle (頦下三角)</strong> 跨中線（左右 Anterior Bellies of Digastric ＋ Hyoid），全頸<strong>唯一單一無成對 (Unpaired)</strong>；<strong>Carotid Triangle (頸動脈三角)</strong>＝SCM 前緣＋Digastric <strong>Posterior Belly (後腹)</strong>＋Omohyoid <strong>Superior Belly (上腹)</strong>。貫穿傷最常見於 <strong>Zone II (Cricoid Cartilage 環狀軟骨 ～ Angle of Mandible 下頷角)</strong>。</li>\n                <li><strong>Lesser Supraclavicular Fossa (鎖骨上小窩) 放 CVC（4 年連考！）</strong>：位於 SCM 胸骨頭與鎖骨頭之間，正下方即 <strong>Internal Jugular Vein (IJV, 內頸靜脈)</strong>！</li>\n                <li><strong>Suprahyoid &amp; Infrahyoid Muscles (舌骨上下肌群) 神經支配</strong>：前 2 歸 <strong>Mandibular Nerve (CN V3, Nerve to Mylohyoid)</strong>＝Anterior Belly of Digastric、Mylohyoid；後 2 歸 <strong>Facial Nerve (CN VII)</strong>＝Posterior Belly of Digastric、Stylohyoid（與 Platysma 同神經）；<strong>Geniohyoid (頦舌骨肌) 與 Thyrohyoid (甲狀舌骨肌) 皆由 C1 via Hypoglossal Nerve (CN XII) 支配</strong>；其餘 3 條舌骨下肌（Sternohyoid, Sternothyroid, Omohyoid）歸 <strong>Ansa Cervicalis (頸袢, C1–C3)</strong>。</li>\n                <li><strong>口底肌層排序（BM113/114-20）＆ Hyoglossus 三明治</strong>：由舌往皮膚（深→淺）＝<strong>Inferior Longitudinal (舌下縱肌) → Genioglossus (頦舌肌) → Geniohyoid (頦舌骨肌) → Mylohyoid (下頷舌骨肌) → Anterior Belly of Digastric (二腹肌前腹) → Platysma</strong>。<strong>Hyoglossus Muscle (舌骨舌肌)</strong> 淺面（外側）＝Hypoglossal Nerve (CN XII)、Lingual Nerve (V3)、Submandibular Duct；深面（內側）＝<strong>Lingual Artery (舌動脈)</strong>。</li>\n                <li><strong>舌頭感覺、味覺與運動（Ch 3-3 &amp; 7-2, 7-4）</strong>：前 2/3 一般感覺（含<strong>辣覺</strong>）＝<strong>Lingual Nerve (CN V3)</strong>、味覺＝<strong>Chorda Tympani (CN VII)</strong>；後 1/3 感覺＋味覺全歸 <strong>Glossopharyngeal Nerve (CN IX)</strong>；<strong>Epiglottis (會厭)</strong> 味覺與感覺＝<strong>Vagus Nerve (CN X, Internal Laryngeal Nerve)</strong>；舌肌運動全歸 <strong>Hypoglossal Nerve (CN XII)</strong>，唯獨 <strong>Palatoglossus (腭舌肌) 歸 CN X</strong>（抬升舌根）；<strong>Foramen Cecum (舌盲孔)</strong> 為甲狀腺發育起點；左 CN XII 損傷伸舌<strong>偏左（Ipsilateral Deviation 偏向患側）</strong>。</li>\n                <li><strong>Carotid Bifurcation, Sinus &amp; Body（Ch 12-1）</strong>：Common Carotid Artery 於 <strong>Superior Border of Thyroid Cartilage (C4)</strong> 分叉（ICA 頸部無分支）；<strong>Carotid Sinus (頸動脈竇, ICA 基部)＝Baroreceptor (壓力受器, CN IX)</strong>；<strong>Carotid Body (頸動脈體)＝Chemoreceptor (化學受器)</strong>；ECA 最低分支＝<strong>Superior Thyroid Artery (上甲狀腺動脈)</strong>。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>不附著舌骨的舌骨下肌（BM109C-25）</strong>：<strong>Sternothyroid Muscle (胸骨甲狀肌)</strong> 止於甲狀軟骨斜線，名字沒有 -hyoid，不到舌骨！</li>\n                <li><strong>不被 Ansa Cervicalis 支配（連考 4 次！）</strong>：<strong>Thyrohyoid Muscle (甲狀舌骨肌)</strong> 由 <strong>C1 直接從 CN XII 分出</strong>；<strong>Geniohyoid (頦舌骨肌)</strong> 也不是 CN V3！</li>\n                <li><strong>口腔找不到哪塊肌（BM111C-30）</strong>：<strong>Stylohyoid Muscle (莖突舌骨肌)</strong> 整條在頸部，不在口腔內。</li>\n                <li><strong>Lingual Nerve (舌神經) 不含運動纖維（M112C-42）</strong>：含 GSA (V3) + SVA &amp; GVE (鼓索)，絕無 SVE；味覺必經 <strong>Thalamus (Ventral Posteromedial Nucleus, VPM 視丘腹後內側核)</strong> 中繼；舌前味覺第一級神經元細胞體在 <strong>Geniculate Ganglion (膝狀神經節)</strong>。</li>\n              </ul>\n            </div>\n          </div>\n          \n          <div class=\"atlas-exam-sec\">\n            <h4>🧭 四大縱向神經排隊＆C4 分叉 vs. 顱底轉向</h4>\n            <ul>\n              <li><strong>四大長途神經（由前→後 Ant → Post）</strong>：1. <strong>Ansa Cervicalis (頸動脈鞘前表面)</strong> → 2. <strong>Phrenic Nerve (前斜角肌正前面)</strong> → 3. <strong>Vagus Nerve (鞘內動靜脈正後縫)</strong> → 4. <strong>Cervical Sympathetic Trunk (鞘後貼 Prevertebral Fascia)</strong>。</li>\n              <li><strong>動靜脈空間轉向陷阱</strong>：C4 分叉起點＝<strong>ECA 在前內、ICA 在後外</strong>；往上抵顱底顳骨岩部＝<strong>Carotid Canal (前內，貼中耳前壁)</strong>、<strong>Jugular Foramen (後外，貼中耳地板)</strong>（永遠維持「前內動、後外靜」）。</li>\n            </ul>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>舌骨上 4 肌「M-D-S-G (My Dear Sweet Girl)」</strong>：前二 (Mylohyoid, Ant. Digastric) 歸 <strong>V3</strong>、後二 (Post. Digastric, Stylohyoid) 歸 <strong>VII</strong>、最深貼舌骨 (Geniohyoid) 歸 <strong>C1 via XII</strong>。</li>\n              <li><strong>舌骨下 4 肌「T-O-S-S」</strong>：<strong>T</strong>hyrohyoid（例外：<strong>C1 via XII</strong>，跟上面的 Geniohyoid 成雙兄弟）、<strong>O</strong>mohyoid、<strong>S</strong>ternohyoid、<strong>S</strong>ternothyroid（後三條全歸 <strong>Ansa Cervicalis</strong>）。</li>\n              <li><strong>莖突三肌「舌 12、咽 9、舌骨 7」</strong>：<strong>Styloglossus (CN XII)</strong>、<strong>Stylopharyngeus (CN IX)</strong>、<strong>Stylohyoid (CN VII)</strong>。</li>\n              <li><strong>頸動脈竇 vs. 體</strong>：「<strong>Sinus 空腔裝血量壓力 (Baroreceptor)、Body 細胞團化驗血氧 (Chemoreceptor)</strong>」。</li>\n              <li><strong>伸舌偏向口訣</strong>：「<strong>舌頭舔傷口（Lick your lesion）</strong>」— 左邊 CN XII 壞掉，右邊健康 Genioglossus 把舌頭推向<strong>左邊（患側）</strong>！</li>\n            </ul>\n          </div>\n        "};
 
-    const details = document.createElement('details');
-    details.id = 'atlas-exam-hints';
-    details.className = 'atlas-exam-card';
+  function jumpToExamCard(details) {
+    if (!details) return;
     details.open = true;
-    details.innerHTML = `
-      <summary>
-        <span class="atlas-exam-sum-left">
-          <span>${EXAM_CFG.title}</span>
-          <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
-        </span>
-        <span class="atlas-exam-chev"></span>
-      </summary>
-      <div class="atlas-exam-body">${EXAM_CFG.body}</div>
-    `;
-    target.appendChild(details);
+    const scroller = details.closest('main.deck, main.controls-wrapper, #control-panel, #panel-scroll, #bottom-panel, #bottom-scroll, #control-section, #panel-wrap, #mainScroll');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+      const cardRect = details.getBoundingClientRect();
+      const scrRect = scroller.getBoundingClientRect();
+      const targetTop = scroller.scrollTop + (cardRect.top - scrRect.top) - 10;
+      scroller.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    } else {
+      details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    details.classList.add('pulse-hl');
+    setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+  }
 
-    if (!document.querySelector('.atlas-exam-jump-btn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'atlas-exam-jump-btn';
-      btn.textContent = '📝 考點提示';
-      btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
-      btn.addEventListener('click', () => {
-        details.open = true;
-        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        details.classList.add('pulse-hl');
-        setTimeout(() => details.classList.remove('pulse-hl'), 1200);
-      });
-      const bar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
-      if (bar) {
-        bar.appendChild(btn);
-      } else {
-        const chipSearch = document.getElementById('chip-search-input');
-        const hdr = (chipSearch && chipSearch.parentNode) || document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
-        if (hdr) hdr.appendChild(btn);
+  function makeJumpBtn(details, extraRole) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-exam-jump-btn';
+    btn.dataset.examJumpRole = extraRole;
+    btn.textContent = '📝 考點提示';
+    btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+    btn.addEventListener('click', () => jumpToExamCard(details));
+    return btn;
+  }
+
+  function ensureJumpButtons(details) {
+    // 1. Place in search bar (.atlas-usearch-bar / .neck-search-bar / #chip-search-input parent) if present
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+    if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
+      searchBar.appendChild(makeJumpBtn(details, 'search'));
+    } else if (!searchBar) {
+      const chipSearch = document.getElementById('chip-search-input');
+      if (chipSearch && chipSearch.parentNode && !chipSearch.parentNode.querySelector('.atlas-exam-jump-btn')) {
+        chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
+      }
+    }
+    // 2. Also ensure a visible top jump button in header-actions (especially helpful on neck/01-08 & guide pages)
+    const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
+    const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
+    if (!hasSearchBtn || isNeck3D) {
+      const hdr = document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+      if (hdr && !hdr.querySelector('.atlas-exam-jump-btn')) {
+        hdr.appendChild(makeJumpBtn(details, 'header'));
       }
     }
   }
+
+  function buildAndMount() {
+    let details = document.getElementById('atlas-exam-hints');
+    if (!details) {
+      const candidates = [
+        '#panel-scroll > .max-w-7xl',
+        '#panel-scroll > .panel-inner',
+        '#panel-scroll',
+        '#control-panel > .panel-inner',
+        '#control-panel > .panel-container',
+        '#control-panel',
+        '#bottom-panel > .max-w-7xl',
+        '#bottom-panel',
+        '#bottom-scroll > .max-w-7xl',
+        '#bottom-scroll',
+        '#control-section > .max-w-7xl',
+        '#control-section',
+        '#panel-wrap > .panel-inner',
+        '#panel-wrap',
+        'main.controls-wrapper',
+        'main.deck',
+        '#mainScroll > .container',
+        '#mainScroll',
+        'main.main-wrap',
+        'main.container',
+        'main'
+      ];
+      let target = null;
+      for (const sel of candidates) {
+        const el = document.querySelector(sel);
+        if (el) { target = el; break; }
+      }
+      if (!target) target = document.body;
+
+      details = document.createElement('details');
+      details.id = 'atlas-exam-hints';
+      details.className = 'atlas-exam-card';
+      details.open = true;
+      details.innerHTML = `
+        <summary>
+          <span class="atlas-exam-sum-left">
+            <span>${EXAM_CFG.title}</span>
+            <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+          </span>
+          <span class="atlas-exam-chev"></span>
+        </summary>
+        <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+      `;
+      target.appendChild(details);
+    }
+
+    ensureJumpButtons(details);
+
+    // Watch for async module-injected .neck-search-bar / .atlas-usearch-bar
+    if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
+      window.__atlasExamObserver = new MutationObserver(() => {
+        const d = document.getElementById('atlas-exam-hints');
+        if (d) ensureJumpButtons(d);
+      });
+      window.__atlasExamObserver.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => {
+        if (window.__atlasExamObserver) {
+          window.__atlasExamObserver.disconnect();
+          window.__atlasExamObserver = null;
+        }
+      }, 8000);
+    }
+  }
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
   else buildAndMount();
-  window.addEventListener('load', () => setTimeout(buildAndMount, 220));
+  window.addEventListener('load', () => setTimeout(buildAndMount, 250));
 })();
 </script>
 

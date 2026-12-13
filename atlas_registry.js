@@ -12,7 +12,7 @@
  */
 window.ATLAS_REGISTRY = {
   siteTitle: '3D 互動解剖圖譜總控台',
-  siteSubtitle: 'Head · Neck · Vascular & Lymphatics v5（全 24 頁中英全名考點提示＋記憶口訣＋純數字順排＋黑／白底切換）',
+  siteSubtitle: 'Head · Neck · Vascular & Lymphatics v6（全 24 頁中英全名考點提示＋記憶口訣＋純數字順排＋黑／白底切換）',
   regions: [
     {
       id: 'head',
