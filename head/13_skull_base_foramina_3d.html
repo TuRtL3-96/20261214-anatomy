@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>13_skull_base_foramina_3d — Bilateral Skull Base Foramina &amp; Cranial Fossae 3D</title>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #080d16;
+      --bg-card: #0e1626;
+      --bg-chip: #121d30;
+      --border: #1e2d45;
+      --border-strong: #334a6e;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --violet: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    }
+    #viewport-wrap {
+      flex: 0 0 52dvh;
+      height: 52dvh;
+      min-height: 220px;
+      width: 100%;
+      position: relative;
+      background: var(--bg-canvas);
+      border-bottom: 1px solid var(--border);
+    }
+    #canvas-container { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #canvas-container:active { cursor: grabbing; }
+    #panel-scroll {
+      flex: 1 1 48dvh;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg-panel);
+      padding: 14px 16px 28px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .panel-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+    }
+    .header-bar h1 { font-size: 1.05rem; font-weight: 800; color: #fff; }
+    .header-bar .sub { font-size: 0.78rem; color: var(--text-sub); margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .control-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .row-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .row-label { font-size: 11px; font-weight: 800; color: var(--cyan); min-width: 88px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .pill-btn {
+      appearance: none;
+      background: var(--bg-chip);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill-btn:hover { border-color: var(--cyan); color: #fff; }
+    .pill-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #fff; }
+    .pill-btn.active-amber { background: rgba(245, 158, 11, 0.22); border-color: var(--amber); color: #fef3c7; }
+    .pill-btn.active-emerald { background: rgba(16, 185, 129, 0.22); border-color: var(--emerald); color: #d1fae5; }
+    .pill-btn.active-rose { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #ffe4e6; }
+    .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .detail-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .detail-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+    .detail-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
+    .detail-zh { font-size: 0.82rem; color: var(--cyan); font-weight: 600; }
+    .detail-box { background: rgba(8, 13, 22, 0.72); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; line-height: 1.55; color: #cbd5e1; }
+    .detail-box strong { display: block; font-size: 11px; color: var(--amber); margin-bottom: 3px; }
+    .atlas-usearch-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 8px 10px; background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px; min-width: 150px; background: #050810; border: 1px solid var(--border-strong);
+      color: #f1f5f9; border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none;
+    }
+    .atlas-usearch-input:focus { border-color: var(--cyan); }
+    .atlas-usearch-cnt { font-size: 11px; color: var(--text-sub); font-weight: 700; padding: 0 4px; }
+    .atlas-usearch-btn {
+      appearance: none; background: #162238; border: 1px solid #334155; color: #e2e8f0;
+      border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .atlas-usearch-btn:hover { border-color: var(--cyan); color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #a7f3d0; }
+    .groups-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .group-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; }
+    .group-title { font-size: 12px; font-weight: 800; color: #e2e8f0; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 7px; }
+    .struct-chip {
+      display: flex; align-items: stretch; background: var(--bg-chip); border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden; transition: all 0.14s ease;
+    }
+    .struct-chip.selected { border-color: var(--cyan); background: rgba(56, 189, 248, 0.16); }
+    .struct-chip.is-hidden { opacity: 0.45; }
+    .struct-chip.filtered-out { display: none !important; }
+    .chip-main {
+      flex: 1; display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px;
+      background: transparent; border: none; color: inherit; text-align: left; cursor: pointer;
+    }
+    .chip-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+    .chip-en { font-size: 11.5px; font-weight: 700; color: #f8fafc; line-height: 1.25; }
+    .chip-zh { font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
+    .chip-eye {
+      width: 32px; background: rgba(15, 23, 42, 0.55); border: none; border-left: 1px solid var(--border);
+      color: #cbd5e1; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center;
+    }
+    .chip-eye:hover { background: rgba(56, 189, 248, 0.2); color: #fff; }
+    .chip-eye.off { color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+    /* Light Mode */
+    html.atlas-light, html.atlas-light body { background: #f1f5f9 !important; color: #0f172a !important; }
+    html.atlas-light #viewport-wrap { background: #e6ecf2 !important; border-bottom-color: #cbd5e1 !important; }
+    html.atlas-light #panel-scroll { background: #f1f5f9 !important; }
+    html.atlas-light .header-bar, html.atlas-light .control-card, html.atlas-light .detail-card, html.atlas-light .group-card, html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    html.atlas-light .header-bar h1, html.atlas-light .detail-title, html.atlas-light .group-title, html.atlas-light .chip-en { color: #0f172a !important; }
+    html.atlas-light .detail-box { background: #f8fafc !important; border-color: #cbd5e1 !important; color: #1e293b !important; }
+    html.atlas-light .detail-box strong { color: #b45309 !important; }
+    html.atlas-light .pill-btn, html.atlas-light .struct-chip, html.atlas-light .atlas-usearch-btn, html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    html.atlas-light .pill-btn.active, html.atlas-light .struct-chip.selected { background: #e0f2fe !important; border-color: #0284c7 !important; color: #0369a1 !important; }
+    html.atlas-light .chip-eye { background: #f1f5f9 !important; border-left-color: #cbd5e1 !important; color: #334155 !important; }
+    html.atlas-light .chip-eye.off { background: #fee2e2 !important; color: #b91c1c !important; }
+  </style>
+  <style id="atlas-exam-hints-css">
+  main.deck > *,
+  main.controls-wrapper > *,
+  #control-panel > * {
+    flex-shrink: 0 !important;
+  }
+  .atlas-exam-card {
+    display: block !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px 0 24px 0 !important;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: visible !important;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card[open] > summary {
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  /* V7 Cloze Active Recall Toolbar */
+  .atlas-cloze-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .atlas-cloze-btn {
+    appearance: none;
+    background: #132038;
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .atlas-cloze-btn:hover { background: rgba(56, 189, 248, 0.26); color: #fff; }
+  .atlas-cloze-btn.active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .atlas-cloze-subbtn {
+    appearance: none;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .atlas-cloze-subbtn:hover { border-color: #38bdf8; color: #fff; }
+  .atlas-cloze-stat {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7dd3fc;
+    margin-left: auto;
+  }
+  .atlas-cloze-tip {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  /* Masked Cloze Pill */
+  .atlas-exam-card.cloze-on strong.cloze-item {
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 0 5px;
+    margin: 0 1px;
+    background: #1e293b;
+    color: transparent !important;
+    border: 1px dashed #38bdf8;
+    user-select: none;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item:hover {
+    background: #273752;
+    border-color: #7dd3fc;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(16, 185, 129, 0.75);
+    color: #a7f3d0 !important;
+    user-select: text;
+  }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-cloze-bar {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+  }
+  html.atlas-light .atlas-cloze-btn {
+    background: #ffffff !important;
+    border-color: #0284c7 !important;
+    color: #0369a1 !important;
+  }
+  html.atlas-light .atlas-cloze-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+  }
+  html.atlas-light .atlas-cloze-subbtn {
+    background: #ffffff !important;
+    border-color: #94a3b8 !important;
+    color: #1e293b !important;
+  }
+  html.atlas-light .atlas-cloze-stat { color: #0369a1 !important; }
+  html.atlas-light .atlas-cloze-tip { color: #475569 !important; }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item {
+    background: #cbd5e1 !important;
+    border-color: #0284c7 !important;
+    color: transparent !important;
+  }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: #d1fae5 !important;
+    border-color: #059669 !important;
+    color: #065f46 !important;
+  }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+</style>
+</head>
+<body>
+  <div id="viewport-wrap"><div id="canvas-container" aria-label="Interactive 3D Skull Base Foramina"></div></div>
+  <div id="panel-scroll">
+    <div class="panel-inner">
+      <div class="header-bar">
+        <div>
+          <h1>13 · Skull Base Foramina &amp; Cranial Fossae 3D (顱底內外面孔洞全景)</h1>
+          <div class="sub">前／中／後三階顱窩地形 ＋ 15 大孔洞與神經血管實穿路徑 ＋ 內面觀／下面觀一鍵翻轉</div>
+        </div>
+        <div class="header-actions">
+          <button class="pill-btn" id="btn-theme-inline" type="button">🌙 黑底 (切白底)</button>
+          <button class="btn-download" id="btn-download-html" type="button">⬇ 下載 13_skull_base_foramina_3d.html</button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="row-group">
+          <span class="row-label">Camera 視角</span>
+          <button class="pill-btn active" data-cam="endocranial" type="button">🧠 顱底內面觀 (Endocranial)</button>
+          <button class="pill-btn" data-cam="exocranial" type="button">🦴 顱底下面觀 (Exocranial)</button>
+          <button class="pill-btn" data-cam="sro" type="button">🎯 蝶骨 S-R-O 特寫 (Sphenoid)</button>
+          <button class="pill-btn" data-cam="lacerum" type="button">⚠️ 破裂孔軟骨陷阱 (Lacerum)</button>
+          <button class="pill-btn" data-cam="posterior" type="button">🕳️ 後顱窩孔洞 (IAM / Jugular)</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Exam Filter 考題組</span>
+          <button class="pill-btn active" data-preset="all" type="button">All 全部顯示</button>
+          <button class="pill-btn" data-preset="sro" type="button">🔥 Standing Room Only (V1/V2/V3)</button>
+          <button class="pill-btn" data-preset="cn7_12" type="button">⚡ 後顱窩 &amp; 顳骨 (CN VII–XII)</button>
+          <button class="pill-btn" data-preset="vessels" type="button">🩸 主要顱底血管 (ICA / MMA / IJV / VA)</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Display 顯示</span>
+          <button class="pill-btn" id="btn-solo" type="button">🎯 Solo 獨顯: OFF</button>
+          <button class="pill-btn active-emerald" id="btn-bone-trans" type="button">🦴 顱底骨半透明 (看貫穿): ON</button>
+          <button class="pill-btn" id="btn-axes" type="button">Axes 軸向: OFF</button>
+          <button class="pill-btn" id="btn-grid" type="button">Grid 網格: OFF</button>
+        </div>
+      </div>
+
+      <div class="detail-card" id="detail-card">
+        <div class="detail-head">
+          <span class="detail-title" id="det-en">Select any Foramen or Fossa in 3D or below</span>
+          <span class="detail-zh" id="det-zh">點擊 3D 孔洞／神經束或下方按鈕查看完整穿行構造</span>
+        </div>
+        <div class="detail-box"><strong>Bony Location 所在骨頭與位置</strong><span id="det-bone">涵蓋 Frontal, Ethmoid, Sphenoid, Temporal, Occipital 五大顱底骨。建議先按「🎯 蝶骨 S-R-O 特寫」看 V1/V2/V3 由前到後階梯排列！</span></div>
+        <div class="detail-box"><strong>Traversing Structures 穿行神經與血管</strong><span id="det-pass">每一條神經／血管束皆真實貫穿顱底骨板，切到「🦴 顱底下面觀 (Exocranial)」可立刻對應下方的 Carotid Canal、Stylomastoid Foramen 與 Jugular Foramen！</span></div>
+        <div class="detail-box"><strong>High-Yield Exam Pearl 歷屆考點</strong><span id="det-pearl">Foramen Lacerum (破裂孔) 活體被軟骨 (Cartilage) 填塞，無神經穿過！Greater &amp; Deep Petrosal Nerves 只是在它上方會合成 Vidian Nerve。</span></div>
+      </div>
+
+      <div class="atlas-usearch-bar" id="search-bar">
+        <input type="text" class="atlas-usearch-input" id="search-input" placeholder="🔍 搜尋孔洞、骨頭、神經（如 ovale、spinosum、lacerum、CN VII、MMA、圓孔...）" />
+        <span class="atlas-usearch-cnt" id="search-cnt"></span>
+        <button type="button" class="atlas-usearch-btn" data-act="only">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+        <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+      </div>
+
+      <div class="groups-wrap" id="groups-wrap"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const GROUPS = [
+      { id: 'anterior', title: '1. Anterior Cranial Fossa (前顱窩 — Ethmoid & Frontal)' },
+      { id: 'middle',   title: '2. Middle Cranial Fossa (中顱窩 — Sphenoid "Standing Room Only" & Temporal)' },
+      { id: 'posterior',title: '3. Posterior Cranial Fossa & Exocranial Exits (後顱窩與顱底下面出口)' },
+      { id: 'terrain',  title: '4. Skull Base Bony Terraces (三階顱底骨地形參考)' }
+    ];
+
+    const ITEMS = [
+      // Anterior
+      { id: 'foramen_cecum', group: 'anterior', color: '#38bdf8', en: 'Foramen Cecum', zh: '盲孔（導靜脈→上矢狀竇）', bone: 'Frontal & Ethmoid junction (anterior to Crista Galli)', pass: 'Emissary vein connecting nasal cavity veins to Superior Sagittal Sinus (prominent in children).', pearl: 'M105C-31 必考：上矢狀竇起點前方，透過盲孔導靜脈與鼻腔相通！' },
+      { id: 'cribriform', group: 'anterior', color: '#a3e635', en: 'Cribriform Plate of Ethmoid', zh: '篩骨篩板（CN I 嗅絲）', bone: 'Ethmoid Bone (flanking midline Crista Galli)', pass: 'Olfactory Nerve (CN I) rootlets + Anterior Ethmoidal Nerve & Vessels.', pearl: '前顱窩骨折撕裂篩板 → 嗅覺喪失 (Anosmia) 與 CSF Rhinorrhea (腦脊髓液鼻漏)。' },
+      // Middle (Sphenoid + Temporal)
+      { id: 'optic_canal', group: 'middle', color: '#fbbf24', en: 'Optic Canal', zh: '視神經管（CN II ＋ 眼動脈）', bone: 'Sphenoid Bone (between roots of Lesser Wing)', pass: 'Optic Nerve (CN II) + Ophthalmic Artery (from ICA).', pearl: 'M111C-2 / M105C-34：眼動脈走視神經管入眼眶，不穿海綿竇；視神經管亦不通翼腭窩！' },
+      { id: 'sof', group: 'middle', color: '#f97316', en: 'Superior Orbital Fissure (SOF)', zh: '眶上裂（Standing: V1＋III/IV/VI＋SOV）', bone: 'Sphenoid Bone (between Lesser & Greater Wings)', pass: 'Oculomotor (CN III), Trochlear (CN IV), Ophthalmic (CN V1: Lacrimal, Frontal, Nasociliary), Abducent (CN VI) + Superior Ophthalmic Vein.', pearl: 'Standing Room Only 第一站 (V1)！全位於蝶骨，環外 L-F-T + SOV、環內 III/VI/Nasociliary。' },
+      { id: 'rotundum', group: 'middle', color: '#fb923c', en: 'Foramen Rotundum', zh: '圓孔（Room: CN V2 上頷神經→翼腭窩）', bone: 'Greater Wing of Sphenoid Bone (anterior-medial)', pass: 'Maxillary Nerve (CN V2) passing straight into Pterygopalatine Fossa.', pearl: 'M105C-20 / M108C-4：位於蝶骨、走 CN V2（管下眼瞼與上唇感覺），直通翼腭窩！' },
+      { id: 'ovale', group: 'middle', color: '#f59e0b', en: 'Foramen Ovale', zh: '卵圓孔（Only: CN V3 ＋ 小岩神經→顳下窩）', bone: 'Greater Wing of Sphenoid Bone (posterolateral to Rotundum)', pass: 'Mandibular Nerve (CN V3, GSA+SVE) + Lesser Petrosal Nerve (CN IX) + Accessory Meningeal Artery + Emissary Vein.', pearl: 'Standing Room Only 第三站 (V3)！Otic Ganglion 正位在卵圓孔正下方（顱外顳下窩）；不通翼腭窩。' },
+      { id: 'spinosum', group: 'middle', color: '#ef4444', en: 'Foramen Spinosum', zh: '棘孔（中腦膜動脈 MMA）', bone: 'Greater Wing of Sphenoid Bone (posterolateral to Ovale)', pass: 'Middle Meningeal Artery & Vein (from 1st part Maxillary a.) + Meningeal branch of CN V3 (Nervus Spinosus).', pearl: '翼點骨折撕裂 MMA 致硬膜外血腫 (Epidural Hematoma)；棘孔不通翼腭窩！' },
+      { id: 'lacerum', group: 'middle', color: '#22d3ee', en: 'Foramen Lacerum (Cartilage Plug!)', zh: '破裂孔（活體軟骨填塞・無神經穿過！）', bone: 'Junction of Sphenoid, Temporal Petrous Apex & Occipital Bone', pass: 'Filled by fibrocartilage in life — NO cranial nerve pierces it! ICA passes across its superior aspect; Greater + Deep Petrosal Nerves unite ABOVE it to form Vidian Nerve.', pearl: 'M108C-5 必殺陷阱：三叉神經分支「沒有」穿過破裂孔！' },
+      { id: 'carotid_canal', group: 'middle', color: '#dc2626', en: 'Carotid Canal', zh: '頸動脈管（ICA ＋ 交感叢→深岩神經）', bone: 'Petrous Part of Temporal Bone (anteromedial to Jugular Foramen)', pass: 'Internal Carotid Artery (ICA) + Internal Carotid Sympathetic Plexus (giving off Deep Petrosal Nerve).', pearl: 'BM114-27：Deep Petrosal Nerve 配 Carotid Canal！顱底下面看在前內、中耳正前壁。' },
+      { id: 'hiatus_gpn', group: 'middle', color: '#34d399', en: 'Hiatus of Greater Petrosal Nerve', zh: '大岩神經裂口（CN VII→淚腺）', bone: 'Anterior surface of Petrous Temporal Bone (Middle Cranial Fossa)', pass: 'Greater Petrosal Nerve (CN VII preganglionic GVE + palate taste) heading toward Pterygoid Canal.', pearl: 'Ch 14 配合題 H：Loss lacrimation → Canal/Hiatus of Greater Petrosal Nerve + GVE + CN VII！' },
+      // Posterior + Exocranial
+      { id: 'iam', group: 'posterior', color: '#10b981', en: 'Internal Acoustic Meatus (IAM)', zh: '內聽道（CN VII ＋ CN VIII ＋ 迷路動脈）', bone: 'Posterior surface of Petrous Temporal Bone', pass: 'Facial Nerve (CN VII), Vestibulocochlear Nerve (CN VIII), Labyrinthine (Internal Auditory) Artery.', pearl: 'M105C-19 / M105C-102：前上 7-Up、前下 Coke-Down；聽神經瘤全毀表情、淚液、味覺與聽力平衡。' },
+      { id: 'jugular', group: 'posterior', color: '#60a5fa', en: 'Jugular Foramen', zh: '頸靜脈孔（CN IX, X, XI ＋ 內頸靜脈 IJV）', bone: 'Between Temporal Petrous Bone & Occipital Bone', pass: 'Glossopharyngeal (CN IX), Vagus (CN X), Accessory (CN XI) + Internal Jugular Vein (Sigmoid Sinus + Inferior Petrosal Sinus).', pearl: 'M105C-21 Vernet\'s Syndrome：傷 IX, X, XI（沙啞、腮腺異常、吞嚥困難、垂肩），不傷淚腺 (CN VII)！' },
+      { id: 'hypoglossal', group: 'posterior', color: '#c084fc', en: 'Hypoglossal Canal', zh: '舌下神經管（CN XII 舌下神經）', bone: 'Occipital Bone (anterolateral rim of Foramen Magnum)', pass: 'Hypoglossal Nerve (CN XII, pure GSE to tongue muscles except Palatoglossus).', pearl: 'M105C-57/58：CN XII 走自己的舌下神經管（不走頸靜脈孔）；傷後伸舌偏向患側！' },
+      { id: 'foramen_magnum', group: 'posterior', color: '#a855f7', en: 'Foramen Magnum', zh: '枕骨大孔（延腦脊髓 ＋ 椎動脈 ＋ 副神經脊髓根）', bone: 'Occipital Bone (lowest floor of Posterior Cranial Fossa)', pass: 'Medulla/Spinal Cord transition, Vertebral Arteries, Anterior/Posterior Spinal Arteries, Spinal Roots of CN XI.', pearl: '左右椎動脈由此入顱，在橋腦下緣合成 Basilar Artery。' },
+      { id: 'stylomastoid', group: 'posterior', color: '#ec4899', en: 'Stylomastoid Foramen & Petrotympanic Fissure', zh: '莖乳孔（CN VII 運動）＆ 岩鼓裂（鼓索）', bone: 'Exocranial Inferior Temporal Bone (between Styloid & Mastoid processes)', pass: 'Stylomastoid Foramen: CN VII SVE motor trunk (Facial expression). Petrotympanic Fissure: Chorda Tympani (SVA taste + GVE) + Anterior Tympanic Artery.', pearl: '請按「🦴 顱底下面觀」看！新生兒缺乳突致產鉗易傷莖乳孔；鼓索經岩鼓裂出中耳併入 V3 舌神經。' },
+      // Terrain
+      { id: 'bony_base', group: 'terrain', color: '#94a3b8', en: '3-Tier Bony Skull Base (Ant / Mid / Post Fossae)', zh: '前／中／後三階顱底骨板（含雞冠、蝶鞍、岩部脊）', bone: 'Frontal, Ethmoid, Sphenoid, Temporal & Occipital Bones', pass: 'Stepped terrain descending anteriorly-to-posteriorly: Anterior Fossa (highest) → Middle Fossa → Posterior Fossa (deepest).', pearl: '切換「🦴 顱底骨半透明」可同時透視神經血管如何從顱內面貫穿到顱底下面！' }
+    ];
+
+    const ITEM_MAP = {};
+    ITEMS.forEach(it => { ITEM_MAP[it.id] = it; });
+
+    // Three.js Setup
+    const wrap = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070b);
+    window.__atlasSetBg = function(isLight) {
+      scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x05070b);
+    };
+
+    const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 120);
+    camera.position.set(0.0, 15.8, 7.6);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0, 0.2, 0.0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dl1 = new THREE.DirectionalLight(0xffffff, 0.85); dl1.position.set(8, 16, 10); scene.add(dl1);
+    const dl2 = new THREE.DirectionalLight(0x93c5fd, 0.45); dl2.position.set(-10, -14, -6); scene.add(dl2);
+
+    const axesHelper = new THREE.AxesHelper(6); axesHelper.visible = false; scene.add(axesHelper);
+    const gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b); gridHelper.position.y = -2.2; gridHelper.visible = false; scene.add(gridHelper);
+
+    const registry = {};
+    ITEMS.forEach(it => { registry[it.id] = []; });
+    const clickables = [];
+    const boneMats = [];
+
+    function reg(id, mesh) {
+      mesh.userData.itemId = id;
+      mesh.userData.baseOpacity = mesh.material.opacity !== undefined ? mesh.material.opacity : 1.0;
+      mesh.userData.baseEmissive = mesh.material.emissiveIntensity !== undefined ? mesh.material.emissiveIntensity : 0.25;
+      registry[id].push(mesh);
+      clickables.push(mesh);
+      scene.add(mesh);
+      return mesh;
+    }
+
+    function makeTube(id, pts, r, hex) {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.25, roughness: 0.35, transparent: true, opacity: 0.96 });
+      return reg(id, new THREE.Mesh(new THREE.TubeGeometry(curve, 24, r, 12, false), mat));
+    }
+
+    function makeRing(id, pos, r, tubeR, hex, rotX, rotY, rotZ) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.48, roughness: 0.3, transparent: true, opacity: 0.95 });
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, tubeR, 12, 28), mat);
+      m.position.copy(pos);
+      m.rotation.set(rotX || Math.PI / 2, rotY || 0, rotZ || 0);
+      return reg(id, m);
+    }
+
+    // --- Build 3-Tier Bony Skull Base Terrain ---
+    function addBoneSlab(geo, pos, rot, col) {
+      const mat = new THREE.MeshStandardMaterial({ color: col || 0xcbd5e1, roughness: 0.72, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+      boneMats.push(mat);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(pos);
+      if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+      return reg('bony_base', m);
+    }
+    // Anterior Fossa plateau (+Z anterior, higher Y = +1.35)
+    addBoneSlab(new THREE.CylinderGeometry(4.8, 5.2, 0.28, 32, 1, false, -Math.PI*0.42, Math.PI*0.84), new THREE.Vector3(0, 1.35, 3.1), [0, Math.PI, 0], 0xdbeafe);
+    // Crista Galli midline crest
+    addBoneSlab(new THREE.ConeGeometry(0.24, 0.85, 6), new THREE.Vector3(0, 1.82, 4.35), [0, 0, 0], 0xe2e8f0);
+    // Middle Fossa plateau (Y = +0.15, spanning Z = -1.8 to +2.4)
+    addBoneSlab(new THREE.BoxGeometry(10.8, 0.32, 4.4), new THREE.Vector3(0, 0.15, 0.35), [0, 0, 0], 0xfde68a);
+    // Sella Turcica & Sphenoid Body (center)
+    addBoneSlab(new THREE.BoxGeometry(1.75, 0.85, 1.55), new THREE.Vector3(0, 0.55, 1.25), [0, 0, 0], 0xfef3c7);
+    // Posterior Fossa deepest basin (Y = -1.15, Z = -5.6 to -1.6)
+    addBoneSlab(new THREE.CylinderGeometry(5.1, 4.4, 0.30, 32), new THREE.Vector3(0, -1.15, -3.55), [0, 0, 0], 0xd1fae5);
+    // Clivus ramp (connecting Sella down to Foramen Magnum)
+    addBoneSlab(new THREE.BoxGeometry(1.85, 0.26, 2.55), new THREE.Vector3(0, -0.35, -1.05), [0.55, 0, 0], 0xe2e8f0);
+    // Bilateral Petrous Temporal Ridges (45 deg anteromedial) & Lesser Sphenoid Wings
+    [-1, 1].forEach(s => {
+      addBoneSlab(new THREE.BoxGeometry(4.3, 0.95, 0.65), new THREE.Vector3(s * 2.85, 0.25, -1.45), [0, -s * 0.58, 0], 0x94a3b8);
+      addBoneSlab(new THREE.BoxGeometry(4.2, 0.45, 0.42), new THREE.Vector3(s * 2.65, 1.22, 2.42), [0, s * 0.22, 0], 0xcbd5e1);
+    });
+
+    // --- Midline Foramina ---
+    // Foramen Cecum
+    makeRing('foramen_cecum', new THREE.Vector3(0, 1.48, 5.15), 0.20, 0.06, 0x38bdf8);
+    makeTube('foramen_cecum', [new THREE.Vector3(0, 2.35, 5.15), new THREE.Vector3(0, 1.45, 5.15), new THREE.Vector3(0, 0.35, 5.25)], 0.075, 0x38bdf8);
+
+    // Foramen Magnum
+    makeRing('foramen_magnum', new THREE.Vector3(0, -1.02, -3.25), 1.38, 0.14, 0xa855f7);
+    makeTube('foramen_magnum', [new THREE.Vector3(0, 0.45, -2.95), new THREE.Vector3(0, -1.10, -3.25), new THREE.Vector3(0, -2.95, -3.45)], 0.52, 0xc084fc);
+    [-1, 1].forEach(s => {
+      makeTube('foramen_magnum', [new THREE.Vector3(s * 0.72, -2.8, -3.2), new THREE.Vector3(s * 0.78, -1.05, -2.95), new THREE.Vector3(s * 0.42, 0.1, -1.85), new THREE.Vector3(0, 0.45, -1.1)], 0.11, 0xef4444);
+    });
+
+    // --- Bilateral Foramina (Right s=-1, Left s=+1) ---
+    [-1, 1].forEach(s => {
+      // Cribriform Plate (4 olfactory rootlets per side)
+      for (let k = 0; k < 4; k++) {
+        const z = 3.55 + k * 0.38;
+        makeRing('cribriform', new THREE.Vector3(s * 0.48, 1.48, z), 0.11, 0.03, 0xa3e635);
+        makeTube('cribriform', [new THREE.Vector3(s * 0.48, 2.15, z), new THREE.Vector3(s * 0.48, 0.65, z)], 0.045, 0xa3e635);
+      }
+
+      // Optic Canal (CN II + Ophthalmic a.)
+      makeRing('optic_canal', new THREE.Vector3(s * 0.92, 1.05, 2.25), 0.27, 0.07, 0xfbbf24, 0.3, s * 0.35, 0);
+      makeTube('optic_canal', [new THREE.Vector3(s * 0.35, 1.25, 1.45), new THREE.Vector3(s * 0.92, 1.05, 2.25), new THREE.Vector3(s * 1.55, 0.95, 3.65)], 0.14, 0xfbbf24);
+      makeTube('optic_canal', [new THREE.Vector3(s * 0.78, 0.85, 1.55), new THREE.Vector3(s * 0.96, 0.90, 2.25), new THREE.Vector3(s * 1.58, 0.80, 3.55)], 0.06, 0xef4444);
+
+      // Superior Orbital Fissure (S - Standing: V1 + III, IV, VI)
+      makeRing('sof', new THREE.Vector3(s * 1.88, 0.72, 2.38), 0.46, 0.08, 0xf97316, 0.25, s * 0.45, 0);
+      makeTube('sof', [new THREE.Vector3(s * 1.25, 0.65, 1.15), new THREE.Vector3(s * 1.88, 0.72, 2.38), new THREE.Vector3(s * 2.55, 0.82, 3.75)], 0.12, 0xf97316);
+      makeTube('sof', [new THREE.Vector3(s * 1.10, 0.85, 1.10), new THREE.Vector3(s * 1.72, 0.86, 2.38), new THREE.Vector3(s * 2.35, 0.98, 3.68)], 0.08, 0x38bdf8);
+
+      // Foramen Rotundum (R - Room: V2 -> PPF)
+      makeRing('rotundum', new THREE.Vector3(s * 1.72, 0.26, 1.52), 0.26, 0.07, 0xfb923c, 0.2, s * 0.2, 0);
+      makeTube('rotundum', [new THREE.Vector3(s * 1.65, 0.48, 0.55), new THREE.Vector3(s * 1.72, 0.26, 1.52), new THREE.Vector3(s * 1.88, -0.35, 2.85)], 0.12, 0xfb923c);
+
+      // Foramen Ovale (O - Only: V3 -> ITF downward!)
+      makeRing('ovale', new THREE.Vector3(s * 2.52, 0.26, 0.42), 0.36, 0.08, 0xf59e0b);
+      makeTube('ovale', [new THREE.Vector3(s * 2.05, 0.68, 0.35), new THREE.Vector3(s * 2.52, 0.26, 0.42), new THREE.Vector3(s * 2.68, -1.85, 0.55)], 0.16, 0xf59e0b);
+
+      // Foramen Spinosum (MMA ascending!)
+      makeRing('spinosum', new THREE.Vector3(s * 3.22, 0.26, -0.18), 0.19, 0.06, 0xef4444);
+      makeTube('spinosum', [new THREE.Vector3(s * 3.18, -1.75, -0.10), new THREE.Vector3(s * 3.22, 0.26, -0.18), new THREE.Vector3(s * 4.45, 1.55, 0.55)], 0.085, 0xef4444);
+
+      // Foramen Lacerum (Translucent Cyan Cartilage Plug! NO nerve pierces it!)
+      const lacPos = new THREE.Vector3(s * 1.18, 0.22, 0.05);
+      makeRing('lacerum', lacPos, 0.34, 0.07, 0x22d3ee);
+      const plug = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.30, 0.30, 0.26, 20),
+        new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.45, transparent: true, opacity: 0.65 })
+      );
+      plug.position.copy(lacPos);
+      reg('lacerum', plug);
+
+      // Carotid Canal (enters exocranially posteromedial to styloid, bends anteromedially OVER lacerum into Cavernous Sinus!)
+      makeRing('carotid_canal', new THREE.Vector3(s * 2.05, -0.58, -1.15), 0.32, 0.07, 0xdc2626);
+      makeTube('carotid_canal', [
+        new THREE.Vector3(s * 2.05, -2.25, -1.15),
+        new THREE.Vector3(s * 2.05, -0.55, -1.15),
+        new THREE.Vector3(s * 1.25, 0.52, 0.05),
+        new THREE.Vector3(s * 1.05, 0.72, 1.15),
+        new THREE.Vector3(s * 1.05, 1.45, 1.35)
+      ], 0.15, 0xdc2626);
+
+      // Hiatus of Greater Petrosal Nerve (emerging on anterior petrous slope -> above lacerum -> Pterygoid canal)
+      makeRing('hiatus_gpn', new THREE.Vector3(s * 2.45, 0.42, -0.82), 0.15, 0.045, 0x34d399, 0.5, -s * 0.4, 0);
+      makeTube('hiatus_gpn', [new THREE.Vector3(s * 2.85, 0.28, -1.18), new THREE.Vector3(s * 2.45, 0.42, -0.82), new THREE.Vector3(s * 1.32, 0.44, 0.15), new THREE.Vector3(s * 1.32, 0.25, 1.45)], 0.065, 0x34d399);
+
+      // Internal Acoustic Meatus (posterior petrous face — CN VII + VIII)
+      makeRing('iam', new THREE.Vector3(s * 2.38, -0.22, -1.85), 0.30, 0.07, 0x10b981, 0.25, s * 0.65, 0);
+      makeTube('iam', [new THREE.Vector3(s * 0.95, -0.25, -2.35), new THREE.Vector3(s * 2.38, -0.22, -1.85), new THREE.Vector3(s * 3.15, -0.15, -1.45)], 0.11, 0x10b981);
+      makeTube('iam', [new THREE.Vector3(s * 0.95, -0.38, -2.35), new THREE.Vector3(s * 2.38, -0.34, -1.85), new THREE.Vector3(s * 3.05, -0.30, -1.55)], 0.09, 0xfde047);
+
+      // Jugular Foramen (CN IX, X, XI + IJV exiting downward!)
+      makeRing('jugular', new THREE.Vector3(s * 2.38, -0.96, -2.55), 0.45, 0.09, 0x60a5fa);
+      makeTube('jugular', [new THREE.Vector3(s * 3.95, -0.65, -3.25), new THREE.Vector3(s * 2.52, -0.96, -2.55), new THREE.Vector3(s * 2.52, -2.75, -2.45)], 0.22, 0x3b82f6);
+      makeTube('jugular', [new THREE.Vector3(s * 0.95, -0.72, -2.85), new THREE.Vector3(s * 2.18, -0.96, -2.45), new THREE.Vector3(s * 2.15, -2.65, -2.25)], 0.10, 0xfbbf24);
+
+      // Hypoglossal Canal (anterolateral to Foramen Magnum -> CN XII)
+      makeRing('hypoglossal', new THREE.Vector3(s * 1.15, -1.12, -2.65), 0.21, 0.06, 0xc084fc, 0.4, s * 0.6, 0);
+      makeTube('hypoglossal', [new THREE.Vector3(s * 0.55, -0.92, -2.75), new THREE.Vector3(s * 1.15, -1.12, -2.65), new THREE.Vector3(s * 1.75, -2.45, -2.15)], 0.09, 0xc084fc);
+
+      // Exocranial: Stylomastoid Foramen (CN VII motor) & Petrotympanic Fissure (Chorda Tympani)
+      makeRing('stylomastoid', new THREE.Vector3(s * 3.55, -0.82, -1.75), 0.22, 0.06, 0xec4899);
+      makeTube('stylomastoid', [new THREE.Vector3(s * 3.25, -0.15, -1.55), new THREE.Vector3(s * 3.55, -0.82, -1.75), new THREE.Vector3(s * 4.35, -1.95, -0.45)], 0.10, 0xec4899);
+      makeRing('stylomastoid', new THREE.Vector3(s * 3.15, -0.42, -0.68), 0.14, 0.04, 0xf472b6);
+      makeTube('stylomastoid', [new THREE.Vector3(s * 3.15, -0.18, -1.15), new THREE.Vector3(s * 3.15, -0.42, -0.68), new THREE.Vector3(s * 2.65, -1.85, 0.65)], 0.055, 0xf472b6);
+    });
+
+    // State & UI
+    const state = { selectedId: null, solo: false, boneTrans: true, hiddenIds: new Set() };
+    const CAM_PRESETS = {
+      endocranial: { pos: [0.0, 15.8, 7.6], target: [0, 0.2, 0.0] },
+      exocranial:  { pos: [0.0, -15.6, 4.5], target: [0, -0.4, -0.5] },
+      sro:         { pos: [4.8, 7.2, 5.6], target: [1.8, 0.4, 1.3] },
+      lacerum:     { pos: [3.2, 6.4, 4.2], target: [1.2, 0.3, 0.1] },
+      posterior:   { pos: [0.0, 8.8, -9.2], target: [0, -0.8, -2.5] }
+    };
+    let camAnim = null;
+    function goCam(k) {
+      const p = CAM_PRESETS[k]; if (!p) return;
+      camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(...p.pos), st: controls.target.clone(), et: new THREE.Vector3(...p.target), t0: performance.now(), dur: 650 };
+      document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === k));
+    }
+
+    function selectItem(id) {
+      state.selectedId = (state.selectedId === id) ? null : id;
+      const it = state.selectedId ? ITEM_MAP[state.selectedId] : null;
+      if (it) {
+        document.getElementById('det-en').textContent = it.en;
+        document.getElementById('det-zh').textContent = it.zh;
+        document.getElementById('det-bone').textContent = it.bone;
+        document.getElementById('det-pass').textContent = it.pass;
+        document.getElementById('det-pearl').textContent = it.pearl;
+      }
+      refreshVisuals();
+      syncChips();
+    }
+
+    function refreshVisuals() {
+      ITEMS.forEach(it => {
+        const isHidden = state.hiddenIds.has(it.id);
+        const isSel = (state.selectedId === it.id);
+        const keepInSolo = !state.solo || !state.selectedId || isSel || it.id === 'bony_base';
+        const show = !isHidden && keepInSolo;
+        registry[it.id].forEach(m => {
+          m.visible = show;
+          if (!show) return;
+          if (it.id === 'bony_base') {
+            m.material.opacity = state.boneTrans ? 0.30 : 0.86;
+            return;
+          }
+          if (!state.selectedId) {
+            m.material.opacity = m.userData.baseOpacity;
+            m.material.emissiveIntensity = m.userData.baseEmissive;
+          } else if (isSel) {
+            m.material.opacity = 1.0;
+            m.material.emissiveIntensity = 0.85;
+          } else {
+            m.material.opacity = 0.18;
+            m.material.emissiveIntensity = 0.05;
+          }
+        });
+      });
+    }
+
+    // Build Chips
+    const gWrap = document.getElementById('groups-wrap');
+    GROUPS.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'group-card';
+      card.innerHTML = `<div class="group-title"><span>${g.title}</span></div><div class="chip-grid"></div>`;
+      const grid = card.querySelector('.chip-grid');
+      ITEMS.filter(it => it.group === g.id).forEach(it => {
+        const ch = document.createElement('div');
+        ch.className = 'struct-chip';
+        ch.dataset.id = it.id;
+        ch.dataset.search = (it.en + ' ' + it.zh + ' ' + it.bone + ' ' + it.pass).toLowerCase();
+        ch.innerHTML = `
+          <button type="button" class="chip-main">
+            <span class="chip-dot" style="background:${it.color};"></span>
+            <div><div class="chip-en">${it.en}</div><div class="chip-zh">${it.zh}</div></div>
+          </button>
+          <button type="button" class="chip-eye" title="顯示／隱藏">👁</button>
+        `;
+        ch.querySelector('.chip-main').addEventListener('click', () => selectItem(it.id));
+        ch.querySelector('.chip-eye').addEventListener('click', e => {
+          e.stopPropagation();
+          if (state.hiddenIds.has(it.id)) state.hiddenIds.delete(it.id);
+          else state.hiddenIds.add(it.id);
+          refreshVisuals(); syncChips();
+        });
+        grid.appendChild(ch);
+      });
+      gWrap.appendChild(card);
+    });
+
+    function syncChips() {
+      document.querySelectorAll('.struct-chip').forEach(ch => {
+        const id = ch.dataset.id;
+        const hid = state.hiddenIds.has(id);
+        ch.classList.toggle('selected', state.selectedId === id);
+        ch.classList.toggle('is-hidden', hid);
+        const eye = ch.querySelector('.chip-eye');
+        eye.classList.toggle('off', hid);
+        eye.textContent = hid ? '🙈' : '👁';
+      });
+    }
+
+    // Search & Batch
+    const sInput = document.getElementById('search-input');
+    const sCnt = document.getElementById('search-cnt');
+    function applySearch() {
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const chips = Array.from(document.querySelectorAll('.struct-chip'));
+      let matched = 0;
+      chips.forEach(ch => {
+        const ok = !terms.length || terms.every(t => ch.dataset.search.includes(t));
+        ch.classList.toggle('filtered-out', !ok);
+        if (ok) matched++;
+      });
+      sCnt.textContent = `${matched} / ${chips.length}`;
+    }
+    sInput.addEventListener('input', applySearch);
+    document.getElementById('search-bar').addEventListener('click', e => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const act = b.dataset.act;
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (act === 'clear') { sInput.value = ''; applySearch(); return; }
+      ITEMS.forEach(it => {
+        const ch = document.querySelector(`.struct-chip[data-id="${it.id}"]`);
+        const match = !terms.length || terms.every(t => ch.dataset.search.includes(t));
+        if (act === 'only') { if (match || it.id === 'bony_base') state.hiddenIds.delete(it.id); else state.hiddenIds.add(it.id); }
+        else if (act === 'add') { if (match) state.hiddenIds.delete(it.id); }
+        else if (act === 'hide') { if (match) state.hiddenIds.add(it.id); }
+        else if (act === 'allon') { state.hiddenIds.delete(it.id); }
+        else if (act === 'alloff') { if (it.id !== 'bony_base') state.hiddenIds.add(it.id); }
+      });
+      refreshVisuals(); syncChips();
+    });
+
+    // Presets & Buttons
+    document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => goCam(b.dataset.cam)));
+    const PRESETS = {
+      all: ITEMS.map(x => x.id),
+      sro: ['bony_base', 'sof', 'rotundum', 'ovale', 'spinosum', 'lacerum'],
+      cn7_12: ['bony_base', 'hiatus_gpn', 'iam', 'jugular', 'hypoglossal', 'foramen_magnum', 'stylomastoid'],
+      vessels: ['bony_base', 'foramen_cecum', 'optic_canal', 'spinosum', 'carotid_canal', 'jugular', 'foramen_magnum']
+    };
+    document.querySelectorAll('[data-preset]').forEach(b => {
+      b.addEventListener('click', () => {
+        const keep = new Set(PRESETS[b.dataset.preset] || PRESETS.all);
+        state.hiddenIds.clear();
+        ITEMS.forEach(it => { if (!keep.has(it.id)) state.hiddenIds.add(it.id); });
+        document.querySelectorAll('[data-preset]').forEach(x => x.classList.toggle('active', x === b));
+        refreshVisuals(); syncChips();
+      });
+    });
+
+    document.getElementById('btn-solo').addEventListener('click', function () {
+      state.solo = !state.solo;
+      this.classList.toggle('active-rose', state.solo);
+      this.textContent = '🎯 Solo 獨顯: ' + (state.solo ? 'ON' : 'OFF');
+      refreshVisuals();
+    });
+    document.getElementById('btn-bone-trans').addEventListener('click', function () {
+      state.boneTrans = !state.boneTrans;
+      this.classList.toggle('active-emerald', state.boneTrans);
+      this.textContent = '🦴 顱底骨半透明 (看貫穿): ' + (state.boneTrans ? 'ON' : 'OFF');
+      refreshVisuals();
+    });
+    document.getElementById('btn-axes').addEventListener('click', function () {
+      axesHelper.visible = !axesHelper.visible;
+      this.classList.toggle('active', axesHelper.visible);
+      this.textContent = 'Axes 軸向: ' + (axesHelper.visible ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-grid').addEventListener('click', function () {
+      gridHelper.visible = !gridHelper.visible;
+      this.classList.toggle('active', gridHelper.visible);
+      this.textContent = 'Grid 網格: ' + (gridHelper.visible ? 'ON' : 'OFF');
+    });
+
+    // Raycast Click
+    const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+    wrap.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
+    wrap.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 6) return;
+      const r = wrap.getBoundingClientRect();
+      mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickables.filter(m => m.visible && m.userData.itemId !== 'bony_base'), false);
+      if (hits.length) selectItem(hits[0].object.userData.itemId);
+    });
+
+    // Download Standalone HTML
+    document.getElementById('btn-download-html').addEventListener('click', () => {
+      const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+      const u = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = u; a.download = '13_skull_base_foramina_3d.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    });
+
+    // Resize & Loop
+    function onResize() {
+      const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || 320;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(onResize).observe(wrap);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (camAnim) {
+        const t = Math.min(1, (performance.now() - camAnim.t0) / camAnim.dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        controls.target.lerpVectors(camAnim.st, camAnim.et, e);
+        if (t >= 1) camAnim = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    applySearch(); syncChips(); refreshVisuals(); animate();
+  })();
+  </script>
+
+  <script>
+  (function initUnifiedThemeBridge() {
+    const THEME_KEY = 'atlas_theme_v1';
+    let curTheme = 'dark';
+    function applyTheme(theme, notify) {
+      curTheme = (theme === 'light') ? 'light' : 'dark';
+      document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+      if (typeof window.__atlasSetBg === 'function') window.__atlasSetBg(curTheme === 'light');
+      const btn = document.getElementById('btn-theme-inline');
+      if (btn) btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+      if (notify) {
+        try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+    window.addEventListener('message', e => { if (e.data && e.data.type === 'ATLAS_SET_THEME') applyTheme(e.data.theme, false); });
+    const btn = document.getElementById('btn-theme-inline');
+    if (btn) btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+    try { applyTheme(localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark', false); } catch (e) { applyTheme('dark', false); }
+  })();
+  </script>
+  <script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 1-2 & 14｜Skull Base Foramina Master Map", "title": "📝 顱底內外面孔洞與穿行神經血管｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 顱底必考孔洞總整理 (High-Yield Skull Base Foramina)</h4>\n              <ul>\n                <li><strong>蝶骨四連洞 (Sphenoid Bone, 由前到後)</strong>：<strong>Optic Canal (視神經管)</strong>＝CN II + Ophthalmic Artery；<strong>Superior Orbital Fissure (SOF, 眶上裂)</strong>＝CN III, IV, V1, VI + Superior Ophthalmic Vein；<strong>Foramen Rotundum (圓孔)</strong>＝CN V2 (Maxillary Nerve)；<strong>Foramen Ovale (卵圓孔)</strong>＝CN V3 + Lesser Petrosal Nerve + Accessory Meningeal Artery；<strong>Foramen Spinosum (棘孔)</strong>＝Middle Meningeal Artery + Nervus Spinosus。</li>\n                <li><strong>顳骨孔洞 (Temporal Bone)</strong>：<strong>Internal Acoustic Meatus (內聽道)</strong>＝CN VII, VIII + Labyrinthine Artery；<strong>Carotid Canal (頸動脈管)</strong>＝Internal Carotid Artery + Sympathetic Plexus (發出 Deep Petrosal Nerve)；<strong>Stylomastoid Foramen (莖乳孔)</strong>＝CN VII 運動主幹；<strong>Petrotympanic Fissure (岩鼓裂)</strong>＝Chorda Tympani。</li>\n                <li><strong>枕骨與交界孔洞 (Occipital &amp; Junction)</strong>：<strong>Jugular Foramen (頸靜脈孔)</strong>＝CN IX, X, XI + Internal Jugular Vein（阻塞致 <strong>Vernet's Syndrome</strong>，不影響淚腺）；<strong>Hypoglossal Canal (舌下神經管)</strong>＝CN XII；<strong>Foramen Cecum (盲孔)</strong>＝鼻腔通 Superior Sagittal Sinus 之導靜脈。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>Foramen Lacerum (破裂孔, M108C-5)</strong>：活體被 <strong>Fibrocartilage (纖維軟骨)</strong> 塞住，<strong>沒有任何三叉神經分支或腦神經穿過！</strong></li>\n                <li><strong>Mental Foramen vs. Mandibular Foramen (BM114-27)</strong>：<strong>Mental Nerve (頦神經)</strong> 出 Mental Foramen；Mandibular Foramen 進的是 <strong>Inferior Alveolar Nerve (下齒槽神經)</strong>。</li>\n                <li><strong>Optic Canal / Ovale / Spinosum 不通翼腭窩</strong>：只有 <strong>Foramen Rotundum (圓孔)</strong> 與 <strong>Pterygoid Canal (翼管)</strong> 通往 Pterygopalatine Fossa！</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>蝶骨三叉三孔「Standing Room Only」</strong>：<strong>S</strong>OF (V1) → <strong>R</strong>otundum (V2) → <strong>O</strong>vale (V3)，後面緊接小弟 <strong>S</strong>pinosum (MMA)！</li>\n              <li><strong>顱底下面前內／後外鐵律</strong>：「<strong>前內頸動脈 (Carotid Canal)、後外內頸靜 (Jugular Foramen)、最外莖乳出顏面 (Stylomastoid)</strong>」。</li>\n            </ul>\n          </div>\n        "};
+
+  function jumpToExamCard(details) {
+    if (!details) return;
+    details.open = true;
+    const scroller = details.closest('main.deck, main.controls-wrapper, #control-panel, #panel-scroll, #bottom-panel, #bottom-scroll, #control-section, #panel-wrap, #mainScroll');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+      const cardRect = details.getBoundingClientRect();
+      const scrRect = scroller.getBoundingClientRect();
+      const targetTop = scroller.scrollTop + (cardRect.top - scrRect.top) - 10;
+      scroller.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    } else {
+      details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    details.classList.add('pulse-hl');
+    setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+  }
+
+  function makeJumpBtn(details, extraRole) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-exam-jump-btn';
+    btn.dataset.examJumpRole = extraRole;
+    btn.textContent = '📝 考點＆挖空自測';
+    btn.title = '快速跳轉本頁歷屆考古題重點提示（支援遮字挖空主動回想）';
+    btn.addEventListener('click', () => jumpToExamCard(details));
+    return btn;
+  }
+
+  function ensureJumpButtons(details) {
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+    if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
+      searchBar.appendChild(makeJumpBtn(details, 'search'));
+    } else if (!searchBar) {
+      const chipSearch = document.getElementById('chip-search-input');
+      if (chipSearch && chipSearch.parentNode && !chipSearch.parentNode.querySelector('.atlas-exam-jump-btn')) {
+        chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
+      }
+    }
+    const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
+    const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
+    if (!hasSearchBtn || isNeck3D) {
+      const hdr = document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+      if (hdr && !hdr.querySelector('.atlas-exam-jump-btn')) {
+        hdr.appendChild(makeJumpBtn(details, 'header'));
+      }
+    }
+  }
+
+  function initClozeMode(details) {
+    const body = details.querySelector('.atlas-exam-body');
+    if (!body || body.querySelector('.atlas-cloze-bar')) return;
+
+    const strongs = Array.from(body.querySelectorAll('.atlas-exam-sec li strong, .atlas-exam-mnemonic li strong, .atlas-exam-tbl td strong'));
+    strongs.forEach(st => {
+      st.classList.add('cloze-item');
+      st.title = '遮字模式下點擊可揭曉／重遮';
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'atlas-cloze-bar';
+    bar.innerHTML = `
+      <button type="button" class="atlas-cloze-btn" data-clz="toggle">🫣 遮字挖空自測 (Cloze): OFF</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="reveal" style="display:none;">👁 全部揭曉</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="hide" style="display:none;">🔄 全部重遮</button>
+      <span class="atlas-cloze-tip" data-clz="tip">開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！</span>
+      <span class="atlas-cloze-stat" data-clz="stat" style="display:none;"></span>
+    `;
+    body.insertBefore(bar, body.firstChild);
+
+    const toggleBtn = bar.querySelector('[data-clz="toggle"]');
+    const revBtn = bar.querySelector('[data-clz="reveal"]');
+    const hidBtn = bar.querySelector('[data-clz="hide"]');
+    const tipEl = bar.querySelector('[data-clz="tip"]');
+    const statEl = bar.querySelector('[data-clz="stat"]');
+    let isCloze = false;
+
+    function updateStat() {
+      const rev = strongs.filter(s => s.classList.contains('revealed')).length;
+      statEl.textContent = `已揭曉 ${rev} / ${strongs.length}`;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      isCloze = !isCloze;
+      details.classList.toggle('cloze-on', isCloze);
+      toggleBtn.classList.toggle('active', isCloze);
+      toggleBtn.textContent = isCloze ? '🫣 遮字挖空自測 (Cloze): ON' : '🫣 遮字挖空自測 (Cloze): OFF';
+      revBtn.style.display = isCloze ? '' : 'none';
+      hidBtn.style.display = isCloze ? '' : 'none';
+      statEl.style.display = isCloze ? '' : 'none';
+      tipEl.textContent = isCloze ? '點擊任意灰塊揭曉答案（再點一次可重新遮住）' : '開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！';
+      if (isCloze) {
+        strongs.forEach(s => s.classList.remove('revealed'));
+        updateStat();
+      }
+    });
+
+    revBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.add('revealed'));
+      updateStat();
+    });
+
+    hidBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.remove('revealed'));
+      updateStat();
+    });
+
+    body.addEventListener('click', e => {
+      if (!isCloze) return;
+      const item = e.target.closest('strong.cloze-item');
+      if (!item) return;
+      item.classList.toggle('revealed');
+      updateStat();
+    });
+  }
+
+  function buildAndMount() {
+    let details = document.getElementById('atlas-exam-hints');
+    if (!details) {
+      const candidates = [
+        '#panel-scroll > .max-w-7xl',
+        '#panel-scroll > .panel-inner',
+        '#panel-scroll',
+        '#control-panel > .panel-inner',
+        '#control-panel > .panel-container',
+        '#control-panel',
+        '#bottom-panel > .max-w-7xl',
+        '#bottom-panel',
+        '#bottom-scroll > .max-w-7xl',
+        '#bottom-scroll',
+        '#control-section > .max-w-7xl',
+        '#control-section',
+        '#panel-wrap > .panel-inner',
+        '#panel-wrap',
+        'main.controls-wrapper',
+        'main.deck',
+        '#mainScroll > .container',
+        '#mainScroll',
+        'main.main-wrap',
+        'main.container',
+        'main'
+      ];
+      let target = null;
+      for (const sel of candidates) {
+        const el = document.querySelector(sel);
+        if (el) { target = el; break; }
+      }
+      if (!target) target = document.body;
+
+      details = document.createElement('details');
+      details.id = 'atlas-exam-hints';
+      details.className = 'atlas-exam-card';
+      details.open = true;
+      details.innerHTML = `
+        <summary>
+          <span class="atlas-exam-sum-left">
+            <span>${EXAM_CFG.title}</span>
+            <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+          </span>
+          <span class="atlas-exam-chev"></span>
+        </summary>
+        <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+      `;
+      target.appendChild(details);
+    }
+
+    initClozeMode(details);
+    ensureJumpButtons(details);
+
+    if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
+      window.__atlasExamObserver = new MutationObserver(() => {
+        const d = document.getElementById('atlas-exam-hints');
+        if (d) ensureJumpButtons(d);
+      });
+      window.__atlasExamObserver.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => {
+        if (window.__atlasExamObserver) {
+          window.__atlasExamObserver.disconnect();
+          window.__atlasExamObserver = null;
+        }
+      }, 8000);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 250));
+})();
+</script>
+</body>
+</html>

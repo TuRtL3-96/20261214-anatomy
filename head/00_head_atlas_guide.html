@@ -173,10 +173,9 @@
     /* Tab Navigation */
     .tab-nav {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      overflow-x: auto;
       padding-bottom: 2px;
-      scrollbar-width: none;
     }
 
     .tab-nav::-webkit-scrollbar {
@@ -1253,7 +1252,6 @@
   </style>
 
 <style id="atlas-exam-hints-css">
-  /* Prevent flex-column fixed-height scroll containers (neck/01-08, vascular_lymph/02) from shrinking children to 0px */
   main.deck > *,
   main.controls-wrapper > *,
   #control-panel > * {
@@ -1313,6 +1311,82 @@
   .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
   .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
   .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  /* V7 Cloze Active Recall Toolbar */
+  .atlas-cloze-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .atlas-cloze-btn {
+    appearance: none;
+    background: #132038;
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .atlas-cloze-btn:hover { background: rgba(56, 189, 248, 0.26); color: #fff; }
+  .atlas-cloze-btn.active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .atlas-cloze-subbtn {
+    appearance: none;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .atlas-cloze-subbtn:hover { border-color: #38bdf8; color: #fff; }
+  .atlas-cloze-stat {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7dd3fc;
+    margin-left: auto;
+  }
+  .atlas-cloze-tip {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  /* Masked Cloze Pill */
+  .atlas-exam-card.cloze-on strong.cloze-item {
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 0 5px;
+    margin: 0 1px;
+    background: #1e293b;
+    color: transparent !important;
+    border: 1px dashed #38bdf8;
+    user-select: none;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item:hover {
+    background: #273752;
+    border-color: #7dd3fc;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(16, 185, 129, 0.75);
+    color: #a7f3d0 !important;
+    user-select: text;
+  }
   .atlas-exam-body {
     padding: 12px 14px 14px 14px;
     font-size: 12.5px;
@@ -1421,6 +1495,36 @@
     color: #78350f !important;
   }
   html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-cloze-bar {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+  }
+  html.atlas-light .atlas-cloze-btn {
+    background: #ffffff !important;
+    border-color: #0284c7 !important;
+    color: #0369a1 !important;
+  }
+  html.atlas-light .atlas-cloze-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+  }
+  html.atlas-light .atlas-cloze-subbtn {
+    background: #ffffff !important;
+    border-color: #94a3b8 !important;
+    color: #1e293b !important;
+  }
+  html.atlas-light .atlas-cloze-stat { color: #0369a1 !important; }
+  html.atlas-light .atlas-cloze-tip { color: #475569 !important; }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item {
+    background: #cbd5e1 !important;
+    border-color: #0284c7 !important;
+    color: transparent !important;
+  }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: #d1fae5 !important;
+    border-color: #059669 !important;
+    color: #065f46 !important;
+  }
   html.atlas-light .atlas-exam-sec {
     background: #ffffff !important;
     border-color: #cbd5e1 !important;
@@ -1466,11 +1570,11 @@
       <div class="header-top-row">
         <div class="brand-block">
           <h1>00｜頭頸與腦部 3D 解剖圖譜總目錄與記憶宮殿</h1>
-          <p>Master Index, Architecture Rationale &amp; Spatial Memory Palace (01–12)</p>
+          <p>Master Index, Architecture Rationale &amp; Spatial Memory Palace (01–14)</p>
         </div>
         <div class="header-actions">
           <div class="progress-widget" title="本機複習完成進度（自動存於 localStorage）">
-            <span id="progressText">已完成 0 / 12</span>
+            <span id="progressText">已完成 0 / 14</span>
             <div class="progress-bar-track">
               <div class="progress-bar-fill" id="progressBarFill"></div>
             </div>
@@ -1483,7 +1587,7 @@
 
       <nav class="tab-nav" aria-label="主功能分頁">
         <button class="tab-btn active" data-tab="palace" type="button">🗺️ 記憶宮殿地圖 (Memory Palace)</button>
-        <button class="tab-btn" data-tab="directory" type="button">📂 01–12 完整目錄 (File Directory)</button>
+        <button class="tab-btn" data-tab="directory" type="button">📂 01–14 完整目錄 (File Directory)</button>
         <button class="tab-btn" data-tab="rationale" type="button">🧠 為什麼這樣整理 (Why This Order)</button>
         <button class="tab-btn" data-tab="mnemonics" type="button">⚡ 全系列核心口訣 (Master Mnemonics)</button>
       </nav>
@@ -1526,7 +1630,7 @@
             </div>
           </div>
 
-          <svg class="palace-svg" viewBox="0 0 820 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="顱底地鐵與高樓記憶宮殿互動地圖">
+          <svg class="palace-svg" viewBox="0 0 820 725" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="顱底地鐵與高樓記憶宮殿互動地圖">
             <defs>
               <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" /></marker>
               <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" /></marker>
@@ -1563,6 +1667,8 @@
             <g class="svg-node" data-id="10"><rect class="node-ring" x="427" y="429" width="174" height="64" rx="12" fill="none" stroke="#10b981" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="431" y="433" width="166" height="56" rx="10" fill="#091f1a" stroke="#10b981" stroke-width="1.5" /><text x="442" y="453" fill="#10b981" font-size="11.5" font-weight="800">10｜★P 翼腭窩＋鼻竇</text><text x="442" y="473" fill="#f8fafc" font-size="12" font-weight="700">大岩→七通道→淚腺/鼻腔</text></g>
             <g class="svg-node" data-id="11"><rect class="node-ring" x="613" y="429" width="174" height="64" rx="12" fill="none" stroke="#10b981" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="617" y="433" width="166" height="56" rx="10" fill="#091f1a" stroke="#10b981" stroke-width="1.5" /><text x="628" y="453" fill="#10b981" font-size="11.5" font-weight="800">11｜★O 耳神經節＋TMJ</text><text x="628" y="473" fill="#f8fafc" font-size="12" font-weight="700">小岩→V3 耳顳→腮腺</text></g>
             <g class="svg-node" data-id="12"><rect class="node-ring" x="211" y="544" width="398" height="68" rx="13" fill="none" stroke="#a855f7" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="215" y="548" width="390" height="60" rx="10" fill="#1a1026" stroke="#a855f7" stroke-width="1.6" /><text x="233" y="570" fill="#a855f7" font-size="12" font-weight="800">12｜大腦深層 C 型迴旋宮＋頭皮 SCALP 考點 (Deep Brain)</text><text x="233" y="590" fill="#f8fafc" font-size="13" font-weight="700">腦室系統＋尾狀核＋海馬迴＋穹窿（冠狀／水平虛擬切片）</text></g>
+            <g class="svg-node" data-id="13"><rect class="node-ring" x="20" y="632" width="375" height="68" rx="13" fill="none" stroke="#a855f7" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="24" y="636" width="367" height="60" rx="10" fill="#1a1026" stroke="#a855f7" stroke-width="1.6" /><text x="40" y="658" fill="#c084fc" font-size="12" font-weight="800">13｜🆕 顱底內外面孔洞全景 (Skull Base Foramina)</text><text x="40" y="678" fill="#f8fafc" font-size="12.5" font-weight="700">S-R-O 蝶骨＋破裂孔軟骨＋內／下面翻轉實穿</text></g>
+            <g class="svg-node" data-id="14"><rect class="node-ring" x="415" y="632" width="385" height="68" rx="13" fill="none" stroke="#a855f7" stroke-width="2.5" filter="url(#glow-soft)" /><rect class="node-bg" x="419" y="636" width="377" height="60" rx="10" fill="#1a1026" stroke="#a855f7" stroke-width="1.6" /><text x="435" y="658" fill="#c084fc" font-size="12" font-weight="800">14｜🆕 鼻腔、副鼻竇與 Kiesselbach 五動脈</text><text x="435" y="678" fill="#f8fafc" font-size="12.5" font-weight="700">掀開三鼻甲看開口（鼻淚管下鼻道）＋流血動態</text></g>
           </svg>
         </div>
 
@@ -1582,7 +1688,7 @@
       </div>
 
       <div class="filter-bar" id="filterBar">
-        <button class="filter-pill active" data-filter="all" type="button">全部檔案 (15)</button>
+        <button class="filter-pill active" data-filter="all" type="button">全部檔案 (17)</button>
         <button class="filter-pill" data-filter="stage1" type="button">第 1 階段｜中樞與總網</button>
         <button class="filter-pill" data-filter="stage2" type="button">第 2 階段｜中顱窩與眼眶</button>
         <button class="filter-pill" data-filter="stage3" type="button">第 3 階段｜岩部與微觀骨縫</button>
@@ -1766,11 +1872,13 @@
         { id: '05', stage: 'stage2', stageLabel: '第 2 階段｜前路：威利氏環 → 海綿竇 → 眼眶', color: 'amber', name: '動眼神經三角與小腦天幕', en: 'Oculomotor Triangle & Tentorium 3D', filename: '05_oculomotor_triangle_3d.html', shortDesc: '海綿竇屋頂入口：前後岩床皺襞交錯、CN III 穿袖套、硬腦膜皺襞與感覺神經', imagery: '海綿竇正上方三角形天窗：小腦天幕附前後床突，CN III 穿中央硬腦膜袖套，CN IV 貼游離緣。', mnemonics: '天幕後緣橫竇／岩部上岩竇；小腦鐮內為枕竇；硬腦膜感覺 V1–V3+X+C1–C3（不含 XI）。', prevNext: '承接 04 威利氏環 → 往下掀頂進入 06 海綿竇', cpso: 'CN III 副交感節前纖維隨主幹穿過此屋頂入口' },
         { id: '06', stage: 'stage2', stageLabel: '第 2 階段｜前路：威利氏環 → 海綿竇 → 眼眶', color: 'amber', name: '海綿竇內部層次與靜脈竇交通', en: 'Cavernous Sinus Internal Layers 3D', filename: '06_cavernous_sinus_3d.html', shortDesc: '掀開屋頂往內看：外側壁 3-4-V1-V2、腔內 ICA＋CN VI、眼動脈不穿海綿竇與感染逆流', imagery: '掀開 05 屋頂潛入靜脈池：壁掛 3-4-V1-V2、腔泡 ICA+CN VI；上唇與上排後牙感染可無瓣膜逆流。', mnemonics: '眼動脈不穿海綿竇！上岩竇→橫竇、下岩竇→IJV；SSS 轉右橫竇、直竇轉左橫竇。', prevNext: '承接 05 屋頂 → 往前穿過眶上裂進入 07 眼眶', cpso: 'ICA 表面纏繞交感神經叢，與外側壁 CN III 副交感並行往前' },
         { id: '07', stage: 'stage2', stageLabel: '第 2 階段｜前路：威利氏環 → 海綿竇 → 眼眶', color: 'amber', name: '眼眶、總腱環、眼外肌與睫狀節', en: 'Orbit, Annulus of Zinn & Ciliary Ganglion 3D', filename: '07_orbit_ciliary_ganglion_3d.html', shortDesc: '★C 睫狀神經節＋LFT 環外分流＋眼眶 90°/45°/0° 軸線＋Intorsion 與九方位注視考點', imagery: '7 塊眶骨無下頷骨；總腱環外 LFT+SOV；前後軸內旋 Intorsion=SR+SO；CN III 下支入 ★C 換元。', mnemonics: '外側壁 90°、眶軸 45°、視軸與內壁平行；Intorsion=SR+SO；眶下動脈屬上頷動脈非眼動脈。', prevNext: '承接 06 海綿竇 → 前路終點（對照 10 翼腭窩傳來的淚腺借道）', cpso: '★C 打卡點｜Ciliary Ganglion（CN III 下支 → 短睫狀神經 → 瞳孔括約肌、睫狀肌）' },
-        { id: '08', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '橋腦小腦角與內聽道四象限', en: 'CPA & Internal Acoustic Meatus 3D', filename: '08_cpa_iam_3d.html', shortDesc: '側路入口：水平脊與 Bill's bar、Seven-Up Coke-Down、聽神經瘤與岩部骨折考點', imagery: '顳骨岩部四格十字窗：前上 7-Up (CN VII)、前下 Coke-Down (耳蝸)、後兩格前庭。', mnemonics: 'Seven-Up, Coke-Down；岩部粉碎性骨折傷味覺/唾液/表情，絕非 Ataxia（小腦/背柱問題）。', prevNext: '承接 01 橋延溝 → 往顳骨深處銜接 09 中耳鼓室', cpso: 'CN VII 副交感由此進入顳骨，於膝狀神經節（感覺節不換元）分出大岩神經' },
+        { id: '08', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '橋腦小腦角與內聽道四象限', en: 'CPA & Internal Acoustic Meatus 3D', filename: '08_cpa_iam_3d.html', shortDesc: '側路入口：水平脊與 Bill\'s bar、Seven-Up Coke-Down、聽神經瘤與岩部骨折考點', imagery: '顳骨岩部四格十字窗：前上 7-Up (CN VII)、前下 Coke-Down (耳蝸)、後兩格前庭。', mnemonics: 'Seven-Up, Coke-Down；岩部粉碎性骨折傷味覺/唾液/表情，絕非 Ataxia（小腦/背柱問題）。', prevNext: '承接 01 橋延溝 → 往顳骨深處銜接 09 中耳鼓室', cpso: 'CN VII 副交感由此進入顳骨，於膝狀神經節（感覺節不換元）分出大岩神經' },
         { id: '09', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '中耳鼓室（耳蝸修正版）與內耳迷路', en: 'Middle Ear, Facial Canal & Inner Ear 3D', filename: '09_middle_ear_tympanic_3d.html', shortDesc: '✅耳蝸修正版｜外牆 7 鼓索 vs. 內牆 9 鼓室＋鐙骨肌聽覺過敏＋骨/膜迷路對照', imagery: '45° 扁斜中耳房：鐙骨底貼卵圓窗、錘骨柄貼鼓膜；光錐前下、切開選下方；骨迷路 canal 包膜迷路 duct。', mnemonics: '7 貼外牆過路、9 鋪內牆本地戶；聽覺過敏＝鐙骨肌 (VII)；大岩不在中耳、小岩不在內耳。', prevNext: '承接 08 內聽道 → 沿大岩進 10 翼腭窩 (★P)、沿小岩進 11 耳神經節 (★O)', cpso: '★S 通道點｜Chorda tympani 經岩鼓裂併入 V3 舌神經 → 下頷下神經節' },
         { id: '10', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '雙側翼腭窩 (★P) 與鼻腔副鼻竇', en: 'Pterygopalatine Fossa, PPG & Nasal Cavity 3D', filename: '10_pterygopalatine_fossa_3d.html', shortDesc: '接續 CN VII 大岩→翼管神經：七大通道＋★P 翼腭節＋副鼻竇開口與鼻腔五動脈', imagery: '三層骨縫漏斗（翼上頷裂→翼腭窩→蝶腭孔）：7 通道連 6 區；順手釘死鼻淚管開下鼻道與 Kiesselbach 五動脈。', mnemonics: '先收完 CN VII（C→P→O 順序）！不通視神經管/卵圓孔/棘孔/前顱窩；不管腮腺/舌/喉咽/瞳孔。', prevNext: '承接 09 中耳大岩神經 → 經翼上頷裂往外無縫銜接 11 顳下窩與耳神經節', cpso: '★P 打卡點｜Pterygopalatine Ganglion（CN VII 上路 → 淚腺、鼻腺、腭腺）' },
         { id: '11', stage: 'stage3', stageLabel: '第 3 階段｜側路：內聽道 → 中耳 → 翼腭窩(★P) → 耳節(★O)', color: 'emerald', name: '雙側耳神經節 (★O)、顳下窩與 TMJ', en: 'Otic Ganglion, ITF, TMJ & Parotid 3D', filename: '11_otic_ganglion_3d.html', shortDesc: '接續 CN IX 小岩神經：卵圓孔下 ★O 耳節＋耳顳神經夾 MMA＋TMJ/咀嚼肌/腮腺三明治', imagery: '卵圓孔正下方（顱外）換乘站：小岩進 ★O 搭耳顳神經（夾 MMA）去腮腺；腮腺淺到深 N-V-A。', mnemonics: '蝶下頷韌帶→小舌、莖突下頷→下頷角；翼外肌前引開口；頰肌歸 VII；乳齒 20 顆無前臼齒。', prevNext: '承接 09 小岩神經與 10 翼上頷裂 → 完成顱底 C-P-S-O 全部拼圖', cpso: '★O 打卡點｜Otic Ganglion（CN IX → V3 耳顳神經 → 腮腺）' },
-        { id: '12', stage: 'stage4', stageLabel: '第 4 階段｜大腦深層 C 型系統與頭皮腦膜', color: 'violet', name: '腦室系統、邊緣 C 型與 SCALP 考點', en: 'Ventricles, Limbic C-Arch & Scalp 3D', filename: '12_ventricles_limbic_3d.html', shortDesc: '側腦室骨架＋尾狀核＋海馬迴＋穹窿 C 型嵌套＋基底核陷阱＋頭皮 SCALP 五層考點', imagery: '大腦深處 C 型迴旋密室，順手收尾基底核（非副交感節）與頭皮 SCALP 五層考點。', mnemonics: 'Basal ganglia 是運動灰質不是副交感節；Scalp proper＝S+C+A；後半頭皮 C2–C3 非三叉。', prevNext: '頭部顱底系列 (01–11) 封閉後的大腦深層收尾篇', cpso: '獨立進階模組（內附 Basal ganglia 陷阱與 SCALP 五層速查）' }
+        { id: '12', stage: 'stage4', stageLabel: '第 4 階段｜大腦深層 C 型系統與頭皮腦膜', color: 'violet', name: '腦室系統、邊緣 C 型與 SCALP 考點', en: 'Ventricles, Limbic C-Arch & Scalp 3D', filename: '12_ventricles_limbic_3d.html', shortDesc: '側腦室骨架＋尾狀核＋海馬迴＋穹窿 C 型嵌套＋基底核陷阱＋頭皮 SCALP 五層考點', imagery: '大腦深處 C 型迴旋密室，順手收尾基底核（非副交感節）與頭皮 SCALP 五層考點。', mnemonics: 'Basal ganglia 是運動灰質不是副交感節；Scalp proper＝S+C+A；後半頭皮 C2–C3 非三叉。', prevNext: '頭部顱底系列 (01–11) 封閉後的大腦深層收尾篇', cpso: '獨立進階模組（內附 Basal ganglia 陷阱與 SCALP 五層速查）' },
+        { id: '13', stage: 'stage4', stageLabel: '第 4 階段｜頭部空間拼圖補完', color: 'violet', name: '🆕 顱底內外面孔洞全景 3D', en: 'Skull Base Foramina & Cranial Fossae 3D', filename: '13_skull_base_foramina_3d.html', shortDesc: '三階顱底骨地形＋15 大孔洞與神經血管實穿路徑＋內面觀／下面觀一鍵翻轉', imagery: '把前、中、後三階顱底變成透明立體機場：Standing Room Only 排成階梯，翻到底下立刻對出頸動脈管、莖乳孔與頸靜脈孔。', mnemonics: 'Standing Room Only (SOF / Rotundum / Ovale)＋Spinosum；Foramen Lacerum 被軟骨填塞無神經穿過！', prevNext: '橫向總結 01–11 所有腦神經與血管的出顱孔洞', cpso: '可獨立切看大岩神經裂口、卵圓孔、岩鼓裂與頸靜脈孔' },
+        { id: '14', stage: 'stage4', stageLabel: '第 4 階段｜頭部空間拼圖補完', color: 'violet', name: '🆕 鼻腔、副鼻竇與 Kiesselbach 3D', en: 'Nasal Cavity, Paranasal Sinuses & Epistaxis 3D', filename: '14_nasal_cavity_paranasal_sinuses_3d.html', shortDesc: '一鍵掀開三片鼻甲看四大副鼻竇與下鼻道鼻淚管開口＋鼻中隔 Kiesselbach 五動脈流光', imagery: '側面剖開鼻腔：掀開上中下三片貝殼狀鼻甲，直接看見篩泡、半月裂孔與獨開下鼻道的藍色鼻淚管；切到鼻中隔直擊 LEGS 五動脈匯流流鼻血！', mnemonics: '蝶隱窩、上後篩、中道全包、下道只流眼淚；Kiesselbach 口訣 LEGS（不含下唇與小腭動脈）。', prevNext: '完美銜接 10 翼腭窩（蝶腭孔）與 07 眼眶（四周副鼻竇與鼻淚管）', cpso: '涵蓋翼腭窩蝶腭孔入鼻腔之副交感呼吸上皮與鼻中隔供血' }
       ];
 
       const SUPPORT_FILES = [
@@ -2379,14 +2487,13 @@
     btn.type = 'button';
     btn.className = 'atlas-exam-jump-btn';
     btn.dataset.examJumpRole = extraRole;
-    btn.textContent = '📝 考點提示';
-    btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+    btn.textContent = '📝 考點＆挖空自測';
+    btn.title = '快速跳轉本頁歷屆考古題重點提示（支援遮字挖空主動回想）';
     btn.addEventListener('click', () => jumpToExamCard(details));
     return btn;
   }
 
   function ensureJumpButtons(details) {
-    // 1. Place in search bar (.atlas-usearch-bar / .neck-search-bar / #chip-search-input parent) if present
     const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
     if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
       searchBar.appendChild(makeJumpBtn(details, 'search'));
@@ -2396,7 +2503,6 @@
         chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
       }
     }
-    // 2. Also ensure a visible top jump button in header-actions (especially helpful on neck/01-08 & guide pages)
     const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
     const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
     if (!hasSearchBtn || isNeck3D) {
@@ -2405,6 +2511,73 @@
         hdr.appendChild(makeJumpBtn(details, 'header'));
       }
     }
+  }
+
+  function initClozeMode(details) {
+    const body = details.querySelector('.atlas-exam-body');
+    if (!body || body.querySelector('.atlas-cloze-bar')) return;
+
+    const strongs = Array.from(body.querySelectorAll('.atlas-exam-sec li strong, .atlas-exam-mnemonic li strong, .atlas-exam-tbl td strong'));
+    strongs.forEach(st => {
+      st.classList.add('cloze-item');
+      st.title = '遮字模式下點擊可揭曉／重遮';
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'atlas-cloze-bar';
+    bar.innerHTML = `
+      <button type="button" class="atlas-cloze-btn" data-clz="toggle">🫣 遮字挖空自測 (Cloze): OFF</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="reveal" style="display:none;">👁 全部揭曉</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="hide" style="display:none;">🔄 全部重遮</button>
+      <span class="atlas-cloze-tip" data-clz="tip">開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！</span>
+      <span class="atlas-cloze-stat" data-clz="stat" style="display:none;"></span>
+    `;
+    body.insertBefore(bar, body.firstChild);
+
+    const toggleBtn = bar.querySelector('[data-clz="toggle"]');
+    const revBtn = bar.querySelector('[data-clz="reveal"]');
+    const hidBtn = bar.querySelector('[data-clz="hide"]');
+    const tipEl = bar.querySelector('[data-clz="tip"]');
+    const statEl = bar.querySelector('[data-clz="stat"]');
+    let isCloze = false;
+
+    function updateStat() {
+      const rev = strongs.filter(s => s.classList.contains('revealed')).length;
+      statEl.textContent = `已揭曉 ${rev} / ${strongs.length}`;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      isCloze = !isCloze;
+      details.classList.toggle('cloze-on', isCloze);
+      toggleBtn.classList.toggle('active', isCloze);
+      toggleBtn.textContent = isCloze ? '🫣 遮字挖空自測 (Cloze): ON' : '🫣 遮字挖空自測 (Cloze): OFF';
+      revBtn.style.display = isCloze ? '' : 'none';
+      hidBtn.style.display = isCloze ? '' : 'none';
+      statEl.style.display = isCloze ? '' : 'none';
+      tipEl.textContent = isCloze ? '點擊任意灰塊揭曉答案（再點一次可重新遮住）' : '開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！';
+      if (isCloze) {
+        strongs.forEach(s => s.classList.remove('revealed'));
+        updateStat();
+      }
+    });
+
+    revBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.add('revealed'));
+      updateStat();
+    });
+
+    hidBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.remove('revealed'));
+      updateStat();
+    });
+
+    body.addEventListener('click', e => {
+      if (!isCloze) return;
+      const item = e.target.closest('strong.cloze-item');
+      if (!item) return;
+      item.classList.toggle('revealed');
+      updateStat();
+    });
   }
 
   function buildAndMount() {
@@ -2457,9 +2630,9 @@
       target.appendChild(details);
     }
 
+    initClozeMode(details);
     ensureJumpButtons(details);
 
-    // Watch for async module-injected .neck-search-bar / .atlas-usearch-bar
     if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
       window.__atlasExamObserver = new MutationObserver(() => {
         const d = document.getElementById('atlas-exam-hints');

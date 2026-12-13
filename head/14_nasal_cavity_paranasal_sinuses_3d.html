@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>14_nasal_cavity_paranasal_sinuses_3d — Nasal Cavity, Paranasal Sinuses &amp; Kiesselbach's Area 3D</title>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #080d16;
+      --bg-card: #0e1626;
+      --bg-chip: #121d30;
+      --border: #1e2d45;
+      --border-strong: #334a6e;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
+      background: var(--bg-canvas); color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    }
+    #viewport-wrap { flex: 0 0 52dvh; height: 52dvh; min-height: 220px; width: 100%; position: relative; background: var(--bg-canvas); border-bottom: 1px solid var(--border); }
+    #canvas-container { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #canvas-container:active { cursor: grabbing; }
+    #panel-scroll { flex: 1 1 48dvh; min-height: 0; overflow-y: auto; overflow-x: hidden; background: var(--bg-panel); padding: 14px 16px 28px; -webkit-overflow-scrolling: touch; }
+    .panel-inner { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .header-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 15px; }
+    .header-bar h1 { font-size: 1.05rem; font-weight: 800; color: #fff; }
+    .header-bar .sub { font-size: 0.78rem; color: var(--text-sub); margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .control-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+    .row-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .row-label { font-size: 11px; font-weight: 800; color: var(--cyan); min-width: 88px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .pill-btn { appearance: none; background: var(--bg-chip); border: 1px solid var(--border-strong); color: #e2e8f0; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.14s ease; }
+    .pill-btn:hover { border-color: var(--cyan); color: #fff; }
+    .pill-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #fff; }
+    .pill-btn.active-amber { background: rgba(245, 158, 11, 0.22); border-color: var(--amber); color: #fef3c7; }
+    .pill-btn.active-emerald { background: rgba(16, 185, 129, 0.22); border-color: var(--emerald); color: #d1fae5; }
+    .pill-btn.active-rose { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #ffe4e6; }
+    .btn-download { background: linear-gradient(135deg, #0284c7, #0d9488); border: 1px solid rgba(56, 189, 248, 0.6); color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .detail-card { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 12px; padding: 13px 15px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .detail-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+    .detail-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
+    .detail-zh { font-size: 0.82rem; color: var(--cyan); font-weight: 600; }
+    .detail-box { background: rgba(8, 13, 22, 0.72); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; line-height: 1.55; color: #cbd5e1; }
+    .detail-box strong { display: block; font-size: 11px; color: var(--amber); margin-bottom: 3px; }
+    .atlas-usearch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: #0b1120; border: 1px solid var(--border); border-radius: 10px; }
+    .atlas-usearch-input { flex: 1 1 200px; min-width: 150px; background: #050810; border: 1px solid var(--border-strong); color: #f1f5f9; border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none; }
+    .atlas-usearch-input:focus { border-color: var(--cyan); }
+    .atlas-usearch-cnt { font-size: 11px; color: var(--text-sub); font-weight: 700; padding: 0 4px; }
+    .atlas-usearch-btn { appearance: none; background: #162238; border: 1px solid #334155; color: #e2e8f0; border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .atlas-usearch-btn:hover { border-color: var(--cyan); color: #fff; }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #a7f3d0; }
+    .groups-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .group-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; }
+    .group-title { font-size: 12px; font-weight: 800; color: #e2e8f0; margin-bottom: 8px; }
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 7px; }
+    .struct-chip { display: flex; align-items: stretch; background: var(--bg-chip); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; transition: all 0.14s ease; }
+    .struct-chip.selected { border-color: var(--cyan); background: rgba(56, 189, 248, 0.16); }
+    .struct-chip.is-hidden { opacity: 0.45; }
+    .struct-chip.filtered-out { display: none !important; }
+    .chip-main { flex: 1; display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; background: transparent; border: none; color: inherit; text-align: left; cursor: pointer; }
+    .chip-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+    .chip-en { font-size: 11.5px; font-weight: 700; color: #f8fafc; line-height: 1.25; }
+    .chip-zh { font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
+    .chip-eye { width: 32px; background: rgba(15, 23, 42, 0.55); border: none; border-left: 1px solid var(--border); color: #cbd5e1; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+    .chip-eye.off { color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+    html.atlas-light, html.atlas-light body { background: #f1f5f9 !important; color: #0f172a !important; }
+    html.atlas-light #viewport-wrap { background: #e6ecf2 !important; border-bottom-color: #cbd5e1 !important; }
+    html.atlas-light #panel-scroll { background: #f1f5f9 !important; }
+    html.atlas-light .header-bar, html.atlas-light .control-card, html.atlas-light .detail-card, html.atlas-light .group-card, html.atlas-light .atlas-usearch-bar { background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+    html.atlas-light .header-bar h1, html.atlas-light .detail-title, html.atlas-light .group-title, html.atlas-light .chip-en { color: #0f172a !important; }
+    html.atlas-light .detail-box { background: #f8fafc !important; border-color: #cbd5e1 !important; color: #1e293b !important; }
+    html.atlas-light .detail-box strong { color: #b45309 !important; }
+    html.atlas-light .pill-btn, html.atlas-light .struct-chip, html.atlas-light .atlas-usearch-btn, html.atlas-light .atlas-usearch-input { background: #f8fafc !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+    html.atlas-light .pill-btn.active, html.atlas-light .struct-chip.selected { background: #e0f2fe !important; border-color: #0284c7 !important; color: #0369a1 !important; }
+    html.atlas-light .chip-eye { background: #f1f5f9 !important; border-left-color: #cbd5e1 !important; color: #334155 !important; }
+    html.atlas-light .chip-eye.off { background: #fee2e2 !important; color: #b91c1c !important; }
+  </style>
+  <style id="atlas-exam-hints-css">
+  main.deck > *,
+  main.controls-wrapper > *,
+  #control-panel > * {
+    flex-shrink: 0 !important;
+  }
+  .atlas-exam-card {
+    display: block !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px 0 24px 0 !important;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: visible !important;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card[open] > summary {
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  /* V7 Cloze Active Recall Toolbar */
+  .atlas-cloze-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .atlas-cloze-btn {
+    appearance: none;
+    background: #132038;
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .atlas-cloze-btn:hover { background: rgba(56, 189, 248, 0.26); color: #fff; }
+  .atlas-cloze-btn.active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .atlas-cloze-subbtn {
+    appearance: none;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .atlas-cloze-subbtn:hover { border-color: #38bdf8; color: #fff; }
+  .atlas-cloze-stat {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7dd3fc;
+    margin-left: auto;
+  }
+  .atlas-cloze-tip {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  /* Masked Cloze Pill */
+  .atlas-exam-card.cloze-on strong.cloze-item {
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 0 5px;
+    margin: 0 1px;
+    background: #1e293b;
+    color: transparent !important;
+    border: 1px dashed #38bdf8;
+    user-select: none;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item:hover {
+    background: #273752;
+    border-color: #7dd3fc;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(16, 185, 129, 0.75);
+    color: #a7f3d0 !important;
+    user-select: text;
+  }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-cloze-bar {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+  }
+  html.atlas-light .atlas-cloze-btn {
+    background: #ffffff !important;
+    border-color: #0284c7 !important;
+    color: #0369a1 !important;
+  }
+  html.atlas-light .atlas-cloze-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+  }
+  html.atlas-light .atlas-cloze-subbtn {
+    background: #ffffff !important;
+    border-color: #94a3b8 !important;
+    color: #1e293b !important;
+  }
+  html.atlas-light .atlas-cloze-stat { color: #0369a1 !important; }
+  html.atlas-light .atlas-cloze-tip { color: #475569 !important; }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item {
+    background: #cbd5e1 !important;
+    border-color: #0284c7 !important;
+    color: transparent !important;
+  }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: #d1fae5 !important;
+    border-color: #059669 !important;
+    color: #065f46 !important;
+  }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+</style>
+</head>
+<body>
+  <div id="viewport-wrap"><div id="canvas-container" aria-label="Interactive 3D Nasal Cavity and Paranasal Sinuses"></div></div>
+  <div id="panel-scroll">
+    <div class="panel-inner">
+      <div class="header-bar">
+        <div>
+          <h1>14 · Nasal Cavity, Paranasal Sinuses &amp; Kiesselbach's Area 3D (鼻腔、副鼻竇開口與鼻出血)</h1>
+          <div class="sub">一鍵掀開三片鼻甲看 4 大副鼻竇與下鼻道鼻淚管開口 ＋ 鼻中隔 Kiesselbach 五動脈動態脈衝</div>
+        </div>
+        <div class="header-actions">
+          <button class="pill-btn" id="btn-theme-inline" type="button">🌙 黑底 (切白底)</button>
+          <button class="btn-download" id="btn-download-html" type="button">⬇ 下載 14_nasal_cavity_paranasal_sinuses_3d.html</button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="row-group">
+          <span class="row-label">Dissection 模式</span>
+          <button class="pill-btn active" data-mode="peel_conchae" type="button">🔍 掀開鼻甲看所有開口 (Meatus &amp; Ostia)</button>
+          <button class="pill-btn" data-mode="lateral_intact" type="button">🐚 完整外側壁三鼻甲 (Conchae Intact)</button>
+          <button class="pill-btn" data-mode="septum_bleed" type="button">🩸 鼻中隔＋Kiesselbach 五動脈</button>
+          <button class="pill-btn" data-mode="sinuses_orbit" type="button">🫧 眼眶四周 4 大副鼻竇全景</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Camera 視角</span>
+          <button class="pill-btn active" data-cam="sagittal" type="button">矢狀側面觀 (Sagittal)</button>
+          <button class="pill-btn" data-cam="anterior" type="button">前方犬齒窩觀 (Anterior / Canine Fossa)</button>
+          <button class="pill-btn" data-cam="oblique" type="button">前內斜角立體觀 (3/4 Oblique)</button>
+          <button class="pill-btn" data-cam="posterior" type="button">後鼻孔與犁骨觀 (Posterior Choana)</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Display 顯示</span>
+          <button class="pill-btn" id="btn-solo" type="button">🎯 Solo 獨顯: OFF</button>
+          <button class="pill-btn active-emerald" id="btn-pulse" type="button">🩸 動態血流／引流脈衝: ON</button>
+          <button class="pill-btn" id="btn-axes" type="button">Axes 軸向: OFF</button>
+          <button class="pill-btn" id="btn-grid" type="button">Grid 網格: OFF</button>
+        </div>
+      </div>
+
+      <div class="detail-card" id="detail-card">
+        <div class="detail-head">
+          <span class="detail-title" id="det-en">Peel Conchae Mode — Meatuses &amp; Sinus Ostia Exposed</span>
+          <span class="detail-zh" id="det-zh">目前呈半透明鼻甲模式：直接透視各副鼻竇開口與下鼻道鼻淚管！</span>
+        </div>
+        <div class="detail-box"><strong>Anatomical Opening / Location 位置與開口</strong><span id="det-loc">由上往下：蝶篩隱窩 (蝶竇) → 上鼻道 (後篩竇) → 中鼻道 (額竇、前/中篩竇、上頷竇半月裂孔) → 下鼻道 (唯獨鼻淚管！)。</span></div>
+        <div class="detail-box"><strong>Blood &amp; Nerve Supply 血管與神經</strong><span id="det-nv">鼻腔五動脈 (LEGS)：前後篩 (眼動脈)、蝶腭、大腭 (上頷動脈)、上唇鼻中隔支 (顏面動脈)；呼吸上皮＝前上 V1、後下 V2＋翼管神經。</span></div>
+        <div class="detail-box"><strong>High-Yield Exam Pearl 歷屆考點</strong><span id="det-pearl">點「🩸 鼻中隔＋Kiesselbach 五動脈」看五條動脈匯聚於鼻中隔前下方！下唇動脈與小腭動脈絕不供應鼻腔。</span></div>
+      </div>
+
+      <div class="atlas-usearch-bar" id="search-bar">
+        <input type="text" class="atlas-usearch-input" id="search-input" placeholder="🔍 搜尋鼻竇、鼻道、鼻淚管、動脈（如 maxillary、nasolacrimal、vomer、kiesselbach...）" />
+        <span class="atlas-usearch-cnt" id="search-cnt"></span>
+        <button type="button" class="atlas-usearch-btn" data-act="only">🎯 只顯搜尋</button>
+        <button type="button" class="atlas-usearch-btn accent" data-act="add">＋加入顯示</button>
+        <button type="button" class="atlas-usearch-btn" data-act="hide">－隱藏搜尋</button>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="alloff">🙈 全隱</button>
+        <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+      </div>
+
+      <div class="groups-wrap" id="groups-wrap"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const GROUPS = [
+      { id: 'sinuses', title: '1. Four Paranasal Sinuses & Orbit Reference (四大副鼻竇與眼眶)' },
+      { id: 'meatus',  title: '2. Lateral Nasal Wall: Conchae, Meatuses & Drainage Ostia (鼻甲、鼻道與開口)' },
+      { id: 'septum',  title: '3. Nasal Septum & Kiesselbach\'s 5 Arteries (鼻中隔與鼻出血五動脈)' },
+      { id: 'nerves',  title: '4. Olfactory vs. Respiratory Epithelium Innervation (嗅區與呼吸上皮神經)' }
+    ];
+
+    const ITEMS = [
+      // Sinuses
+      { id: 'frontal_sinus', group: 'sinuses', color: '#38bdf8', en: 'Frontal Sinus', zh: '額竇（經額鼻管→中鼻道）', loc: 'Above orbit inside Frontal Bone; drains via Frontonasal Duct → Ethmoidal Infundibulum / Semilunar Hiatus (Middle Meatus).', nv: 'Innervated by Supraorbital Nerve (CN V1); blood via Supraorbital & Anterior Ethmoidal Arteries.', pearl: 'M105C-80/81：出生時容積幾乎為 0（不存在），約 7 歲後才顯影！講義另列開口於半月裂孔。' },
+      { id: 'ethmoid_sinus', group: 'sinuses', color: '#34d399', en: 'Ethmoidal Air Cells (Ant / Mid / Post)', zh: '篩竇（前中→中鼻道；後→上鼻道）', loc: 'Medial wall of Orbit (between orbit & upper nasal cavity). Anterior → Infundibulum; Middle → Ethmoidal Bulla; Posterior → Superior Meatus.', nv: 'Anterior & Posterior Ethmoidal Nerves (CN V1) & Arteries (from Ophthalmic a.).', pearl: '篩骨紙板極薄，篩竇炎最易穿破內側壁擴散入眼眶！' },
+      { id: 'sphenoid_sinus', group: 'sinuses', color: '#a855f7', en: 'Sphenoid Sinus', zh: '蝶竇（開於蝶篩隱窩）', loc: 'Body of Sphenoid Bone directly below Sella Turcica (Pituitary) & medial to Cavernous Sinus; opens into Sphenoethmoidal Recess.', nv: 'Posterior Ethmoidal Nerve (V1) & Orbital branches of PPG (V2).', pearl: 'BM110C-11：蝶竇開於 Sphenoethmoidal Recess（比上鼻道更高更後），絕非 Superior Meatus！' },
+      { id: 'maxillary_sinus', group: 'sinuses', color: '#f59e0b', en: 'Maxillary Sinus & Canine Fossa', zh: '上頷竇（半月裂孔開口）＆ 犬齒窩', loc: 'Largest sinus, directly below Orbit; opens HIGH on its medial wall into Semilunar Hiatus (Middle Meatus). Anterior wall = Canine Fossa.', nv: 'Superior Alveolar Nerves (CN V2); mucosal ostium anesthetized by blocking Pterygopalatine Ganglion (M105C-82).', pearl: 'M105C-11：從 Canine Fossa (犬齒窩) 鑽洞即進入上頷竇；開口偏高故直立時不易排膿！' },
+      { id: 'orbit_shell', group: 'sinuses', color: '#94a3b8', en: 'Orbit Outline Reference', zh: '眼眶輪廓參考（四面被副鼻竇包圍）', loc: 'Surrounded superiorly by Frontal, inferiorly by Maxillary, medially by Ethmoid, posteromedially by Sphenoid sinus.', nv: 'Reference landmark showing M105C-87 sinus-to-orbit spread pathways.', pearl: 'M105C-87：額、上頷、篩、蝶四組副鼻竇「全部」緊鄰眼眶！' },
+      // Lateral wall & drainage
+      { id: 'conchae', group: 'meatus', color: '#cbd5e1', en: 'Superior, Middle & Inferior Nasal Conchae', zh: '上／中／下三片鼻甲（半透明可掀開）', loc: 'Curved scrolls on Lateral Nasal Wall (Superior & Middle = Ethmoid bone; Inferior Concha = independent bone).', nv: 'Increases mucosal surface area to warm & humidify air.', pearl: '掀開三片鼻甲後，即可清楚看見每一片底下的同名鼻道與開口！' },
+      { id: 'sphenoeth_recess', group: 'meatus', color: '#c084fc', en: 'Sphenoethmoidal Recess & Ostium', zh: '蝶篩隱窩（蝶竇唯一出口）', loc: 'Small recess superoposterior to Superior Concha receiving Sphenoid Sinus drainage.', nv: 'Posterior lateral nasal & sphenopalatine branches.', pearl: '由上往下背的第一站：Sphenoethmoidal Recess → Sphenoid Sinus。' },
+      { id: 'middle_meatus_hiatus', group: 'meatus', color: '#fbbf24', en: 'Middle Meatus: Ethmoidal Bulla & Semilunar Hiatus', zh: '中鼻道：篩泡 ＋ 半月裂孔（最忙的排污站）', loc: 'Beneath Middle Concha: bulging Ethmoidal Bulla (Middle Ethmoidal) above curved Semilunar Hiatus (Frontal, Anterior Ethmoidal, Maxillary Sinus).', nv: 'V2 Posterior Lateral Nasal Nerves (from PPG).', pearl: 'M108C-28 / BM110C-11：上頷竇標準開口於 Semilunar Hiatus！' },
+      { id: 'nasolacrimal', group: 'meatus', color: '#06b6d4', en: 'Nasolacrimal Duct (Inferior Meatus!)', zh: '鼻淚管（獨自開在下鼻道！）', loc: 'Descends from Lacrimal Sac at medial orbit directly into the anterior part of Inferior Meatus.', nv: 'Carries tears into nasal cavity (why crying causes a runny nose).', pearl: 'BM109C-11 / BM110C-11 必殺陷阱：下鼻道沒有副鼻竇，只開 Nasolacrimal Duct！絕非上鼻道！' },
+      // Septum & Kiesselbach
+      { id: 'septum_bones', group: 'septum', color: '#e2e8f0', en: 'Nasal Septum (Ethmoid + Vomer + Cartilage)', zh: '鼻中隔（篩骨垂直板＋犁骨＋軟骨）', loc: 'Midline partition: Perpendicular Plate of Ethmoid (posterosuperior), Vomer (posteroinferior — free edge divides Choanae!), Septal Cartilage (anterior).', nv: 'Temporal bone has ZERO contribution to nasal cavity (M108C-27)!', pearl: 'M105C-86：鼻中隔最後方由 Vomer (犁骨) 構成！' },
+      { id: 'kiesselbach_zone', group: 'septum', color: '#f43f5e', en: 'Kiesselbach\'s Area (Little\'s Area)', zh: '基氏動脈叢（90% 流鼻血位置）', loc: 'Anteroinferior quadrant of Nasal Septum where 5 arterial branches anastomose superficially.', nv: 'Receives LEGS: Superior Labial, Ant/Post Ethmoidal, Greater Palatine, Sphenopalatine arteries.', pearl: 'M105C-84/88：被打鼻子流鼻血 90% 來自鼻中隔前下方 Kiesselbach\'s Area！' },
+      { id: 'ethmoidal_aa', group: 'septum', color: '#ef4444', en: 'Anterior & Posterior Ethmoidal Arteries (ICA)', zh: '前／後篩動脈（來自眼動脈 ICA）', loc: 'Descend through cribriform roof from Ophthalmic Artery onto anterosuperior septum & lateral wall.', nv: 'ICA contribution to nasal blood supply (2 of the 5 nasal arteries).', pearl: '五動脈中唯二來自 ICA (Ophthalmic a.) 的分支！' },
+      { id: 'sphenopalatine_a', group: 'septum', color: '#dc2626', en: 'Sphenopalatine & Greater Palatine Arteries (Maxillary)', zh: '蝶腭動脈 ＆ 大腭動脈（來自上頷動脈）', loc: 'Sphenopalatine enters via Sphenopalatine Foramen (posterior); Greater Palatine ascends through Incisive Canal into anteroinferior septum!', nv: 'Maxillary Artery (ECA) contribution (2 of the 5 nasal arteries).', pearl: 'BM113-17 必考陷阱：Greater Palatine a. 有供應鼻腔，但 Lesser Palatine a. 只去軟腭不進鼻腔！' },
+      { id: 'sup_labial_a', group: 'septum', color: '#fb7185', en: 'Septal Branch of Superior Labial Artery (Facial)', zh: '上唇動脈鼻中隔支（來自顏面動脈）', loc: 'Ascends from upper lip philtrum into anteroinferior nasal septum (Kiesselbach\'s Area).', nv: 'Facial Artery (ECA) contribution (1 of the 5 nasal arteries).', pearl: 'BM111C-32 / M111C-49 必考陷阱：Superior Labial a. 進鼻腔，Inferior Labial a. 只在下唇不進鼻腔！' },
+      // Nerves
+      { id: 'olfactory_zone', group: 'nerves', color: '#a3e635', en: 'Olfactory Epithelium (CN I — Roof Only)', zh: '嗅上皮區（僅限最頂部・不管呼吸上皮）', loc: 'Restricted to superior roof, superior concha & uppermost nasal septum.', nv: 'Olfactory Nerve (CN I, SVA smell ONLY).', pearl: 'M112C-39：Olfactory Nerve 只管嗅區，絕不負責呼吸上皮感覺！' },
+      { id: 'resp_nerves', group: 'nerves', color: '#fde047', en: 'Respiratory Epithelium Nerves (V1 / V2 / Vidian)', zh: '呼吸上皮神經（前上 V1、後下 V2、腺體翼管神經）', loc: 'Anterosuperior = Anterior Ethmoidal Nerve (V1); Posteroinferior = Nasopalatine & Posterior Lateral Nasal Nerves (V2 via Sphenopalatine Foramen); Glands = Nerve of Pterygoid Canal.', nv: 'General sensation (GSA) + Parasympathetic secretion (CN VII GVE via PPG).', pearl: 'M112C-39 / M105C-82：Nasopalatine, Palatine & Nerve of Pterygoid Canal 皆負責呼吸上皮！' }
+    ];
+
+    const ITEM_MAP = {}; ITEMS.forEach(it => { ITEM_MAP[it.id] = it; });
+
+    // Three.js Setup (+Z = Anterior nose tip, -Z = Posterior nasopharynx/choana, +Y = Superior, +X = Lateral wall toward right orbit, X=0 = Midline septum!)
+    const wrap = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070b);
+    window.__atlasSetBg = isLight => { scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x05070b); };
+
+    const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 120);
+    camera.position.set(-10.5, 1.4, 3.8);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.target.set(0.8, 0.2, 0.2);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dl1 = new THREE.DirectionalLight(0xffffff, 0.85); dl1.position.set(-8, 12, 10); scene.add(dl1);
+    const dl2 = new THREE.DirectionalLight(0x93c5fd, 0.5); dl2.position.set(10, -6, -8); scene.add(dl2);
+
+    const axesHelper = new THREE.AxesHelper(5.5); axesHelper.visible = false; scene.add(axesHelper);
+    const gridHelper = new THREE.GridHelper(16, 16, 0x334155, 0x1e293b); gridHelper.position.y = -3.0; gridHelper.visible = false; scene.add(gridHelper);
+
+    const registry = {}; ITEMS.forEach(it => { registry[it.id] = []; });
+    const clickables = [];
+    const pulseDots = [];
+
+    function reg(id, mesh) {
+      mesh.userData.itemId = id;
+      mesh.userData.baseOpacity = mesh.material.opacity !== undefined ? mesh.material.opacity : 1.0;
+      mesh.userData.baseEmissive = mesh.material.emissiveIntensity !== undefined ? mesh.material.emissiveIntensity : 0.22;
+      registry[id].push(mesh);
+      clickables.push(mesh);
+      scene.add(mesh);
+      return mesh;
+    }
+
+    function addTube(id, pts, r, hex, withPulse) {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.28, roughness: 0.35, transparent: true, opacity: 0.95 });
+      const m = reg(id, new THREE.Mesh(new THREE.TubeGeometry(curve, 26, r, 10, false), mat));
+      if (withPulse) {
+        for (let k = 0; k < 2; k++) {
+          const dm = new THREE.Mesh(new THREE.SphereGeometry(r * 1.65, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          dm.userData.pulseOwner = id;
+          dm.userData.curve = curve;
+          dm.userData.offset = k * 0.5;
+          scene.add(dm);
+          pulseDots.push(dm);
+        }
+      }
+      return m;
+    }
+
+    function addBlob(id, pos, scale, hex, op) {
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.25, roughness: 0.4, transparent: true, opacity: op || 0.42, depthWrite: false });
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), mat);
+      m.position.copy(pos); m.scale.set(scale[0], scale[1], scale[2]);
+      return reg(id, m);
+    }
+
+    // --- 1. Four Paranasal Sinuses + Orbit Outline (Right side: X > 0; Septum at X = 0) ---
+    // Frontal Sinus (Superior-Anterior)
+    addBlob('frontal_sinus', new THREE.Vector3(1.15, 3.05, 2.75), [0.95, 0.85, 0.72], 0x38bdf8, 0.45);
+    addTube('frontal_sinus', [new THREE.Vector3(1.15, 2.35, 2.55), new THREE.Vector3(1.18, 1.35, 1.85), new THREE.Vector3(1.22, 0.65, 1.35)], 0.10, 0x38bdf8, true);
+
+    // Ethmoidal Air Cells (3 clusters medial to orbit)
+    addBlob('ethmoid_sinus', new THREE.Vector3(1.38, 1.62, 1.45), [0.46, 0.42, 0.55], 0x34d399, 0.48);
+    addBlob('ethmoid_sinus', new THREE.Vector3(1.42, 1.55, 0.35), [0.48, 0.44, 0.55], 0x10b981, 0.48);
+    addBlob('ethmoid_sinus', new THREE.Vector3(1.38, 1.62, -0.82), [0.48, 0.45, 0.60], 0x059669, 0.48);
+    // Posterior ethmoid ostium into Superior Meatus
+    addTube('ethmoid_sinus', [new THREE.Vector3(1.38, 1.50, -0.85), new THREE.Vector3(1.12, 1.15, -1.05)], 0.08, 0x34d399, true);
+
+    // Sphenoid Sinus (Posterior-Superior)
+    addBlob('sphenoid_sinus', new THREE.Vector3(0.95, 1.35, -2.55), [0.92, 0.88, 1.05], 0xa855f7, 0.46);
+    addTube('sphenoid_sinus', [new THREE.Vector3(0.95, 1.42, -1.62), new THREE.Vector3(1.08, 1.62, -1.35)], 0.09, 0xc084fc, true);
+
+    // Maxillary Sinus (Large pyramid below orbit + Canine Fossa ring anteriorly!)
+    addBlob('maxillary_sinus', new THREE.Vector3(2.85, -0.75, 0.85), [1.32, 1.25, 1.65], 0xf59e0b, 0.38);
+    addTube('maxillary_sinus', [new THREE.Vector3(1.82, 0.15, 0.55), new THREE.Vector3(1.22, 0.25, 0.45)], 0.11, 0xf59e0b, true);
+    const cfRing = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 10, 24), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.65 }));
+    cfRing.position.set(2.85, -0.95, 2.52);
+    reg('maxillary_sinus', cfRing);
+
+    // Orbit Reference Ring + Sphere (Lateral to Ethmoid, Above Maxillary, Below Frontal!)
+    const orbRing = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.06, 10, 32), new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.45 }));
+    orbRing.position.set(2.95, 1.55, 2.35);
+    reg('orbit_shell', orbRing);
+    addBlob('orbit_shell', new THREE.Vector3(2.95, 1.55, 1.05), [1.35, 1.25, 1.65], 0x94a3b8, 0.14);
+
+    // --- 2. Lateral Nasal Wall: 3 Conchae + Meatus Landmarks + Nasolacrimal Duct ---
+    // Lateral wall backing plate (X = 1.28)
+    const wallPlate = new THREE.Mesh(new THREE.BoxGeometry(0.10, 4.3, 6.2), new THREE.MeshStandardMaterial({ color: 0x475569, transparent: true, opacity: 0.24, depthWrite: false }));
+    wallPlate.position.set(1.32, 0.05, 0.45);
+    reg('conchae', wallPlate);
+
+    // Hard Palate Floor (Y = -1.95)
+    const floorPlate = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 6.0), new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 }));
+    floorPlate.position.set(0.65, -2.05, 0.55);
+    reg('conchae', floorPlate);
+
+    // Superior, Middle, Inferior Conchae (curved half-cylinders jutting medially from X=1.25 toward X=0.45)
+    function makeConcha(y, z, len, r, col) {
+      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.85, len, 16, 1, true, Math.PI * 0.15, Math.PI * 1.1), mat);
+      m.rotation.x = Math.PI / 2;
+      m.position.set(0.95, y, z);
+      return reg('conchae', m);
+    }
+    makeConcha(1.25, -0.75, 2.05, 0.34, 0xdbeafe); // Superior Concha
+    makeConcha(0.32,  0.22, 3.65, 0.45, 0xcbd5e1); // Middle Concha
+    makeConcha(-0.98, 0.55, 4.55, 0.52, 0x94a3b8); // Inferior Concha
+
+    // Sphenoethmoidal Recess ostium ring
+    const seRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.055, 10, 20), new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 0.75 }));
+    seRing.position.set(1.18, 1.65, -1.35); seRing.rotation.y = Math.PI / 2;
+    reg('sphenoeth_recess', seRing);
+
+    // Middle Meatus: Ethmoidal Bulla (bulging sphere) + Semilunar Hiatus (curved glowing groove)
+    const bulla = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.55 }));
+    bulla.scale.set(0.55, 0.85, 1.45);
+    bulla.position.set(1.18, 0.58, 0.65);
+    reg('middle_meatus_hiatus', bulla);
+
+    addTube('middle_meatus_hiatus', [
+      new THREE.Vector3(1.22, 0.85, 1.65),
+      new THREE.Vector3(1.22, 0.32, 1.05),
+      new THREE.Vector3(1.22, 0.12, 0.32),
+      new THREE.Vector3(1.22, 0.22, -0.22)
+    ], 0.095, 0xfbbf24, false);
+
+    // Nasolacrimal Duct descending from Medial Orbit Lacrimal Sac into INFERIOR MEATUS!
+    const lacSac = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x06b6d4, emissiveIntensity: 0.6 }));
+    lacSac.scale.set(0.8, 1.5, 0.8); lacSac.position.set(1.72, 1.05, 2.38);
+    reg('nasolacrimal', lacSac);
+    addTube('nasolacrimal', [
+      new THREE.Vector3(1.72, 0.82, 2.38),
+      new THREE.Vector3(1.52, -0.15, 2.15),
+      new THREE.Vector3(1.22, -1.18, 1.92)
+    ], 0.11, 0x06b6d4, true);
+    const nldRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 10, 20), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.85 }));
+    nldRing.position.set(1.18, -1.22, 1.92); nldRing.rotation.y = Math.PI / 2;
+    reg('nasolacrimal', nldRing);
+
+    // --- 3. Nasal Septum (at X = -0.15) + Kiesselbach's 5 Arteries ---
+    function addSeptumPart(pos, sz, col) {
+      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.65, transparent: true, opacity: 0.34, depthWrite: false });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, sz[0], sz[1]), mat);
+      m.position.copy(pos);
+      return reg('septum_bones', m);
+    }
+    addSeptumPart(new THREE.Vector3(-0.15, 0.82, 0.25), [2.1, 2.5], 0xdbeafe); // Perpendicular plate of ethmoid
+    addSeptumPart(new THREE.Vector3(-0.15, -0.78, -0.65), [1.9, 2.9], 0xfde68a); // Vomer (posterior edge = choana!)
+    addSeptumPart(new THREE.Vector3(-0.15, -0.35, 2.45), [2.4, 2.2], 0x93c5fd); // Septal Cartilage
+
+    // Kiesselbach's Area Glowing Red Target on Anteroinferior Septum
+    const kZone = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.68, 0.68, 0.12, 28),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.72, transparent: true, opacity: 0.68 })
+    );
+    kZone.rotation.z = Math.PI / 2;
+    kZone.position.set(-0.12, -0.95, 2.42);
+    reg('kiesselbach_zone', kZone);
+
+    // 5 True Arteries converging on Kiesselbach's Area (-0.08, -0.95, 2.42)
+    const kPt = new THREE.Vector3(-0.08, -0.95, 2.42);
+    // 1 & 2. Anterior & Posterior Ethmoidal Arteries (from superior roof)
+    addTube('ethmoidal_aa', [new THREE.Vector3(0.45, 2.25, 1.85), new THREE.Vector3(-0.08, 1.65, 1.95), new THREE.Vector3(-0.08, 0.35, 2.25), kPt], 0.068, 0xef4444, true);
+    addTube('ethmoidal_aa', [new THREE.Vector3(0.45, 2.15, 0.25), new THREE.Vector3(-0.08, 1.45, 0.35), new THREE.Vector3(-0.08, 0.25, 1.15), new THREE.Vector3(-0.08, -0.55, 1.95)], 0.055, 0xf87171, true);
+    // 3. Sphenopalatine Artery (posterior septal branch from Sphenopalatine Foramen!)
+    addTube('sphenopalatine_a', [new THREE.Vector3(1.45, 0.55, -1.65), new THREE.Vector3(-0.08, 0.35, -1.25), new THREE.Vector3(-0.08, -0.35, 0.65), kPt], 0.085, 0xdc2626, true);
+    // 4. Greater Palatine Artery (ascending via Incisive Canal from Hard Palate!)
+    addTube('sphenopalatine_a', [new THREE.Vector3(0.55, -2.25, -0.85), new THREE.Vector3(0.15, -2.25, 2.35), new THREE.Vector3(-0.08, -1.75, 2.45), kPt], 0.072, 0xf97316, true);
+    // 5. Septal branch of Superior Labial Artery (ascending from anterior upper lip!)
+    addTube('sup_labial_a', [new THREE.Vector3(0.45, -2.15, 3.65), new THREE.Vector3(-0.08, -1.65, 3.35), kPt], 0.072, 0xfb7185, true);
+
+    // --- 4. Olfactory Roof vs. Respiratory Epithelium Nerves ---
+    addBlob('olfactory_zone', new THREE.Vector3(0.45, 2.02, 0.75), [0.85, 0.25, 1.55], 0xa3e635, 0.52);
+    // Respiratory Epithelium Nerves: V1 Ant. Ethmoidal + V2 Nasopalatine & Post. Lateral Nasal
+    addTube('resp_nerves', [new THREE.Vector3(0.85, 1.95, 1.95), new THREE.Vector3(0.95, 0.85, 2.55), new THREE.Vector3(0.85, -0.15, 3.35)], 0.055, 0xfde047, false);
+    addTube('resp_nerves', [new THREE.Vector3(1.55, 0.45, -1.75), new THREE.Vector3(0.15, 0.15, -1.05), new THREE.Vector3(-0.04, -0.85, 1.15), new THREE.Vector3(-0.04, -1.85, 2.38)], 0.06, 0xfacc15, false);
+    addTube('resp_nerves', [new THREE.Vector3(1.55, 0.45, -1.75), new THREE.Vector3(1.12, -0.35, 0.15), new THREE.Vector3(1.12, -1.15, 1.45)], 0.055, 0xfef08a, false);
+
+    // State & Mode Presets
+    const state = { selectedId: null, solo: false, pulse: true, conchaeTransparent: true, hiddenIds: new Set() };
+
+    const CAM_PRESETS = {
+      sagittal:  { pos: [-10.5, 1.4, 3.8], target: [0.8, 0.2, 0.2] },
+      anterior:  { pos: [1.5, 0.6, 12.2],  target: [1.2, 0.1, 0.8] },
+      oblique:   { pos: [-7.2, 4.2, 8.8],  target: [1.0, 0.2, 0.5] },
+      posterior: { pos: [-3.5, 1.2, -10.5], target: [0.6, 0.0, -0.6] }
+    };
+    let camAnim = null;
+    function goCam(k) {
+      const p = CAM_PRESETS[k]; if (!p) return;
+      camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(...p.pos), st: controls.target.clone(), et: new THREE.Vector3(...p.target), t0: performance.now(), dur: 650 };
+      document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === k));
+    }
+
+    function applyMode(mode) {
+      state.hiddenIds.clear();
+      if (mode === 'peel_conchae') {
+        state.conchaeTransparent = true;
+        ['septum_bones', 'kiesselbach_zone', 'ethmoidal_aa', 'sphenopalatine_a', 'sup_labial_a', 'orbit_shell'].forEach(id => state.hiddenIds.add(id));
+        goCam('sagittal');
+      } else if (mode === 'lateral_intact') {
+        state.conchaeTransparent = false;
+        ['septum_bones', 'kiesselbach_zone', 'ethmoidal_aa', 'sphenopalatine_a', 'sup_labial_a', 'orbit_shell'].forEach(id => state.hiddenIds.add(id));
+        goCam('sagittal');
+      } else if (mode === 'septum_bleed') {
+        state.conchaeTransparent = true;
+        ['frontal_sinus', 'ethmoid_sinus', 'sphenoid_sinus', 'maxillary_sinus', 'orbit_shell', 'conchae', 'sphenoeth_recess', 'middle_meatus_hiatus', 'nasolacrimal'].forEach(id => state.hiddenIds.add(id));
+        goCam('sagittal');
+      } else if (mode === 'sinuses_orbit') {
+        state.conchaeTransparent = true;
+        ['septum_bones', 'kiesselbach_zone', 'ethmoidal_aa', 'sphenopalatine_a', 'sup_labial_a', 'olfactory_zone', 'resp_nerves'].forEach(id => state.hiddenIds.add(id));
+        goCam('oblique');
+      }
+      document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+      refreshVisuals(); syncChips();
+    }
+
+    function selectItem(id) {
+      state.selectedId = (state.selectedId === id) ? null : id;
+      const it = state.selectedId ? ITEM_MAP[state.selectedId] : null;
+      if (it) {
+        document.getElementById('det-en').textContent = it.en;
+        document.getElementById('det-zh').textContent = it.zh;
+        document.getElementById('det-loc').textContent = it.loc;
+        document.getElementById('det-nv').textContent = it.nv;
+        document.getElementById('det-pearl').textContent = it.pearl;
+      }
+      refreshVisuals(); syncChips();
+    }
+
+    function refreshVisuals() {
+      ITEMS.forEach(it => {
+        const isHidden = state.hiddenIds.has(it.id);
+        const isSel = (state.selectedId === it.id);
+        const keepSolo = !state.solo || !state.selectedId || isSel;
+        const show = !isHidden && keepSolo;
+        registry[it.id].forEach(m => {
+          m.visible = show;
+          if (!show) return;
+          if (it.id === 'conchae') {
+            m.material.opacity = isSel ? 0.92 : (state.conchaeTransparent ? 0.16 : 0.80);
+            m.material.depthWrite = !state.conchaeTransparent || isSel;
+            return;
+          }
+          if (!state.selectedId) {
+            m.material.opacity = m.userData.baseOpacity;
+            m.material.emissiveIntensity = m.userData.baseEmissive;
+          } else if (isSel) {
+            m.material.opacity = Math.min(1.0, m.userData.baseOpacity + 0.35);
+            m.material.emissiveIntensity = 0.82;
+          } else {
+            m.material.opacity = Math.min(0.16, m.userData.baseOpacity);
+            m.material.emissiveIntensity = 0.04;
+          }
+        });
+      });
+    }
+
+    // Build Chips
+    const gWrap = document.getElementById('groups-wrap');
+    GROUPS.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'group-card';
+      card.innerHTML = `<div class="group-title">${g.title}</div><div class="chip-grid"></div>`;
+      const grid = card.querySelector('.chip-grid');
+      ITEMS.filter(it => it.group === g.id).forEach(it => {
+        const ch = document.createElement('div');
+        ch.className = 'struct-chip';
+        ch.dataset.id = it.id;
+        ch.dataset.search = (it.en + ' ' + it.zh + ' ' + it.loc + ' ' + it.nv).toLowerCase();
+        ch.innerHTML = `
+          <button type="button" class="chip-main">
+            <span class="chip-dot" style="background:${it.color};"></span>
+            <div><div class="chip-en">${it.en}</div><div class="chip-zh">${it.zh}</div></div>
+          </button>
+          <button type="button" class="chip-eye" title="顯示／隱藏">👁</button>
+        `;
+        ch.querySelector('.chip-main').addEventListener('click', () => selectItem(it.id));
+        ch.querySelector('.chip-eye').addEventListener('click', e => {
+          e.stopPropagation();
+          if (state.hiddenIds.has(it.id)) state.hiddenIds.delete(it.id);
+          else state.hiddenIds.add(it.id);
+          refreshVisuals(); syncChips();
+        });
+        grid.appendChild(ch);
+      });
+      gWrap.appendChild(card);
+    });
+
+    function syncChips() {
+      document.querySelectorAll('.struct-chip').forEach(ch => {
+        const id = ch.dataset.id, hid = state.hiddenIds.has(id);
+        ch.classList.toggle('selected', state.selectedId === id);
+        ch.classList.toggle('is-hidden', hid);
+        const eye = ch.querySelector('.chip-eye');
+        eye.classList.toggle('off', hid);
+        eye.textContent = hid ? '🙈' : '👁';
+      });
+    }
+
+    const sInput = document.getElementById('search-input'), sCnt = document.getElementById('search-cnt');
+    function applySearch() {
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const chips = Array.from(document.querySelectorAll('.struct-chip'));
+      let matched = 0;
+      chips.forEach(ch => {
+        const ok = !terms.length || terms.every(t => ch.dataset.search.includes(t));
+        ch.classList.toggle('filtered-out', !ok);
+        if (ok) matched++;
+      });
+      sCnt.textContent = `${matched} / ${chips.length}`;
+    }
+    sInput.addEventListener('input', applySearch);
+    document.getElementById('search-bar').addEventListener('click', e => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const act = b.dataset.act;
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (act === 'clear') { sInput.value = ''; applySearch(); return; }
+      ITEMS.forEach(it => {
+        const ch = document.querySelector(`.struct-chip[data-id="${it.id}"]`);
+        const match = !terms.length || terms.every(t => ch.dataset.search.includes(t));
+        if (act === 'only') { if (match) state.hiddenIds.delete(it.id); else state.hiddenIds.add(it.id); }
+        else if (act === 'add') { if (match) state.hiddenIds.delete(it.id); }
+        else if (act === 'hide') { if (match) state.hiddenIds.add(it.id); }
+        else if (act === 'allon') { state.hiddenIds.delete(it.id); }
+        else if (act === 'alloff') { state.hiddenIds.add(it.id); }
+      });
+      refreshVisuals(); syncChips();
+    });
+
+    document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => applyMode(b.dataset.mode)));
+    document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => goCam(b.dataset.cam)));
+    document.getElementById('btn-solo').addEventListener('click', function () {
+      state.solo = !state.solo; this.classList.toggle('active-rose', state.solo);
+      this.textContent = '🎯 Solo 獨顯: ' + (state.solo ? 'ON' : 'OFF'); refreshVisuals();
+    });
+    document.getElementById('btn-pulse').addEventListener('click', function () {
+      state.pulse = !state.pulse; this.classList.toggle('active-emerald', state.pulse);
+      this.textContent = '🩸 動態血流／引流脈衝: ' + (state.pulse ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-axes').addEventListener('click', function () {
+      axesHelper.visible = !axesHelper.visible; this.classList.toggle('active', axesHelper.visible);
+      this.textContent = 'Axes 軸向: ' + (axesHelper.visible ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-grid').addEventListener('click', function () {
+      gridHelper.visible = !gridHelper.visible; this.classList.toggle('active', gridHelper.visible);
+      this.textContent = 'Grid 網格: ' + (gridHelper.visible ? 'ON' : 'OFF');
+    });
+
+    const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+    wrap.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
+    wrap.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 6) return;
+      const r = wrap.getBoundingClientRect();
+      mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickables.filter(m => m.visible), false);
+      if (hits.length) selectItem(hits[0].object.userData.itemId);
+    });
+
+    document.getElementById('btn-download-html').addEventListener('click', () => {
+      const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+      const u = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = u; a.download = '14_nasal_cavity_paranasal_sinuses_3d.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    });
+
+    function onResize() {
+      const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || 320;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(onResize).observe(wrap);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const el = clock.getElapsedTime();
+      if (camAnim) {
+        const t = Math.min(1, (performance.now() - camAnim.t0) / camAnim.dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        controls.target.lerpVectors(camAnim.st, camAnim.et, e);
+        if (t >= 1) camAnim = null;
+      }
+      pulseDots.forEach(d => {
+        const id = d.userData.pulseOwner;
+        const vis = state.pulse && !state.hiddenIds.has(id) && (!state.solo || !state.selectedId || state.selectedId === id);
+        d.visible = vis;
+        if (vis) {
+          const u = (el * 0.42 + d.userData.offset) % 1.0;
+          d.userData.curve.getPointAt(u, d.position);
+        }
+      });
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    applySearch(); applyMode('peel_conchae'); animate();
+  })();
+  </script>
+
+  <script>
+  (function initUnifiedThemeBridge() {
+    const THEME_KEY = 'atlas_theme_v1';
+    let curTheme = 'dark';
+    function applyTheme(theme, notify) {
+      curTheme = (theme === 'light') ? 'light' : 'dark';
+      document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+      if (typeof window.__atlasSetBg === 'function') window.__atlasSetBg(curTheme === 'light');
+      const btn = document.getElementById('btn-theme-inline');
+      if (btn) btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+      if (notify) {
+        try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+    window.addEventListener('message', e => { if (e.data && e.data.type === 'ATLAS_SET_THEME') applyTheme(e.data.theme, false); });
+    const btn = document.getElementById('btn-theme-inline');
+    if (btn) btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+    try { applyTheme(localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark', false); } catch (e) { applyTheme('dark', false); }
+  })();
+  </script>
+  <script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 8 Full Chapter｜Nasal Wall, Sinuses & Epistaxis", "title": "📝 鼻腔外側壁、副鼻竇開口與 Kiesselbach 五動脈｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105–BM113)</h4>\n              <ul>\n                <li><strong>副鼻竇開口由上往下</strong>：<strong>Sphenoethmoidal Recess (蝶篩隱窩)</strong> ← Sphenoid Sinus；<strong>Superior Meatus (上鼻道)</strong> ← Posterior Ethmoidal Cells；<strong>Middle Meatus (中鼻道)</strong> ← Frontal Sinus (經 Frontonasal Duct)、Anterior &amp; Middle Ethmoidal Cells (Ethmoidal Bulla)、Maxillary Sinus (<strong>Semilunar Hiatus 半月裂孔</strong>)；<strong>Inferior Meatus (下鼻道)</strong> ← <strong>唯獨 Nasolacrimal Duct (鼻淚管)</strong>！</li>\n                <li><strong>Kiesselbach's Area (前下鼻中隔) 五動脈</strong>：<strong>Anterior &amp; Posterior Ethmoidal Arteries (前／後篩動脈, Ophthalmic a. ICA)</strong>、<strong>Sphenopalatine Artery (蝶腭動脈, Maxillary a.)</strong>、<strong>Greater Palatine Artery (大腭動脈, 經 Incisive Canal 上行)</strong>、<strong>Septal Branch of Superior Labial Artery (上唇動脈鼻中隔支, Facial a.)</strong>。</li>\n                <li><strong>鼻腔骨頭與神經</strong>：鼻中隔最後方＝<strong>Vomer (犁骨)</strong>；<strong>Temporal Bone (顳骨)</strong> 完全不參與鼻腔；<strong>Frontal Sinus (額竇)</strong> 出生時幾乎不存在（感覺靠 V1 Supraorbital Nerve）；<strong>Canine Fossa (犬齒窩)</strong> 鑽孔進 <strong>Maxillary Sinus (上頷竇)</strong>；呼吸上皮由 V1/V2 ＋ Nerve of Pterygoid Canal 支配。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>Nasolacrimal Duct 陷阱（BM109/BM110）</strong>：絕不開在上鼻道或中鼻道，獨開 <strong>Inferior Meatus (下鼻道)</strong>！</li>\n                <li><strong>不供應鼻腔的兩大陷阱動脈（連考 3 卷！）</strong>：<strong>Inferior Labial Artery (下唇動脈)</strong> 與 <strong>Lesser Palatine Artery (小腭動脈)</strong> 都不進鼻腔！</li>\n                <li><strong>Olfactory Nerve 陷阱（M112C-39）</strong>：CN I 只管最上方嗅區，<strong>不管呼吸上皮 (Respiratory Epithelium)</strong>！</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>Kiesselbach 五動脈「LEGS」</strong>：<strong>L</strong>abial (Superior)、<strong>E</strong>thmoidal (Ant+Post)、<strong>G</strong>reater palatine、<strong>S</strong>phenopalatine！</li>\n              <li><strong>鼻道開口由上往下</strong>：「<strong>蝶隱窩、上後篩、中道全包（額前中上頷）、下道只流眼淚（Nasolacrimal Duct）</strong>」。</li>\n            </ul>\n          </div>\n        "};
+
+  function jumpToExamCard(details) {
+    if (!details) return;
+    details.open = true;
+    const scroller = details.closest('main.deck, main.controls-wrapper, #control-panel, #panel-scroll, #bottom-panel, #bottom-scroll, #control-section, #panel-wrap, #mainScroll');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+      const cardRect = details.getBoundingClientRect();
+      const scrRect = scroller.getBoundingClientRect();
+      const targetTop = scroller.scrollTop + (cardRect.top - scrRect.top) - 10;
+      scroller.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    } else {
+      details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    details.classList.add('pulse-hl');
+    setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+  }
+
+  function makeJumpBtn(details, extraRole) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-exam-jump-btn';
+    btn.dataset.examJumpRole = extraRole;
+    btn.textContent = '📝 考點＆挖空自測';
+    btn.title = '快速跳轉本頁歷屆考古題重點提示（支援遮字挖空主動回想）';
+    btn.addEventListener('click', () => jumpToExamCard(details));
+    return btn;
+  }
+
+  function ensureJumpButtons(details) {
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+    if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
+      searchBar.appendChild(makeJumpBtn(details, 'search'));
+    } else if (!searchBar) {
+      const chipSearch = document.getElementById('chip-search-input');
+      if (chipSearch && chipSearch.parentNode && !chipSearch.parentNode.querySelector('.atlas-exam-jump-btn')) {
+        chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
+      }
+    }
+    const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
+    const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
+    if (!hasSearchBtn || isNeck3D) {
+      const hdr = document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+      if (hdr && !hdr.querySelector('.atlas-exam-jump-btn')) {
+        hdr.appendChild(makeJumpBtn(details, 'header'));
+      }
+    }
+  }
+
+  function initClozeMode(details) {
+    const body = details.querySelector('.atlas-exam-body');
+    if (!body || body.querySelector('.atlas-cloze-bar')) return;
+
+    const strongs = Array.from(body.querySelectorAll('.atlas-exam-sec li strong, .atlas-exam-mnemonic li strong, .atlas-exam-tbl td strong'));
+    strongs.forEach(st => {
+      st.classList.add('cloze-item');
+      st.title = '遮字模式下點擊可揭曉／重遮';
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'atlas-cloze-bar';
+    bar.innerHTML = `
+      <button type="button" class="atlas-cloze-btn" data-clz="toggle">🫣 遮字挖空自測 (Cloze): OFF</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="reveal" style="display:none;">👁 全部揭曉</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="hide" style="display:none;">🔄 全部重遮</button>
+      <span class="atlas-cloze-tip" data-clz="tip">開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！</span>
+      <span class="atlas-cloze-stat" data-clz="stat" style="display:none;"></span>
+    `;
+    body.insertBefore(bar, body.firstChild);
+
+    const toggleBtn = bar.querySelector('[data-clz="toggle"]');
+    const revBtn = bar.querySelector('[data-clz="reveal"]');
+    const hidBtn = bar.querySelector('[data-clz="hide"]');
+    const tipEl = bar.querySelector('[data-clz="tip"]');
+    const statEl = bar.querySelector('[data-clz="stat"]');
+    let isCloze = false;
+
+    function updateStat() {
+      const rev = strongs.filter(s => s.classList.contains('revealed')).length;
+      statEl.textContent = `已揭曉 ${rev} / ${strongs.length}`;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      isCloze = !isCloze;
+      details.classList.toggle('cloze-on', isCloze);
+      toggleBtn.classList.toggle('active', isCloze);
+      toggleBtn.textContent = isCloze ? '🫣 遮字挖空自測 (Cloze): ON' : '🫣 遮字挖空自測 (Cloze): OFF';
+      revBtn.style.display = isCloze ? '' : 'none';
+      hidBtn.style.display = isCloze ? '' : 'none';
+      statEl.style.display = isCloze ? '' : 'none';
+      tipEl.textContent = isCloze ? '點擊任意灰塊揭曉答案（再點一次可重新遮住）' : '開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！';
+      if (isCloze) {
+        strongs.forEach(s => s.classList.remove('revealed'));
+        updateStat();
+      }
+    });
+
+    revBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.add('revealed'));
+      updateStat();
+    });
+
+    hidBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.remove('revealed'));
+      updateStat();
+    });
+
+    body.addEventListener('click', e => {
+      if (!isCloze) return;
+      const item = e.target.closest('strong.cloze-item');
+      if (!item) return;
+      item.classList.toggle('revealed');
+      updateStat();
+    });
+  }
+
+  function buildAndMount() {
+    let details = document.getElementById('atlas-exam-hints');
+    if (!details) {
+      const candidates = [
+        '#panel-scroll > .max-w-7xl',
+        '#panel-scroll > .panel-inner',
+        '#panel-scroll',
+        '#control-panel > .panel-inner',
+        '#control-panel > .panel-container',
+        '#control-panel',
+        '#bottom-panel > .max-w-7xl',
+        '#bottom-panel',
+        '#bottom-scroll > .max-w-7xl',
+        '#bottom-scroll',
+        '#control-section > .max-w-7xl',
+        '#control-section',
+        '#panel-wrap > .panel-inner',
+        '#panel-wrap',
+        'main.controls-wrapper',
+        'main.deck',
+        '#mainScroll > .container',
+        '#mainScroll',
+        'main.main-wrap',
+        'main.container',
+        'main'
+      ];
+      let target = null;
+      for (const sel of candidates) {
+        const el = document.querySelector(sel);
+        if (el) { target = el; break; }
+      }
+      if (!target) target = document.body;
+
+      details = document.createElement('details');
+      details.id = 'atlas-exam-hints';
+      details.className = 'atlas-exam-card';
+      details.open = true;
+      details.innerHTML = `
+        <summary>
+          <span class="atlas-exam-sum-left">
+            <span>${EXAM_CFG.title}</span>
+            <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+          </span>
+          <span class="atlas-exam-chev"></span>
+        </summary>
+        <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+      `;
+      target.appendChild(details);
+    }
+
+    initClozeMode(details);
+    ensureJumpButtons(details);
+
+    if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
+      window.__atlasExamObserver = new MutationObserver(() => {
+        const d = document.getElementById('atlas-exam-hints');
+        if (d) ensureJumpButtons(d);
+      });
+      window.__atlasExamObserver.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => {
+        if (window.__atlasExamObserver) {
+          window.__atlasExamObserver.disconnect();
+          window.__atlasExamObserver = null;
+        }
+      }, 8000);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 250));
+})();
+</script>
+</body>
+</html>

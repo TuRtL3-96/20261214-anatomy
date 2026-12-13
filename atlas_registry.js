@@ -12,12 +12,12 @@
  */
 window.ATLAS_REGISTRY = {
   siteTitle: '3D 互動解剖圖譜總控台',
-  siteSubtitle: 'Head · Neck · Vascular & Lymphatics v6（全 24 頁中英全名考點提示＋記憶口訣＋純數字順排＋黑／白底切換）',
+  siteSubtitle: 'Head · Neck · Vascular & Lymphatics v7（26 頁全景＋眼球 3D 肌力學模擬＋顱底孔洞/鼻竇新模型＋全站遮字挖空自測 Cloze Mode）',
   regions: [
     {
       id: 'head',
       name: '頭部與顱底',
-      enName: 'Head & Skull Base (00–12)',
+      enName: 'Head & Skull Base (00–14)',
       icon: '🧠',
       accent: '#38bdf8',
       accentSoft: 'rgba(56, 189, 248, 0.14)',
@@ -25,7 +25,7 @@ window.ATLAS_REGISTRY = {
       mnemonic: '幹・網・本 → 環・頂・竇・眶 → 聽・耳・翼(★P)・節(★O) → 室',
       description: '依解剖動線純數字順排 00–12：腦幹樓層、12 對腦神經與借道（含 Solo/Mix）、四層記憶法與配合題、威利氏環、天幕、海綿竇、眼眶與九方位、內聽道、中耳（耳蝸修正版）、翼腭窩與鼻竇、耳神經節與 TMJ、腦室與 SCALP。',
       storageKey: 'neuro_atlas_00_completed_v1',
-      featuredIds: ['00', '02', '07', '09', '10'],
+      featuredIds: ['00', '02', '07', '09', '13', '14'],
       modules: [
         {
           id: '00', stage: '總控導覽', color: 'cyan', hex: '#38bdf8', countable: false,
@@ -52,7 +52,7 @@ window.ATLAS_REGISTRY = {
           id: '03', stage: '第 1 階段｜中樞與總網', color: 'cyan', hex: '#38bdf8', countable: true,
           title: '4 層記憶法與 Ch 14 配合題',
           path: 'head/03_cranial_nerves_4layer_memory.html',
-          note: '7 大纖維記憶宮殿圖卡＋期末考 15 題三欄配合題速查表',
+          note: '🔥新增 2×2×2−1=7 胚胎推導邏輯＋CN V3 本體 vs 借道表＋Ch 14 三欄配合題 15 題',
           keywords: '四層記憶法 纖維 記憶宮殿 配合題 matching Part A B C 羅馬數字 15題'
         },
         {
@@ -80,7 +80,7 @@ window.ATLAS_REGISTRY = {
           id: '07', stage: '第 2 階段｜前路：威利氏環→眼眶', color: 'amber', hex: '#f59e0b', countable: true,
           title: '眼眶、眼外肌與睫狀節 (★C)',
           path: 'head/07_orbit_ciliary_ganglion_3d.html',
-          note: '★C 睫狀節＋LFT 環外＋眼眶 90°/45°/0°＋Intorsion (SR+SO)＋九方位注視表',
+          note: '🔥升級 3D 眼球肌力學模擬室（單肌拉動＋對正測試位＋雙眼九方位動畫）＋★C 睫狀節',
           keywords: '眼眶 眶上裂 總腱環 睫狀神經節 orbit SOF ciliary ganglion LFT intorsion extorsion 九方位 上斜肌 macula densa 眶下動脈 中央視網膜動脈'
         },
         {
@@ -117,6 +117,20 @@ window.ATLAS_REGISTRY = {
           path: 'head/12_ventricles_limbic_3d.html',
           note: 'CSF＋尾狀核／海馬迴／穹窿＋Basal ganglia 陷阱＋頭皮 SCALP 五層考點',
           keywords: '腦室 邊緣系統 海馬迴 尾狀核 穹窿 ventricles limbic CSF basal ganglia SCALP 頭皮 鵝蛋 黑眼圈 枕額肌'
+        },
+        {
+          id: '13', stage: '第 4 階段｜頭部空間拼圖補完 (NEW!)', color: 'violet', hex: '#a855f7', countable: true,
+          title: '🆕 顱底內外面孔洞全景 3D',
+          path: 'head/13_skull_base_foramina_3d.html',
+          note: '三階顱窩地形＋15 大孔洞神經血管實穿＋內面／下面翻轉＋S-R-O 與破裂孔軟骨陷阱',
+          keywords: '顱底孔洞 skull base foramina Standing Room Only SOF rotundum ovale spinosum lacerum carotid canal jugular hypoglossal stylomastoid'
+        },
+        {
+          id: '14', stage: '第 4 階段｜頭部空間拼圖補完 (NEW!)', color: 'violet', hex: '#a855f7', countable: true,
+          title: '🆕 鼻腔、副鼻竇與 Kiesselbach 3D',
+          path: 'head/14_nasal_cavity_paranasal_sinuses_3d.html',
+          note: '一鍵掀開三片鼻甲看 4 大副鼻竇與下鼻道鼻淚管＋鼻中隔 Kiesselbach 五動脈動態流光',
+          keywords: '鼻腔 副鼻竇 nasal cavity paranasal sinus conchae meatus semilunar hiatus nasolacrimal duct kiesselbach epistaxis vomer canine fossa'
         }
       ]
     },

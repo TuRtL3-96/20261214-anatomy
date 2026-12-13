@@ -1836,7 +1836,6 @@
   </style>
 
 <style id="atlas-exam-hints-css">
-  /* Prevent flex-column fixed-height scroll containers (neck/01-08, vascular_lymph/02) from shrinking children to 0px */
   main.deck > *,
   main.controls-wrapper > *,
   #control-panel > * {
@@ -1896,6 +1895,82 @@
   .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
   .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
   .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  /* V7 Cloze Active Recall Toolbar */
+  .atlas-cloze-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .atlas-cloze-btn {
+    appearance: none;
+    background: #132038;
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .atlas-cloze-btn:hover { background: rgba(56, 189, 248, 0.26); color: #fff; }
+  .atlas-cloze-btn.active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .atlas-cloze-subbtn {
+    appearance: none;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .atlas-cloze-subbtn:hover { border-color: #38bdf8; color: #fff; }
+  .atlas-cloze-stat {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7dd3fc;
+    margin-left: auto;
+  }
+  .atlas-cloze-tip {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  /* Masked Cloze Pill */
+  .atlas-exam-card.cloze-on strong.cloze-item {
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 0 5px;
+    margin: 0 1px;
+    background: #1e293b;
+    color: transparent !important;
+    border: 1px dashed #38bdf8;
+    user-select: none;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item:hover {
+    background: #273752;
+    border-color: #7dd3fc;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(16, 185, 129, 0.75);
+    color: #a7f3d0 !important;
+    user-select: text;
+  }
   .atlas-exam-body {
     padding: 12px 14px 14px 14px;
     font-size: 12.5px;
@@ -2004,6 +2079,36 @@
     color: #78350f !important;
   }
   html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-cloze-bar {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+  }
+  html.atlas-light .atlas-cloze-btn {
+    background: #ffffff !important;
+    border-color: #0284c7 !important;
+    color: #0369a1 !important;
+  }
+  html.atlas-light .atlas-cloze-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+  }
+  html.atlas-light .atlas-cloze-subbtn {
+    background: #ffffff !important;
+    border-color: #94a3b8 !important;
+    color: #1e293b !important;
+  }
+  html.atlas-light .atlas-cloze-stat { color: #0369a1 !important; }
+  html.atlas-light .atlas-cloze-tip { color: #475569 !important; }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item {
+    background: #cbd5e1 !important;
+    border-color: #0284c7 !important;
+    color: transparent !important;
+  }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: #d1fae5 !important;
+    border-color: #059669 !important;
+    color: #065f46 !important;
+  }
   html.atlas-light .atlas-exam-sec {
     background: #ffffff !important;
     border-color: #cbd5e1 !important;
@@ -2439,6 +2544,72 @@
             </table>
           </div>
         </div>
+      
+        <!-- NEW V7: 2x2x2-1 = 7 Logical Derivation + CN V3 Intrinsic vs Hitchhikers -->
+        <div class="card" id="l2LogicCard" style="margin-top:16px; border-color: rgba(56, 189, 248, 0.45);">
+          <div class="card-title-row" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:1.05rem;color:#38bdf8;">🧬 底層推導邏輯：2 × 2 × 2 − 1 = 7 大纖維（忘記口訣也能 10 秒自己推出來！）</h3>
+            <span class="f-pill s" style="font-size:0.75rem;">Embryological Derivation 胚胎學推導</span>
+          </div>
+          <p style="font-size:0.88rem;line-height:1.65;margin-bottom:12px;opacity:0.92;">
+            這 7 種功能成分不是硬背代號，而是由<strong>三個二分法座標</strong>相乘（2 × 2 × 2 = 8）再扣掉<strong>唯一不存在的 SSE（Special Somatic Efferent）</strong>推出來的：凡是由<strong>體節（Somite）</strong>長出的骨骼肌一律歸 <strong>GSE</strong>（眼球與舌頭）；而頭部唯一「特殊」的骨骼肌來自消化呼吸管前端的<strong>咽弓／鰓弓（Pharyngeal Arches）</strong>，因附著於內臟管壁故屬 Visceral → 稱為 <strong>SVE</strong>，所以自然沒有 SSE！
+          </p>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>代號位置</th>
+                  <th>二選一座標</th>
+                  <th>白話定義與區分邏輯</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>第 1 碼（範圍）</strong></td><td><strong>G</strong> (General 一般) vs. <strong>S</strong> (Special 特殊)</td><td><strong>G</strong>＝全身脊髓神經都有的基本功能（4 個基本款）；<strong>S</strong>＝<strong>只有頭部／腦神經獨有</strong>的專屬功能（3 個特殊款）</td></tr>
+                <tr><td><strong>第 2 碼（胚胎層）</strong></td><td><strong>S</strong> (Somatic 體壁) vs. <strong>V</strong> (Visceral 內臟)</td><td><strong>S</strong>＝身體外殼（皮膚、體節骨骼肌、感測外界物理波）；<strong>V</strong>＝體內「管子」（消化／呼吸道、腺體、平滑肌與<strong>咽弓肌</strong>）</td></tr>
+                <tr><td><strong>第 3 碼（方向）</strong></td><td><strong>A</strong> (Afferent 感覺) vs. <strong>E</strong> (Efferent 運動)</td><td><strong>A (Arrive)</strong>＝訊號傳入中樞；<strong>E (Exit)</strong>＝指令由中樞傳出</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>纖維全名與縮寫</th>
+                  <th>一句話胚胎／功能推導邏輯</th>
+                  <th>對應腦神經</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-fibers="GSE"><td><strong>General Somatic Efferent (GSE)</strong></td><td>頭部體節肌＝精細指向肌（<strong>動眼球＋動舌頭</strong>，12 的因數）</td><td><strong>CN III, IV, VI, XII</strong></td></tr>
+                <tr data-fibers="SVE"><td><strong>Special Visceral Efferent (SVE)</strong></td><td>胚胎咽弓由上而下排隊：<strong>1 弓咬 (V3) → 2 弓表情 (VII) → 3 弓莖突咽 (IX) → 4/6 弓咽喉軟腭 (X)</strong></td><td><strong>CN V (V3), VII, IX, X</strong> *(傳統含 XI)*</td></tr>
+                <tr data-fibers="GVE"><td><strong>General Visceral Efferent (GVE)</strong></td><td>頭頸副交感 4 大總管（對接第 4 層 <strong>C-P-S-O 借道</strong>；記年份 1973）</td><td><strong>CN III, VII, IX, X</strong></td></tr>
+                <tr data-fibers="SSA"><td><strong>Special Somatic Afferent (SSA)</strong></td><td>偵測外界物理波感官：<strong>光（視覺 II）＋ 聲波與重力（聽覺平衡 VIII）</strong></td><td><strong>CN II, VIII</strong></td></tr>
+                <tr data-fibers="SVA"><td><strong>Special Visceral Afferent (SVA)</strong></td><td>進食呼吸化學分子感官：<strong>嗅覺 (I) ＋ 舌前 2/3 (VII) → 舌後 1/3 (IX) → 會厭 (X) 味覺</strong></td><td><strong>CN I, VII, IX, X</strong></td></tr>
+                <tr data-fibers="GSA"><td><strong>General Somatic Afferent (GSA)</strong></td><td>全臉皮膚總管 <strong>CN V</strong> ＋ 外耳道／耳殼第一鰓裂交界小幫手 <strong>(VII, IX, X)</strong></td><td><strong>CN V, VII, IX, X</strong></td></tr>
+                <tr data-fibers="GVA"><td><strong>General Visceral Afferent (GVA)</strong></td><td>中耳／咽黏膜與頸動脈竇體 (<strong>IX</strong>) ＋ 喉咽至胸腹內臟與主動脈弓 (<strong>X</strong>)</td><td><strong>CN IX, X</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="margin:12px 0 8px 0;font-size:0.96rem;color:#fbbf24;">⚠️ 高頻易混辨析：Mandibular Nerve (CN V3, 下頷神經) 都是 SVE 嗎？</h4>
+          <p style="font-size:0.86rem;line-height:1.6;margin-bottom:10px;opacity:0.92;">
+            <strong>不是！</strong>CN V1、V2 為純 <strong>GSA</strong>；<strong>CN V3 是三叉神經唯一「感覺＋運動混合支」</strong>——本體＝<strong>GSA（下臉、下牙、舌前 2/3 痛溫觸）＋ SVE（第 1 咽弓 8 條肌）</strong>。至於走在 V3 分支上的味覺與唾液副交感，全是 <strong>CN VII 與 CN IX 搭便車的外來乘客</strong>，車票絕不能算在 V3 本體頭上！
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>歸屬分類</th><th>纖維類型</th><th>負責目標與代表分支（中英全名）</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>CN V3 本體自帶</strong></td><td><strong>SVE</strong>（第 1 咽弓 8 條肌）</td><td><strong>4 咀嚼肌</strong> (Temporalis, Masseter, Medial &amp; Lateral Pterygoid) ＋ <strong>2 口底肌</strong> (Mylohyoid, Anterior Belly of Digastric via Nerve to Mylohyoid) ＋ <strong>2 張肌</strong> (Tensor Veli Palatini, Tensor Tympani)</td></tr>
+                <tr><td><strong>CN V3 本體自帶</strong></td><td><strong>GSA</strong>（體表與黏膜一般感覺）</td><td><strong>Lingual Nerve (舌神經)</strong> 管舌前 2/3 痛溫觸辣；<strong>Inferior Alveolar / Mental Nerve</strong> 管下排牙與下巴；<strong>Auriculotemporal Nerve</strong> 管耳前與 TMJ；<strong>Buccal Nerve</strong> 管臉頰感覺（⚠️頰肌運動歸 CN VII！）</td></tr>
+                <tr><td><strong>外來搭便車（非 V3 本體！）</strong></td><td><strong>SVA ＋ GVE</strong>（屬 CN VII &amp; IX）</td><td><strong>CN VII Chorda Tympani (鼓索)</strong> 併入 V3 舌神經送舌前 2/3 味覺 (SVA) 與下頷下／舌下腺副交感 (GVE)；<strong>CN IX Lesser Petrosal → Otic Ganglion</strong> 換元後搭 V3 耳顳神經去腮腺 (GVE)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
       </section>
 
       <!-- =====================================================
@@ -3356,14 +3527,13 @@
     btn.type = 'button';
     btn.className = 'atlas-exam-jump-btn';
     btn.dataset.examJumpRole = extraRole;
-    btn.textContent = '📝 考點提示';
-    btn.title = '快速跳轉／展開本頁歷屆考古題重點提示（中英全名＋口訣）';
+    btn.textContent = '📝 考點＆挖空自測';
+    btn.title = '快速跳轉本頁歷屆考古題重點提示（支援遮字挖空主動回想）';
     btn.addEventListener('click', () => jumpToExamCard(details));
     return btn;
   }
 
   function ensureJumpButtons(details) {
-    // 1. Place in search bar (.atlas-usearch-bar / .neck-search-bar / #chip-search-input parent) if present
     const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
     if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
       searchBar.appendChild(makeJumpBtn(details, 'search'));
@@ -3373,7 +3543,6 @@
         chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
       }
     }
-    // 2. Also ensure a visible top jump button in header-actions (especially helpful on neck/01-08 & guide pages)
     const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
     const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
     if (!hasSearchBtn || isNeck3D) {
@@ -3382,6 +3551,73 @@
         hdr.appendChild(makeJumpBtn(details, 'header'));
       }
     }
+  }
+
+  function initClozeMode(details) {
+    const body = details.querySelector('.atlas-exam-body');
+    if (!body || body.querySelector('.atlas-cloze-bar')) return;
+
+    const strongs = Array.from(body.querySelectorAll('.atlas-exam-sec li strong, .atlas-exam-mnemonic li strong, .atlas-exam-tbl td strong'));
+    strongs.forEach(st => {
+      st.classList.add('cloze-item');
+      st.title = '遮字模式下點擊可揭曉／重遮';
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'atlas-cloze-bar';
+    bar.innerHTML = `
+      <button type="button" class="atlas-cloze-btn" data-clz="toggle">🫣 遮字挖空自測 (Cloze): OFF</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="reveal" style="display:none;">👁 全部揭曉</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="hide" style="display:none;">🔄 全部重遮</button>
+      <span class="atlas-cloze-tip" data-clz="tip">開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！</span>
+      <span class="atlas-cloze-stat" data-clz="stat" style="display:none;"></span>
+    `;
+    body.insertBefore(bar, body.firstChild);
+
+    const toggleBtn = bar.querySelector('[data-clz="toggle"]');
+    const revBtn = bar.querySelector('[data-clz="reveal"]');
+    const hidBtn = bar.querySelector('[data-clz="hide"]');
+    const tipEl = bar.querySelector('[data-clz="tip"]');
+    const statEl = bar.querySelector('[data-clz="stat"]');
+    let isCloze = false;
+
+    function updateStat() {
+      const rev = strongs.filter(s => s.classList.contains('revealed')).length;
+      statEl.textContent = `已揭曉 ${rev} / ${strongs.length}`;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      isCloze = !isCloze;
+      details.classList.toggle('cloze-on', isCloze);
+      toggleBtn.classList.toggle('active', isCloze);
+      toggleBtn.textContent = isCloze ? '🫣 遮字挖空自測 (Cloze): ON' : '🫣 遮字挖空自測 (Cloze): OFF';
+      revBtn.style.display = isCloze ? '' : 'none';
+      hidBtn.style.display = isCloze ? '' : 'none';
+      statEl.style.display = isCloze ? '' : 'none';
+      tipEl.textContent = isCloze ? '點擊任意灰塊揭曉答案（再點一次可重新遮住）' : '開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！';
+      if (isCloze) {
+        strongs.forEach(s => s.classList.remove('revealed'));
+        updateStat();
+      }
+    });
+
+    revBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.add('revealed'));
+      updateStat();
+    });
+
+    hidBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.remove('revealed'));
+      updateStat();
+    });
+
+    body.addEventListener('click', e => {
+      if (!isCloze) return;
+      const item = e.target.closest('strong.cloze-item');
+      if (!item) return;
+      item.classList.toggle('revealed');
+      updateStat();
+    });
   }
 
   function buildAndMount() {
@@ -3434,9 +3670,9 @@
       target.appendChild(details);
     }
 
+    initClozeMode(details);
     ensureJumpButtons(details);
 
-    // Watch for async module-injected .neck-search-bar / .atlas-usearch-bar
     if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
       window.__atlasExamObserver = new MutationObserver(() => {
         const d = document.getElementById('atlas-exam-hints');
