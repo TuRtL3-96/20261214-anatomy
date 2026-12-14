@@ -677,6 +677,7 @@
               <button type="button" id="toggle-grid" class="ctrl-btn px-2.5 py-1.5 text-xs font-medium">Grid 網格</button>
               <button type="button" id="toggle-transparent" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium">Transparent Bone &amp; Brainstem 半透明</button>
               <button type="button" id="toggle-quadguide" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium">Quadrant Guide 四象限導引框</button>
+              <button type="button" id="toggle-petrous" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium" title="顯示或完全隱藏顳骨岩部與內聽道骨管，方便直接點選內部四象限神經">🦴 Petrous Bone 顳骨岩部: ON</button>
               <button type="button" id="toggle-innerear" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium">Inner Ear 內耳輪廓</button>
               <button type="button" id="toggle-pulses" class="ctrl-btn active px-2.5 py-1.5 text-xs font-medium">Flow Pulses 動態脈衝</button>
               <button type="button" id="toggle-theme" class="ctrl-btn px-2.5 py-1.5 text-xs font-medium">Dark / Light 黑白底</button>
@@ -773,7 +774,7 @@
                   <strong>Above</strong> Transverse Crest<br><strong>Anterior</strong> to Bill's Bar
                 </td>
                 <td class="py-2.5 px-3" style="color: var(--text-secondary);">
-                  Labyrinthine segment → <strong>Geniculate Ganglion</strong> → 05b Middle Ear
+                  Labyrinthine segment → <strong>Geniculate Ganglion</strong> → 09 Middle Ear
                 </td>
                 <td class="py-2.5 px-3" style="color: var(--text-secondary);">
                   Bill's bar is the key surgical landmark protecting CN VII during translabyrinthine / middle fossa surgery; Bell's palsy &amp; Ramsay Hunt.
@@ -843,7 +844,7 @@
 
       <!-- Footer -->
       <div class="text-center text-[11px] pb-3" style="color: var(--text-muted);">
-        08_cpa_iam_3d.html · Bilateral CPA &amp; IAM Four Quadrants 3D Interactive Atlas · Links 01 Brainstem → 08 CPA/IAM → 05b Middle Ear
+        08_cpa_iam_3d.html · Bilateral CPA &amp; IAM Four Quadrants 3D Interactive Atlas · Links 01 Brainstem → 08 CPA/IAM → 09 Middle Ear
       </div>
     </div>
   </section>
@@ -883,7 +884,7 @@
           en: 'CN VII — Facial Nerve [Seven-Up]', zh: '顏面神經｜前上象限',
           badge: 'Anterosuperior (+Y, +Z) · 前上',
           descEn: 'Emerges at the pontomedullary junction slightly anterior and medial to CN VIII, traverses the CPA cistern, and occupies the Anterosuperior quadrant (above Transverse Crest, anterior to Bill\'s Bar) before entering the facial canal toward the Geniculate Ganglion.',
-          descZh: '自橋延溝（CN VIII 前內側）發出，橫越橋腦小腦角進入內聽道「前上象限」（水平脊之上、Bill\'s bar 之前），記憶口訣 Seven-Up，續行至膝狀神經節銜接 05b 中耳。'
+          descZh: '自橋延溝（CN VIII 前內側）發出，橫越橋腦小腦角進入內聽道「前上象限」（水平脊之上、Bill\'s bar 之前），記憶口訣 Seven-Up，續行至膝狀神經節銜接 09 中耳。'
         },
         {
           id: 'nervus_intermedius', cat: 'iam', color: '#fb923c',
@@ -1019,10 +1020,10 @@
         },
         {
           id: 'geniculate', cat: 'temporal', color: '#fde047',
-          en: 'Geniculate Ganglion & Facial Canal (→ 05b)', zh: '膝狀神經節與顏面神經管｜銜接 05b 中耳',
-          badge: 'Link to 05b · 銜接中耳',
-          descEn: 'First genu of the facial nerve just anterolateral to the anterosuperior IAM quadrant, giving off the anterior Greater Petrosal Nerve stub and turning posteriorly into the tympanic segment (directly connecting 08 to 05b Middle Ear).',
-          descZh: '位於前上象限前外方的顏面神經第一膝部，向前分出大岩神經（去往翼腭窩），向後折入鼓室段，無縫銜接 05b 中耳模型。'
+          en: 'Geniculate Ganglion & Facial Canal (→ 09)', zh: '膝狀神經節與顏面神經管｜銜接 09 中耳',
+          badge: 'Link to 09 · 銜接中耳',
+          descEn: 'First genu of the facial nerve just anterolateral to the anterosuperior IAM quadrant, giving off the anterior Greater Petrosal Nerve stub and turning posteriorly into the tympanic segment (directly connecting 08 to 09 Middle Ear).',
+          descZh: '位於前上象限前外方的顏面神經第一膝部，向前分出大岩神經（去往翼腭窩），向後折入鼓室段，無縫銜接 09 中耳模型。'
         }
       ];
 
@@ -1550,44 +1551,131 @@
         petrousSlab.rotation.y = s * 0.72; // ~41° petrous angle
         registerMesh(petrousSlab, 'petrous_iam', sideName, { baseOpacity: 0.14, opaqueOpacity: 0.45, transparentEligible: true });
 
-        // 20. Cochlea (Anterolateral 2.5-turn spiral snail shell)
-        const spiralPts = [];
-        const turns = 2.4;
-        const steps = 60;
-        for (let i = 0; i <= steps; i++) {
-          const t = i / steps;
-          const ang = t * turns * Math.PI * 2;
-          const rad = 0.58 * (1 - t * 0.72);
-          const x = s * (6.75 + t * 0.45);
-          const y = -0.75 + Math.sin(ang) * rad;
-          const z = 1.88 + Math.cos(ang) * rad;
-          spiralPts.push([x, y, z]);
+        // 20. Anatomically Exact 2.5-Turn Tapered Cochlea (Base faces Posteromedial IAM receiving Cochlear n.; Apex points Anterolaterally!)
+        const cochBase = new THREE.Vector3(s * 6.62, -0.70, 1.56);
+        const cochApex = new THREE.Vector3(s * 7.30, -0.90, 2.24);
+        const cochAxis = new THREE.Vector3().subVectors(cochApex, cochBase);
+        const cochAxisU = cochAxis.clone().normalize();
+        const cochU = new THREE.Vector3().crossVectors(cochAxisU, new THREE.Vector3(0, 1, 0)).normalize();
+        const cochV = new THREE.Vector3().crossVectors(cochU, cochAxisU).normalize();
+
+        const cochPts = [];
+        const cochSteps = 84;
+        const cochMaxAng = Math.PI * 5.0; // 2.5 turns
+        for (let i = 0; i <= cochSteps; i++) {
+          const frac = i / cochSteps;
+          const ang = frac * cochMaxAng * s; // Mirror spiral handedness cleanly for R & L!
+          const sRad = 0.46 * (1.0 - 0.78 * frac);
+          const ctr = cochBase.clone().addScaledVector(cochAxis, frac);
+          cochPts.push(
+            ctr.addScaledVector(cochU, Math.cos(ang) * sRad).addScaledVector(cochV, Math.sin(ang) * sRad)
+          );
         }
-        const cochMesh = createTube(spiralPts, 0.11, 0x5eead4, {
-          tubularSegments: 64, radialSegments: 10, opacity: 0.65, emissiveIntensity: 0.16
+        const cochCurve = new THREE.CatmullRomCurve3(cochPts);
+        const cSegs = 84, cRadSegs = 12;
+        const cochGeo = new THREE.TubeGeometry(cochCurve, cSegs, 1, cRadSegs, false);
+        const cPos = cochGeo.attributes.position;
+        const cFrames = cochCurve.computeFrenetFrames(cSegs, false);
+        const tmpC = new THREE.Vector3();
+        for (let i = 0; i <= cSegs; i++) {
+          const frac = i / cSegs;
+          const cPt = cochCurve.getPointAt(frac);
+          const tR = 0.145 * (1.0 - 0.48 * frac); // Wide basal turn tapering to apex!
+          const N = cFrames.normals[i], B = cFrames.binormals[i];
+          for (let j = 0; j <= cRadSegs; j++) {
+            const idx = i * (cRadSegs + 1) + j;
+            const th = (j / cRadSegs) * Math.PI * 2;
+            tmpC.copy(cPt).addScaledVector(N, Math.cos(th) * tR).addScaledVector(B, Math.sin(th) * tR);
+            cPos.setXYZ(idx, tmpC.x, tmpC.y, tmpC.z);
+          }
+        }
+        cochGeo.computeVertexNormals();
+        const cochMat = new THREE.MeshStandardMaterial({
+          color: 0x5eead4, roughness: 0.30, metalness: 0.10,
+          transparent: true, opacity: 0.72, emissive: 0x0d9488, emissiveIntensity: 0.18
         });
-        registerMesh(cochMesh.mesh, 'cochlea', sideName, { baseOpacity: 0.65, opaqueOpacity: 0.95, transparentEligible: true, innerEar: true });
+        const cochMeshObj = new THREE.Mesh(cochGeo, cochMat);
+        registerMesh(cochMeshObj, 'cochlea', sideName, { baseOpacity: 0.72, opaqueOpacity: 0.96, transparentEligible: true, innerEar: true });
 
-        // 21. Vestibule & 3 Orthogonal Semicircular Canals (Posterolateral)
+        // Cochlear Base Plate (facing IAM anteroinferior quadrant) + Central Modiolus Cone + Basal Bridge to Vestibule
+        const modMat = new THREE.MeshStandardMaterial({
+          color: 0x2dd4bf, roughness: 0.35, transparent: true, opacity: 0.65,
+          emissive: 0x0f766e, emissiveIntensity: 0.16
+        });
+        const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.09, 24), modMat);
+        basePlate.position.copy(cochBase);
+        basePlate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cochAxisU);
+        registerMesh(basePlate, 'cochlea', sideName, { baseOpacity: 0.65, opaqueOpacity: 0.92, transparentEligible: true, innerEar: true });
+
+        const modLen = cochAxis.length() * 0.85;
+        const modCone = new THREE.Mesh(new THREE.ConeGeometry(0.24, modLen, 18), modMat.clone());
+        modCone.position.copy(cochBase).addScaledVector(cochAxisU, modLen * 0.5);
+        modCone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cochAxisU);
+        registerMesh(modCone, 'cochlea', sideName, { baseOpacity: 0.65, opaqueOpacity: 0.92, transparentEligible: true, innerEar: true });
+
+        const basalBridge = createTube([
+          [s * 6.95, -0.38,  0.12],
+          [s * 6.88, -0.60,  0.86],
+          [s * 6.72, -0.72,  1.45]
+        ], 0.16, 0x2dd4bf, { opacity: 0.68, emissiveIntensity: 0.16 });
+        registerMesh(basalBridge.mesh, 'cochlea', sideName, { baseOpacity: 0.68, opaqueOpacity: 0.94, transparentEligible: true, innerEar: true });
+
+        // 21. Vestibule & 3 True 45°/90° Orthogonal Semicircular Canals + Common Crus + 3 Ampullae
+        const vestCenter = new THREE.Vector3(s * 6.95, -0.32, -0.05);
+        const uPerp = new THREE.Vector3(0.7071 * s, 0,  0.7071); // Anterolateral (perpendicular to 45° petrous ridge)
+        const uPar  = new THREE.Vector3(0.7071 * s, 0, -0.7071); // Posterolateral (parallel to 45° petrous ridge)
+        const uUp   = new THREE.Vector3(0, 1, 0);
+        const vPt = (dp, dr, du) => {
+          const p = vestCenter.clone().addScaledVector(uPerp, dp).addScaledVector(uPar, dr).addScaledVector(uUp, du);
+          return [p.x, p.y, p.z];
+        };
+
         const vestMat = new THREE.MeshStandardMaterial({
-          color: 0x7dd3fc, roughness: 0.35, transparent: true, opacity: 0.55,
-          emissive: 0x0284c7, emissiveIntensity: 0.16
+          color: 0x7dd3fc, roughness: 0.32, transparent: true, opacity: 0.65,
+          emissive: 0x0284c7, emissiveIntensity: 0.18
         });
-        const vest = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), vestMat);
-        vest.position.set(s * 6.85, -0.25, -0.18);
-        registerMesh(vest, 'vestibule_scc', sideName, { baseOpacity: 0.55, opaqueOpacity: 0.9, transparentEligible: true, innerEar: true });
+        const vest = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 16), vestMat);
+        vest.scale.set(1.0, 1.08, 1.02);
+        vest.position.copy(vestCenter);
+        registerMesh(vest, 'vestibule_scc', sideName, { baseOpacity: 0.65, opaqueOpacity: 0.94, transparentEligible: true, innerEar: true });
 
-        // 3 Semicircular Canals (Superior, Horizontal, Posterior)
-        const sccConfigs = [
-          { rot: [0, 0.3 * s, 0],     pos: [0, 0.45, -0.05] },   // Superior SCC
-          { rot: [Math.PI / 2, 0, 0], pos: [0.35 * s, 0, -0.15] }, // Horizontal SCC
-          { rot: [0, Math.PI / 2, 0], pos: [0, -0.12, -0.45] }   // Posterior SCC
-        ];
-        sccConfigs.forEach(cfg => {
-          const torus = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.075, 10, 28, Math.PI * 1.45), vestMat.clone());
-          torus.position.set(s * 6.85 + cfg.pos[0], -0.25 + cfg.pos[1], -0.18 + cfg.pos[2]);
-          torus.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);
-          registerMesh(torus, 'vestibule_scc', sideName, { baseOpacity: 0.55, opaqueOpacity: 0.9, transparentEligible: true, innerEar: true });
+        const crusTop = vPt(-0.16, 0.08, 0.48);
+        const crusBot = vPt(-0.10, 0.04, 0.16);
+
+        // 21a. Anterior (Superior) SCC — Perpendicular to 45° petrous ridge (uPerp–uUp plane, forming Arcuate Eminence!)
+        const antScc = createTube([
+          vPt( 0.22, -0.08, 0.18),
+          vPt( 0.42, -0.06, 0.72),
+          vPt( 0.10,  0.02, 0.96),
+          crusTop,
+          crusBot
+        ], 0.075, 0x7dd3fc, { tubularSegments: 36, opacity: 0.68, emissiveIntensity: 0.18 });
+        registerMesh(antScc.mesh, 'vestibule_scc', sideName, { baseOpacity: 0.68, opaqueOpacity: 0.94, transparentEligible: true, innerEar: true });
+
+        // 21b. Posterior SCC — Parallel to 45° petrous ridge (uPar–uUp plane, exact 90° to Anterior SCC, sharing Common Crus!)
+        const postScc = createTube([
+          crusTop,
+          vPt(-0.16, 0.56,  0.68),
+          vPt(-0.14, 0.86,  0.18),
+          vPt(-0.08, 0.58, -0.34),
+          vPt(-0.04, 0.16, -0.24)
+        ], 0.075, 0x38bdf8, { tubularSegments: 36, opacity: 0.68, emissiveIntensity: 0.18 });
+        registerMesh(postScc.mesh, 'vestibule_scc', sideName, { baseOpacity: 0.68, opaqueOpacity: 0.94, transparentEligible: true, innerEar: true });
+
+        // 21c. Lateral (Horizontal) SCC — Near-horizontal posterolateral arch!
+        const latScc = createTube([
+          vPt(0.26, 0.02,  0.16),
+          vPt(0.62, 0.36,  0.14),
+          vPt(0.38, 0.64, -0.02),
+          vPt(0.06, 0.32, -0.12)
+        ], 0.075, 0xbae6fd, { tubularSegments: 32, opacity: 0.68, emissiveIntensity: 0.18 });
+        registerMesh(latScc.mesh, 'vestibule_scc', sideName, { baseOpacity: 0.68, opaqueOpacity: 0.94, transparentEligible: true, innerEar: true });
+
+        // 3 Ampullae bulbs at the ampullary origins
+        [vPt(0.28, -0.06, 0.32), vPt(0.34, 0.12, 0.17), vPt(-0.06, 0.42, -0.32)].forEach(ap => {
+          const amp = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), vestMat.clone());
+          amp.position.set(ap[0], ap[1], ap[2]);
+          registerMesh(amp, 'vestibule_scc', sideName, { baseOpacity: 0.72, opaqueOpacity: 0.95, transparentEligible: true, innerEar: true });
         });
 
         // 22. Geniculate Ganglion & Facial Canal (links 08 -> 05b Middle Ear)
@@ -1606,7 +1694,7 @@
         ], 0.075, 0xfde047, { emissiveIntensity: 0.22 });
         registerMesh(gpn.mesh, 'geniculate', sideName);
 
-        // Tympanic Segment stub turning posteriorly into 05b Middle Ear
+        // Tympanic Segment stub turning posteriorly into 09 Middle Ear
         const tympSeg = createTube([
           [s * 6.82, 0.14, 1.52],
           [s * 7.25, 0.05, 0.95],
@@ -1696,6 +1784,14 @@
             }
           });
         });
+
+        // Sync Petrous Bone quick toggle button with state.hiddenIds
+        const petBtn = document.getElementById('toggle-petrous');
+        if (petBtn) {
+          const petVisible = !state.hiddenIds.has('petrous_iam');
+          petBtn.classList.toggle('active', petVisible);
+          petBtn.textContent = '🦴 Petrous Bone 顳骨岩部: ' + (petVisible ? 'ON' : 'OFF');
+        }
 
         // Quadrant guide visibility
         quadGuideGroup.children.forEach(child => {
@@ -1826,9 +1922,18 @@
 
           const hits = raycaster.intersectObjects(pickables, false);
           if (hits.length > 0) {
-            const hit = hits[0].object;
-            if (hit.userData && hit.userData.id) {
-              selectStructure(hit.userData.id, hit.userData.side);
+            // Skip transparent outer shells (petrous_iam / cerebellum) whenever any inner nerve, crest, artery or inner-ear structure sits behind them!
+            const PASS_THROUGH_SHELLS = new Set(['petrous_iam', 'cerebellum']);
+            let chosen = hits[0].object;
+            for (let i = 0; i < hits.length; i++) {
+              const obj = hits[i].object;
+              if (obj.userData && obj.userData.id && !PASS_THROUGH_SHELLS.has(obj.userData.id)) {
+                chosen = obj;
+                break;
+              }
+            }
+            if (chosen.userData && chosen.userData.id) {
+              selectStructure(chosen.userData.id, chosen.userData.side);
             }
           }
         });
@@ -1908,6 +2013,23 @@
           this.classList.toggle('active', state.showQuadGuide);
           syncAllVisibilityAndMaterials();
         });
+
+        const petToggleBtn = document.getElementById('toggle-petrous');
+        if (petToggleBtn) {
+          petToggleBtn.addEventListener('click', function () {
+            if (state.hiddenIds.has('petrous_iam')) {
+              state.hiddenIds.delete('petrous_iam');
+            } else {
+              state.hiddenIds.add('petrous_iam');
+              if (state.selectedId === 'petrous_iam') {
+                state.selectedId = null;
+                state.selectedSide = null;
+              }
+            }
+            if (typeof updateChipStates === 'function') updateChipStates();
+            syncAllVisibilityAndMaterials();
+          });
+        }
 
         document.getElementById('toggle-innerear').addEventListener('click', function () {
           state.showInnerEar = !state.showInnerEar;

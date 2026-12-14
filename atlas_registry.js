@@ -11,13 +11,13 @@
  * 3. 全站 24 分頁皆內建「📝 歷屆考古題高頻考點＆必殺陷阱」提示卡（支援黑底／白底雙模式）。
  */
 window.ATLAS_REGISTRY = {
-  siteTitle: '全身 3D 互動解剖圖譜總控台 (40 模組完整版)',
-  siteSubtitle: 'Head · Neck · Vascular & Whole-Body Atlas v8（7 大部位・40 份互動模組｜頭頸＋胸＋腹＋骨盆會陰＋背與上下肢｜雙視角切換＋全站遮字自測）',
+  siteTitle: '全身 3D 互動解剖圖譜總控台 (42 模組終極版)',
+  siteSubtitle: 'Head · Neck · Vascular & Whole-Body Atlas v13（7 大部位・42 份互動模組｜納入 16 期末總整理 18 節筆記＋舌與舌骨 16 肌＋頸部 6 次三角完全整合）',
   regions: [
     {
       id: 'head',
       name: '頭部與顱底',
-      enName: 'Head & Skull Base (00–14)',
+      enName: 'Head & Skull Base (00–16)',
       icon: '🧠',
       accent: '#38bdf8',
       accentSoft: 'rgba(56, 189, 248, 0.14)',
@@ -25,7 +25,7 @@ window.ATLAS_REGISTRY = {
       mnemonic: '幹・網・本 → 環・頂・竇・眶 → 聽・耳・翼(★P)・節(★O) → 室',
       description: '依解剖動線純數字順排 00–12：腦幹樓層、12 對腦神經與借道（含 Solo/Mix）、四層記憶法與配合題、威利氏環、天幕、海綿竇、眼眶與九方位、內聽道、中耳（耳蝸修正版）、翼腭窩與鼻竇、耳神經節與 TMJ、腦室與 SCALP。',
       storageKey: 'neuro_atlas_00_completed_v1',
-      featuredIds: ['00', '02', '07', '09', '13', '14'],
+      featuredIds: ['00', '02', '07', '15', '16'],
       modules: [
         {
           id: '00', stage: '總控導覽', color: 'cyan', hex: '#38bdf8', countable: false,
@@ -131,6 +131,20 @@ window.ATLAS_REGISTRY = {
           path: 'head/14_nasal_cavity_paranasal_sinuses_3d.html',
           note: '一鍵掀開三片鼻甲看 4 大副鼻竇與下鼻道鼻淚管＋鼻中隔 Kiesselbach 五動脈動態流光',
           keywords: '鼻腔 副鼻竇 nasal cavity paranasal sinus conchae meatus semilunar hiatus nasolacrimal duct kiesselbach epistaxis vomer canine fossa'
+        },
+        {
+          id: '15', stage: '第 4 階段｜頭部空間拼圖補完 (NEW!)', color: 'violet', hex: '#a855f7', countable: true,
+          title: '🆕 視覺傳導路徑與視野缺損實驗室 3D',
+          path: 'head/15_visual_pathway_field_defects_3d.html',
+          note: '8 大病灶點截斷視覺纖維＋即時左右眼視野計 (Bitemporal / Meyer\'s Pie in Sky / 黃斑保留) ＋反推測驗',
+          keywords: '視覺路徑 視野缺損 偏盲 visual pathway optic chiasm bitemporal hemianopia Meyer loop pie in the sky macular sparing LGN calcarine RAPD'
+        },
+        {
+          id: '16', stage: '第 4 階段｜頭部空間拼圖補完 (NEW!)', color: 'violet', hex: '#a855f7', countable: true,
+          title: '📖 解剖學期末複習總整理（18 節零缺漏筆記＋挖空自測）',
+          path: 'head/16_final_exam_master_review.html',
+          note: '考前 3 分鐘急救包＋C-S-T-A-T / T-S-F-I-T-O / 乳頭體 / CN XI 腦脊根 / 4 種岩神經 / 舌與舌骨 16 塊肌字根破解',
+          keywords: '期末複習總整理 急救包 C-S-T-A-T T-S-F-I-T-O 乳頭體 Wernicke Korsakoff Sylvian triangle CN XI 腦根 脊髓根 Otic plexus 輪廓乳頭 16塊肌 G-T Stylo'
         }
       ]
     },
@@ -404,11 +418,11 @@ window.ATLAS_REGISTRY = {
     {
       id: 'final_exam',
       icon: '🎯',
-      badge: '期末考主戰場 (26 模組)',
+      badge: '期末考主戰場 (28 模組)',
       title: '期末考專區｜頭頸部・腦神經・血流淋巴',
       accent: '#38bdf8',
       accentBorder: 'rgba(56, 189, 248, 0.5)',
-      desc: '完整涵蓋期末考古題 14 章（M105–M114）：頭部 00–14（含 3D 眼球肌力學、顱底孔洞、鼻竇）、頸部 00–08、頭頸血流與淋巴 01–02。',
+      desc: '完整涵蓋期末考古題 14 章（M105–M114）：頭部 00–16（含 3D 眼球肌力學、顱底孔洞、鼻竇、視野缺損實驗室與 16 期末總整理 18 節筆記）、頸部 00–08、頭頸血流與淋巴 01–02。',
       regionIds: ['head', 'neck', 'vascular_lymph']
     },
     {

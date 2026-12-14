@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15_visual_pathway_field_defects_3d — Visual Pathway &amp; Visual Field Defects Interactive 3D Lab</title>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #05070b;
+      --bg-panel: #080d16;
+      --bg-card: #0e1626;
+      --bg-chip: #121d30;
+      --border: #1e2d45;
+      --border-strong: #334a6e;
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --violet: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
+      background: var(--bg-canvas); color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    }
+    #viewport-wrap {
+      flex: 0 0 50dvh; height: 50dvh; min-height: 220px; width: 100%;
+      position: relative; background: var(--bg-canvas); border-bottom: 1px solid var(--border);
+    }
+    #canvas-container { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #canvas-container:active { cursor: grabbing; }
+    #panel-scroll {
+      flex: 1 1 50dvh; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      background: var(--bg-panel); padding: 14px 16px 28px; -webkit-overflow-scrolling: touch;
+    }
+    .panel-inner { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .header-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 15px;
+    }
+    .header-bar h1 { font-size: 1.04rem; font-weight: 800; color: #fff; }
+    .header-bar .sub { font-size: 0.78rem; color: var(--text-sub); margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .pill-btn {
+      appearance: none; background: var(--bg-chip); border: 1px solid var(--border-strong);
+      color: #e2e8f0; border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .pill-btn:hover { border-color: var(--cyan); color: #fff; }
+    .pill-btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #fff; }
+    .pill-btn.active-rose { background: rgba(244, 63, 94, 0.25); border-color: var(--rose); color: #ffe4e6; }
+    .pill-btn.active-emerald { background: rgba(16, 185, 129, 0.22); border-color: var(--emerald); color: #d1fae5; }
+    .pill-btn.active-amber { background: rgba(245, 158, 11, 0.22); border-color: var(--amber); color: #fef3c7; }
+    .btn-download {
+      background: linear-gradient(135deg, #0284c7, #0d9488); border: 1px solid rgba(56, 189, 248, 0.6);
+      color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    /* INTERACTIVE PERIMETRY + LESION SIMULATOR */
+    .vf-lab {
+      background: linear-gradient(180deg, rgba(14, 24, 42, 0.96) 0%, rgba(9, 15, 28, 0.98) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 13px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .vf-lab-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22); padding-bottom: 8px;
+    }
+    .vf-lab-top h2 { font-size: 13.5px; font-weight: 800; color: #38bdf8; margin: 0; }
+    .vf-main-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 1.05fr) minmax(300px, 1.25fr);
+      gap: 13px;
+      align-items: stretch;
+    }
+    @media (max-width: 860px) { .vf-main-grid { grid-template-columns: 1fr; } }
+    .vf-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .perimetry-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      padding: 4px 0;
+    }
+    .eye-chart {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .eye-chart-lbl { font-size: 11.5px; font-weight: 800; color: #e2e8f0; }
+    .eye-chart-sub { font-size: 10px; color: #94a3b8; }
+    .vf-svg { width: 146px; height: 146px; overflow: visible; }
+    .vf-quad { transition: fill 0.22s ease, opacity 0.22s ease; }
+    .vf-defect-title {
+      font-size: 13.5px; font-weight: 800; color: #fde68a;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .vf-plr-badge {
+      font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.5); color: #a7f3d0;
+    }
+    .vf-plr-badge.warn {
+      background: rgba(244, 63, 94, 0.22); border-color: rgba(244, 63, 94, 0.65); color: #fecdd3;
+    }
+    .vf-explain { font-size: 12px; line-height: 1.58; color: #cbd5e1; }
+    .vf-explain strong { color: #fef08a; }
+    .lesion-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 6px;
+    }
+    .lesion-btn {
+      appearance: none;
+      background: #111b2e;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 9px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .lesion-btn:hover { border-color: #f43f5e; background: #1c192b; }
+    .lesion-btn.active {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: #f43f5e;
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.55);
+    }
+    .lesion-btn.quiz-correct { background: rgba(16, 185, 129, 0.28) !important; border-color: #10b981 !important; }
+    .lesion-btn.quiz-wrong { background: rgba(244, 63, 94, 0.28) !important; border-color: #f43f5e !important; }
+    .lesion-num { font-size: 11px; font-weight: 800; color: #fda4af; }
+    .lesion-en { font-size: 11px; font-weight: 700; color: #f8fafc; line-height: 1.25; }
+    .lesion-zh { font-size: 10px; color: #94a3b8; display: block; margin-top: 2px; }
+    .quiz-banner {
+      display: none; padding: 8px 11px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.55); color: #fef3c7;
+      align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .quiz-banner.show { display: flex; }
+    .control-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .row-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .row-label { font-size: 11px; font-weight: 800; color: var(--cyan); min-width: 90px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .atlas-usearch-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 8px 10px; background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .atlas-usearch-input {
+      flex: 1 1 200px; min-width: 150px; background: #050810; border: 1px solid var(--border-strong);
+      color: #f1f5f9; border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none;
+    }
+    .atlas-usearch-cnt { font-size: 11px; color: var(--text-sub); font-weight: 700; padding: 0 4px; }
+    .atlas-usearch-btn {
+      appearance: none; background: #162238; border: 1px solid #334155; color: #e2e8f0;
+      border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .atlas-usearch-btn.accent { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #a7f3d0; }
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 7px; }
+    .struct-chip {
+      display: flex; align-items: stretch; background: var(--bg-chip); border: 1px solid var(--border);
+      border-radius: 8px; overflow: hidden;
+    }
+    .struct-chip.is-hidden { opacity: 0.45; }
+    .struct-chip.filtered-out { display: none !important; }
+    .chip-main {
+      flex: 1; display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px;
+      background: transparent; border: none; color: inherit; text-align: left; cursor: pointer;
+    }
+    .chip-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+    .chip-en { font-size: 11.5px; font-weight: 700; color: #f8fafc; line-height: 1.25; }
+    .chip-zh { font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
+    .chip-eye {
+      width: 32px; background: rgba(15, 23, 42, 0.55); border: none; border-left: 1px solid var(--border);
+      color: #cbd5e1; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center;
+    }
+    .chip-eye.off { color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+    /* LIGHT MODE */
+    html.atlas-light, html.atlas-light body { background: #f1f5f9 !important; color: #0f172a !important; }
+    html.atlas-light #viewport-wrap { background: #e6ecf2 !important; border-bottom-color: #cbd5e1 !important; }
+    html.atlas-light #panel-scroll { background: #f1f5f9 !important; }
+    html.atlas-light .header-bar, html.atlas-light .vf-lab, html.atlas-light .control-card, html.atlas-light .atlas-usearch-bar {
+      background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    html.atlas-light .vf-box { background: #f8fafc !important; border-color: #cbd5e1 !important; }
+    html.atlas-light .header-bar h1, html.atlas-light .eye-chart-lbl, html.atlas-light .lesion-en, html.atlas-light .chip-en { color: #0f172a !important; }
+    html.atlas-light .vf-defect-title { color: #b45309 !important; }
+    html.atlas-light .vf-explain { color: #1e293b !important; }
+    html.atlas-light .vf-explain strong { color: #0369a1 !important; }
+    html.atlas-light .pill-btn, html.atlas-light .lesion-btn, html.atlas-light .struct-chip, html.atlas-light .atlas-usearch-btn, html.atlas-light .atlas-usearch-input {
+      background: #f8fafc !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    html.atlas-light .pill-btn.active { background: #e0f2fe !important; border-color: #0284c7 !important; color: #0369a1 !important; }
+    html.atlas-light .lesion-btn.active { background: #ffe4e6 !important; border-color: #e11d48 !important; }
+    html.atlas-light .lesion-num { color: #be123c !important; }
+    html.atlas-light .chip-eye { background: #f1f5f9 !important; border-left-color: #cbd5e1 !important; color: #334155 !important; }
+    html.atlas-light .chip-eye.off { background: #fee2e2 !important; color: #b91c1c !important; }
+  </style>
+  <style id="atlas-exam-hints-css">
+  main.deck > *,
+  main.controls-wrapper > *,
+  #control-panel > * {
+    flex-shrink: 0 !important;
+  }
+  .atlas-exam-card {
+    display: block !important;
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px 0 24px 0 !important;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    background: linear-gradient(180deg, rgba(30, 27, 18, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    overflow: visible !important;
+    text-align: left;
+  }
+  .atlas-exam-card.pulse-hl {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.3s ease;
+  }
+  .atlas-exam-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border-radius: 11px;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fde68a;
+    user-select: none;
+  }
+  .atlas-exam-card[open] > summary {
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+  }
+  .atlas-exam-card > summary::-webkit-details-marker { display: none; }
+  .atlas-exam-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .atlas-exam-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.24);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fef3c7;
+  }
+  .atlas-exam-chev { font-size: 11px; color: #fbbf24; opacity: 0.9; }
+  .atlas-exam-card[open] .atlas-exam-chev::after { content: "▾ 點擊收合"; }
+  .atlas-exam-card:not([open]) .atlas-exam-chev::after { content: "▸ 點擊展開"; }
+  /* V7 Cloze Active Recall Toolbar */
+  .atlas-cloze-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+  }
+  .atlas-cloze-btn {
+    appearance: none;
+    background: #132038;
+    border: 1px solid #38bdf8;
+    color: #e0f2fe;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .atlas-cloze-btn:hover { background: rgba(56, 189, 248, 0.26); color: #fff; }
+  .atlas-cloze-btn.active {
+    background: #0284c7;
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .atlas-cloze-subbtn {
+    appearance: none;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .atlas-cloze-subbtn:hover { border-color: #38bdf8; color: #fff; }
+  .atlas-cloze-stat {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7dd3fc;
+    margin-left: auto;
+  }
+  .atlas-cloze-tip {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  /* Masked Cloze Pill */
+  .atlas-exam-card.cloze-on strong.cloze-item {
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 0 5px;
+    margin: 0 1px;
+    background: #1e293b;
+    color: transparent !important;
+    border: 1px dashed #38bdf8;
+    user-select: none;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item:hover {
+    background: #273752;
+    border-color: #7dd3fc;
+  }
+  .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(16, 185, 129, 0.75);
+    color: #a7f3d0 !important;
+    user-select: text;
+  }
+  .atlas-exam-body {
+    padding: 12px 14px 14px 14px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .atlas-exam-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .atlas-exam-sec {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .atlas-exam-sec.trap {
+    background: rgba(69, 10, 10, 0.36);
+    border-color: rgba(244, 63, 94, 0.42);
+  }
+  .atlas-exam-sec h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-sec.trap h4 { color: #fda4af; }
+  .atlas-exam-sec ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-sec li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-sec li strong { color: #fef08a; }
+  .atlas-exam-sec.trap li strong { color: #fecdd3; }
+  .atlas-exam-tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .atlas-exam-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(15, 23, 42, 0.72);
+  }
+  .atlas-exam-tbl th {
+    background: rgba(30, 41, 59, 0.95);
+    color: #fde68a;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+    white-space: nowrap;
+  }
+  .atlas-exam-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    vertical-align: top;
+  }
+  .atlas-exam-mnemonic {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.12) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .atlas-exam-mnemonic h4 {
+    margin: 0 0 6px 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+    letter-spacing: 0.02em;
+  }
+  .atlas-exam-mnemonic ul { margin: 0; padding-left: 17px; }
+  .atlas-exam-mnemonic li { margin-bottom: 4px; color: #e2e8f0; }
+  .atlas-exam-mnemonic li strong { color: #a7f3d0; }
+  .atlas-exam-jump-btn {
+    appearance: none;
+    background: rgba(245, 158, 11, 0.20) !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .atlas-exam-jump-btn:hover {
+    background: rgba(245, 158, 11, 0.34) !important;
+    color: #ffffff !important;
+  }
+  /* LIGHT MODE OVERRIDES */
+  html.atlas-light .atlas-exam-card {
+    background: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.atlas-light .atlas-exam-card > summary {
+    background: #fef3c7 !important;
+    border-bottom-color: #fcd34d !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-badge {
+    background: #fde68a !important;
+    border-color: #d97706 !important;
+    color: #78350f !important;
+  }
+  html.atlas-light .atlas-exam-chev { color: #b45309 !important; }
+  html.atlas-light .atlas-cloze-bar {
+    background: #e0f2fe !important;
+    border-color: #0284c7 !important;
+  }
+  html.atlas-light .atlas-cloze-btn {
+    background: #ffffff !important;
+    border-color: #0284c7 !important;
+    color: #0369a1 !important;
+  }
+  html.atlas-light .atlas-cloze-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+  }
+  html.atlas-light .atlas-cloze-subbtn {
+    background: #ffffff !important;
+    border-color: #94a3b8 !important;
+    color: #1e293b !important;
+  }
+  html.atlas-light .atlas-cloze-stat { color: #0369a1 !important; }
+  html.atlas-light .atlas-cloze-tip { color: #475569 !important; }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item {
+    background: #cbd5e1 !important;
+    border-color: #0284c7 !important;
+    color: transparent !important;
+  }
+  html.atlas-light .atlas-exam-card.cloze-on strong.cloze-item.revealed {
+    background: #d1fae5 !important;
+    border-color: #059669 !important;
+    color: #065f46 !important;
+  }
+  html.atlas-light .atlas-exam-sec {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.atlas-light .atlas-exam-sec.trap {
+    background: #fff1f2 !important;
+    border-color: #fda4af !important;
+  }
+  html.atlas-light .atlas-exam-sec h4 { color: #0369a1 !important; }
+  html.atlas-light .atlas-exam-sec.trap h4 { color: #be123c !important; }
+  html.atlas-light .atlas-exam-sec li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-sec li strong { color: #b45309 !important; }
+  html.atlas-light .atlas-exam-sec.trap li strong { color: #be123c !important; }
+  html.atlas-light .atlas-exam-tbl { background: #ffffff !important; }
+  html.atlas-light .atlas-exam-tbl th { background: #fef3c7 !important; color: #78350f !important; border-bottom-color: #fcd34d !important; }
+  html.atlas-light .atlas-exam-tbl td { color: #1e293b !important; border-bottom-color: #e2e8f0 !important; }
+  html.atlas-light .atlas-exam-mnemonic {
+    background: #ecfdf5 !important;
+    border-color: #10b981 !important;
+  }
+  html.atlas-light .atlas-exam-mnemonic h4 { color: #047857 !important; }
+  html.atlas-light .atlas-exam-mnemonic li { color: #1e293b !important; }
+  html.atlas-light .atlas-exam-mnemonic li strong { color: #065f46 !important; }
+  html.atlas-light .atlas-exam-jump-btn {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  html.atlas-light .atlas-exam-jump-btn:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+  }
+</style>
+</head>
+<body>
+  <div id="viewport-wrap"><div id="canvas-container" aria-label="Interactive 3D Visual Pathway and Field Defects"></div></div>
+  <div id="panel-scroll">
+    <div class="panel-inner">
+      <div class="header-bar">
+        <div>
+          <h1>15 · Visual Pathway &amp; Visual Field Defects 3D Lab (視覺傳導路徑與視野缺損互動實驗室)</h1>
+          <div class="sub">視網膜 → 視神經 → 視交叉 (鼻交顳不交) → 視徑 → LGN → Meyer's Loop / 頂葉視放射 → V1 距狀溝 ＋ 即時雙眼視野計與考題反推測驗</div>
+        </div>
+        <div class="header-actions">
+          <button class="pill-btn" id="btn-theme-inline" type="button">🌙 黑底 (切白底)</button>
+          <button class="btn-download" id="btn-download-html" type="button">⬇ 下載 15_visual_pathway_field_defects_3d.html</button>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE VISUAL FIELD PERIMETRY + 3D LESION SIMULATOR -->
+      <div class="vf-lab">
+        <div class="vf-lab-top">
+          <h2>👁️ 雙眼視野缺損互動模擬器 (Click Any Lesion Below or in 3D to Cut Fibers &amp; Inspect Visual Fields!)</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span style="font-size:11px;color:#94a3b8;font-weight:700;">病灶側別 Lesion Side:</span>
+            <button type="button" class="pill-btn active" id="side-right">右側病灶 (Right Lesion)</button>
+            <button type="button" class="pill-btn" id="side-left">左側病灶 (Left Lesion)</button>
+            <button type="button" class="pill-btn active-amber" id="btn-quiz-mode">🎯 視野反推測驗 (Quiz): OFF</button>
+            <button type="button" class="pill-btn" id="btn-reset-normal">↺ 恢復正常完整視野</button>
+          </div>
+        </div>
+
+        <div class="quiz-banner" id="quiz-banner">
+          <span id="quiz-prompt">🎯 測驗模式已啟動！請觀察下方左右眼視野缺損圖（黑色區域＝看不見），直接點擊右方 1–8 號病灶按鈕（或 3D 裡的紅色病灶球）作答！</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span id="quiz-score" style="font-size:11.5px;color:#fde68a;">得分 0 / 0</span>
+            <button type="button" class="pill-btn" id="btn-quiz-next">🎲 下一題</button>
+          </div>
+        </div>
+
+        <div class="vf-main-grid">
+          <!-- Left: Live Clinical Perimetry (Patient's View: Left Eye OS on Left, Right Eye OD on Right) -->
+          <div class="vf-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+              <span style="font-size:11.5px;font-weight:800;color:#e2e8f0;">臨床雙眼視野計（病人視角｜黑區＝視野缺損）</span>
+              <span style="font-size:10px;color:#94a3b8;">橘黃＝左視野(入右腦) ｜ 藍青＝右視野(入左腦)</span>
+            </div>
+
+            <div class="perimetry-row">
+              <!-- LEFT EYE (OS) -->
+              <div class="eye-chart">
+                <div class="eye-chart-lbl">Left Eye 左眼 (OS)</div>
+                <svg class="vf-svg" viewBox="-64 -64 128 128" id="svg-os" aria-label="Left Eye Visual Field">
+                  <!-- 4 Peripheral Quadrants: Top-Left=LTS(Temporal), Top-Right=LNS(Nasal), Bottom-Left=LTI, Bottom-Right=LNI -->
+                  <path id="os-lts" class="vf-quad" d="M 0 0 L -54 0 A 54 54 0 0 1 0 -54 Z" fill="#fb923c" stroke="#0f172a" stroke-width="1.5"/>
+                  <path id="os-lns" class="vf-quad" d="M 0 0 L 0 -54 A 54 54 0 0 1 54 0 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5"/>
+                  <path id="os-lti" class="vf-quad" d="M 0 0 L 0 54 A 54 54 0 0 1 -54 0 Z" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+                  <path id="os-lni" class="vf-quad" d="M 0 0 L 54 0 A 54 54 0 0 1 0 54 Z" fill="#2563eb" stroke="#0f172a" stroke-width="1.5"/>
+                  <!-- Central Macula Left & Right Halves (for Macular Sparing / Scotoma!) -->
+                  <path id="os-mac-l" class="vf-quad" d="M 0 -13 A 13 13 0 0 0 0 13 Z" fill="#fed7aa" stroke="#0f172a" stroke-width="1.2"/>
+                  <path id="os-mac-r" class="vf-quad" d="M 0 -13 A 13 13 0 0 1 0 13 Z" fill="#bae6fd" stroke="#0f172a" stroke-width="1.2"/>
+                  <circle cx="0" cy="0" r="54" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                  <line x1="-56" y1="0" x2="56" y2="0" stroke="#0f172a" stroke-width="1.4" opacity="0.65"/>
+                  <line x1="0" y1="-56" x2="0" y2="56" stroke="#0f172a" stroke-width="1.4" opacity="0.65"/>
+                  <text x="-58" y="4" text-anchor="end" fill="#94a3b8" font-size="9" font-weight="700">外T</text>
+                  <text x="58" y="4" text-anchor="start" fill="#94a3b8" font-size="9" font-weight="700">內N</text>
+                </svg>
+                <div class="eye-chart-sub">Temporal (左) ｜ Nasal (右)</div>
+              </div>
+
+              <!-- RIGHT EYE (OD) -->
+              <div class="eye-chart">
+                <div class="eye-chart-lbl">Right Eye 右眼 (OD)</div>
+                <svg class="vf-svg" viewBox="-64 -64 128 128" id="svg-od" aria-label="Right Eye Visual Field">
+                  <!-- 4 Peripheral Quadrants: Top-Left=RNS(Nasal), Top-Right=RTS(Temporal), Bottom-Left=RNI, Bottom-Right=RTI -->
+                  <path id="od-rns" class="vf-quad" d="M 0 0 L -54 0 A 54 54 0 0 1 0 -54 Z" fill="#fb923c" stroke="#0f172a" stroke-width="1.5"/>
+                  <path id="od-rts" class="vf-quad" d="M 0 0 L 0 -54 A 54 54 0 0 1 54 0 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5"/>
+                  <path id="od-rni" class="vf-quad" d="M 0 0 L 0 54 A 54 54 0 0 1 -54 0 Z" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+                  <path id="od-rti" class="vf-quad" d="M 0 0 L 54 0 A 54 54 0 0 1 0 54 Z" fill="#2563eb" stroke="#0f172a" stroke-width="1.5"/>
+                  <!-- Central Macula Left & Right Halves -->
+                  <path id="od-mac-l" class="vf-quad" d="M 0 -13 A 13 13 0 0 0 0 13 Z" fill="#fed7aa" stroke="#0f172a" stroke-width="1.2"/>
+                  <path id="od-mac-r" class="vf-quad" d="M 0 -13 A 13 13 0 0 1 0 13 Z" fill="#bae6fd" stroke="#0f172a" stroke-width="1.2"/>
+                  <circle cx="0" cy="0" r="54" fill="none" stroke="#94a3b8" stroke-width="2"/>
+                  <line x1="-56" y1="0" x2="56" y2="0" stroke="#0f172a" stroke-width="1.4" opacity="0.65"/>
+                  <line x1="0" y1="-56" x2="0" y2="56" stroke="#0f172a" stroke-width="1.4" opacity="0.65"/>
+                  <text x="-58" y="4" text-anchor="end" fill="#94a3b8" font-size="9" font-weight="700">內N</text>
+                  <text x="58" y="4" text-anchor="start" fill="#94a3b8" font-size="9" font-weight="700">外T</text>
+                </svg>
+                <div class="eye-chart-sub">Nasal (左) ｜ Temporal (右)</div>
+              </div>
+            </div>
+
+            <div class="vf-defect-title">
+              <span id="vf-title-text">0. Normal Intact Visual Pathway (正常雙眼完整視野)</span>
+              <span class="vf-plr-badge" id="vf-plr-badge">對光反射 PLR：正常 (雙側直接與間接正常)</span>
+            </div>
+            <div class="vf-explain" id="vf-explain-text">
+              <strong>光學成像規則：</strong>左視野（橘黃）投射到「右眼顳側＋左眼鼻側視網膜」→ 全部送進<strong>右腦半球</strong>；右視野（藍青）投射到「左眼顳側＋右眼鼻側視網膜」→ 全部送進<strong>左腦半球</strong>！點右側任一病灶（或 3D 裡的紅球）看訊號在哪裡中斷、視野怎麼缺損！
+            </div>
+          </div>
+
+          <!-- Right: 8 Clickable Lesion Sites -->
+          <div class="vf-box">
+            <div style="font-size:11.5px;font-weight:800;color:#fda4af;">🔪 選擇 3D 病灶點（點擊即在 3D 標出紅球＋截斷下游訊號脈衝！）</div>
+            <div class="lesion-grid" id="lesion-grid">
+              <button type="button" class="lesion-btn" data-lesion="optic_nerve"><div class="lesion-num">#1 Optic Nerve</div><div class="lesion-en">視神經完全損傷</div><span class="lesion-zh">單側全盲 + RAPD</span></button>
+              <button type="button" class="lesion-btn" data-lesion="chiasm_center"><div class="lesion-num">#2 Central Chiasm</div><div class="lesion-en">視交叉中央（腦垂體瘤）</div><span class="lesion-zh">雙顳側偏盲 Bitemporal</span></button>
+              <button type="button" class="lesion-btn" data-lesion="chiasm_lateral"><div class="lesion-num">#3 Lateral Chiasm</div><div class="lesion-en">視交叉外側（ICA 瘤）</div><span class="lesion-zh">同側鼻側偏盲 Nasal</span></button>
+              <button type="button" class="lesion-btn" data-lesion="optic_tract"><div class="lesion-num">#4 Optic Tract / LGN</div><div class="lesion-en">視徑 / 外側膝狀核</div><span class="lesion-zh">對側同側偏盲 Homonymous</span></button>
+              <button type="button" class="lesion-btn" data-lesion="meyer_loop"><div class="lesion-num">#5 Meyer's Loop ★</div><div class="lesion-en">顳葉邁爾氏環 (下視網膜)</div><span class="lesion-zh">對側上象限盲 Pie in Sky</span></button>
+              <button type="button" class="lesion-btn" data-lesion="parietal_loop"><div class="lesion-num">#6 Parietal Radiation</div><div class="lesion-en">頂葉視放射 (上視網膜)</div><span class="lesion-zh">對側下象限盲 Pie on Floor</span></button>
+              <button type="button" class="lesion-btn" data-lesion="v1_pca"><div class="lesion-num">#7 V1 Cortex (PCA) ★</div><div class="lesion-en">距狀溝皮質 (MCA 救黃斑)</div><span class="lesion-zh">對側偏盲＋黃斑保留！</span></button>
+              <button type="button" class="lesion-btn" data-lesion="occipital_pole"><div class="lesion-num">#8 Occipital Pole</div><div class="lesion-en">枕極黃斑區創傷</div><span class="lesion-zh">對側中心黃斑暗點 Scotoma</span></button>
+            </div>
+            <div style="font-size:11px;color:#94a3b8;line-height:1.5;border-top:1px dashed rgba(148,163,184,0.25);padding-top:6px;">
+              💡 <strong>操作技巧：</strong>上方「右側病灶 ↔ 左側病灶」可即時鏡像切換；點「<strong>🎯 視野反推測驗</strong>」會隨機出題考你只看視野圖反推病灶點！
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAMERA & DISPLAY CONTROLS -->
+      <div class="control-card">
+        <div class="row-group">
+          <span class="row-label">Camera 視角</span>
+          <button class="pill-btn active" data-cam="superior" type="button">🧠 頭頂俯視全路徑 (Superior Axial)</button>
+          <button class="pill-btn" data-cam="oblique" type="button">前上立體觀 (3/4 Oblique)</button>
+          <button class="pill-btn" data-cam="chiasm" type="button">🎯 視交叉與腦垂體特寫 (Chiasm)</button>
+          <button class="pill-btn" data-cam="meyer" type="button">🌀 側面看 Meyer's vs. 頂葉環 (Lateral)</button>
+          <button class="pill-btn" data-cam="occipital" type="button">後視 V1 距狀溝與黃斑極 (Occipital)</button>
+        </div>
+        <div class="row-group">
+          <span class="row-label">Display 顯示</span>
+          <button class="pill-btn active-emerald" id="btn-pulse" type="button">⚡ 視覺訊號脈衝流: ON</button>
+          <button class="pill-btn active-emerald" id="btn-brain-shell" type="button">🧠 大腦半透明輪廓: ON</button>
+          <button class="pill-btn active-rose" id="btn-lesion-markers" type="button">🔴 3D 病灶點擊球: ON</button>
+          <button class="pill-btn" id="btn-axes" type="button">Axes 軸向: OFF</button>
+          <button class="pill-btn" id="btn-grid" type="button">Grid 網格: OFF</button>
+        </div>
+      </div>
+
+      <!-- STRUCTURE SEARCH & INDIVIDUAL EYES -->
+      <div class="atlas-usearch-bar" id="search-bar">
+        <input type="text" class="atlas-usearch-input" id="search-input" placeholder="🔍 搜尋視覺路徑構造（如 meyer、chiasm、LGN、pituitary、pretectal、V1...）" />
+        <span class="atlas-usearch-cnt" id="search-cnt"></span>
+        <button type="button" class="atlas-usearch-btn" data-act="allon">👁 全顯</button>
+        <button type="button" class="atlas-usearch-btn" data-act="clear">✕ 清除</button>
+      </div>
+      <div class="chip-grid" id="struct-grid"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // 3D Coordinate System: -X = Patient Right (OD), +X = Patient Left (OS), +Y = Superior, +Z = Anterior (Eyes), -Z = Posterior (Occipital V1)
+    const wrap = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070b);
+    window.__atlasSetBg = isLight => { scene.background = new THREE.Color(isLight ? 0xe6ecf2 : 0x05070b); };
+
+    const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 160);
+    camera.position.set(0.0, 16.5, 4.2);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.target.set(0.0, 0.0, -0.5);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dl1 = new THREE.DirectionalLight(0xffffff, 0.85); dl1.position.set(8, 16, 10); scene.add(dl1);
+    const dl2 = new THREE.DirectionalLight(0x93c5fd, 0.45); dl2.position.set(-10, -8, -10); scene.add(dl2);
+
+    const axesHelper = new THREE.AxesHelper(6); axesHelper.visible = false; scene.add(axesHelper);
+    const gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b); gridHelper.position.y = -3.2; gridHelper.visible = false; scene.add(gridHelper);
+
+    const STRUCT_META = [
+      { id: 'eyeballs',   color: '#93c5fd', en: 'Eyeballs & Retinal Halves (OD / OS)', zh: '雙側眼球與鼻／顳視網膜' },
+      { id: 'lvf_fibers', color: '#fb923c', en: 'Left Visual Field Pathway (→ Right Brain)', zh: '左視野纖維束（橘黃：全入右腦！）' },
+      { id: 'rvf_fibers', color: '#38bdf8', en: 'Right Visual Field Pathway (→ Left Brain)', zh: '右視野纖維束（藍青：全入左腦！）' },
+      { id: 'chiasm_pit', color: '#f472b6', en: 'Optic Chiasm, Pituitary Gland & ICA', zh: '視交叉、下方腦垂體與兩側 ICA' },
+      { id: 'lgn_mid',    color: '#c084fc', en: 'LGN (Thalamus) & Pretectal/EW Reflex', zh: '外側膝狀核 (LGN) ＋ 對光反射頂蓋前核' },
+      { id: 'v1_cortex',  color: '#10b981', en: 'V1 Striate Cortex (Calcarine & Macular Pole)', zh: '初級視覺皮質 V1（距狀溝與黃斑枕極）' },
+      { id: 'brain_shell',color: '#64748b', en: 'Cerebral Hemispheres & Temporal Horns', zh: '半透明大腦半球輪廓參考' }
+    ];
+
+    const groupsMap = {}; STRUCT_META.forEach(s => { groupsMap[s.id] = []; });
+    const hiddenStructs = new Set();
+    const fiberSegments = []; // { mesh, curve, col, vfSide:'L'|'R', eye:'OS'|'OD', vert:'S'|'I', stage:'on'|'chiasm'|'tract'|'rad'|'v1', isCrossing:bool, pulses:[] }
+    const lesionMarkers = []; // clickable 3D spheres for each lesion
+
+    function regStruct(sid, mesh) {
+      groupsMap[sid].push(mesh);
+      scene.add(mesh);
+      return mesh;
+    }
+
+    // --- 1. Semi-transparent Brain Hemispheres Outline ---
+    [-1, 1].forEach(s => {
+      const hm = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 28, 22),
+        new THREE.MeshPhysicalMaterial({ color: 0x64748b, transparent: true, opacity: 0.11, depthWrite: false, side: THREE.DoubleSide })
+      );
+      hm.scale.set(3.2, 2.7, 5.4);
+      hm.position.set(s * 2.55, 0.65, -2.05);
+      regStruct('brain_shell', hm);
+    });
+
+    // --- 2. Bilateral Eyeballs (OD Right s=-1 at x=-2.35; OS Left s=+1 at x=+2.35; z=+5.6) ---
+    [-1, 1].forEach(s => {
+      const ex = s * 2.35, ez = 5.6;
+      const globe = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 24, 18),
+        new THREE.MeshPhysicalMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.34, depthWrite: false })
+      );
+      globe.position.set(ex, 0.0, ez);
+      regStruct('eyeballs', globe);
+      const iris = new THREE.Mesh(
+        new THREE.RingGeometry(0.22, 0.48, 24),
+        new THREE.MeshBasicMaterial({ color: 0x2563eb, side: THREE.DoubleSide })
+      );
+      iris.position.set(ex, 0.0, ez + 0.92);
+      regStruct('eyeballs', iris);
+      // Color-coded retinal hemi-shells posteriorly inside eye (Nasal vs Temporal!)
+      // Right Eye (s=-1): Temporal (-X) sees LVF (Orange), Nasal (+X) sees RVF (Cyan)
+      // Left Eye (s=+1): Temporal (+X) sees RVF (Cyan), Nasal (-X) sees LVF (Orange)
+      const leftHemiCol  = 0x38bdf8; // +X side of eye -> sees Left? Wait: check optics!
+      // Right Eye (x=-2.35): Outer (-X = Temporal Retina) receives LVF (Orange); Inner (+X = Nasal Retina) receives RVF (Cyan)
+      // Left Eye  (x=+2.35): Inner (-X = Nasal Retina) receives LVF (Orange); Outer (+X = Temporal Retina) receives RVF (Cyan)
+      // Notice: For BOTH eyes, the -X retina half receives LVF (Orange) and the +X retina half receives RVF (Cyan)!
+      const retL = new THREE.Mesh(
+        new THREE.SphereGeometry(0.86, 16, 12, Math.PI, Math.PI * 0.5, 0.4, Math.PI - 0.8),
+        new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+      );
+      retL.position.set(ex, 0, ez); regStruct('eyeballs', retL);
+      const retR = new THREE.Mesh(
+        new THREE.SphereGeometry(0.86, 16, 12, Math.PI * 1.5, Math.PI * 0.5, 0.4, Math.PI - 0.8),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+      );
+      retR.position.set(ex, 0, ez); regStruct('eyeballs', retR);
+    });
+
+    // --- 3. Optic Chiasm Frame, Pituitary Gland (Below Chiasm!), & Bilateral ICAs (Lateral to Chiasm!) ---
+    const pit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.52, 18, 14),
+      new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.35 })
+    );
+    pit.scale.set(1.25, 0.85, 1.0);
+    pit.position.set(0, -1.05, 2.35);
+    regStruct('chiasm_pit', pit);
+    [-1, 1].forEach(s => {
+      const icaC = new THREE.CatmullRomCurve3([new THREE.Vector3(s*1.22, -2.1, 2.35), new THREE.Vector3(s*1.12, -0.05, 2.35), new THREE.Vector3(s*1.32, 0.95, 2.55)]);
+      regStruct('chiasm_pit', new THREE.Mesh(new THREE.TubeGeometry(icaC, 20, 0.16, 10, false), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.25 })));
+    });
+
+    // --- 4. LGN (Thalamus at x=±1.95, y=0.05, z=-0.95) & Midbrain Pretectal/EW Reflex Branch ---
+    [-1, 1].forEach(s => {
+      const lgn = new THREE.Mesh(
+        new THREE.SphereGeometry(0.46, 18, 14),
+        new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.45 })
+      );
+      lgn.scale.set(1.15, 0.85, 1.1);
+      lgn.position.set(s * 1.95, 0.05, -0.95);
+      regStruct('lgn_mid', lgn);
+      // Pupillary Light Reflex branch detaching BEFORE LGN to Midbrain Pretectal Nucleus!
+      const plrC = new THREE.CatmullRomCurve3([new THREE.Vector3(s*1.55, 0.0, -0.25), new THREE.Vector3(s*0.65, -0.35, -1.05), new THREE.Vector3(s*0.28, -0.45, -1.45)]);
+      regStruct('lgn_mid', new THREE.Mesh(new THREE.TubeGeometry(plrC, 16, 0.06, 8, false), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xca8a04, emissiveIntensity: 0.45 })));
+    });
+    const pretect = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.55 }));
+    pretect.position.set(0, -0.45, -1.55);
+    regStruct('lgn_mid', pretect);
+
+    // --- 5. Primary Visual Cortex (V1 Calcarine Sulcus + Occipital Macular Pole!) ---
+    [-1, 1].forEach(s => {
+      // Upper bank (Cuneus -> Inferior VF) & Lower bank (Lingual Gyrus -> Superior VF)
+      const cun = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, 2.2), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.25, transparent: true, opacity: 0.55 }));
+      cun.position.set(s * 0.62, 0.62, -6.15); regStruct('v1_cortex', cun);
+      const ling = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, 2.2), new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.25, transparent: true, opacity: 0.55 }));
+      ling.position.set(s * 0.62, -0.58, -6.15); regStruct('v1_cortex', ling);
+      // Occipital Pole (Macular Dual Supply PCA + MCA!)
+      const pole = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xeab308, emissiveIntensity: 0.55 }));
+      pole.position.set(s * 0.65, 0.02, -7.25); regStruct('v1_cortex', pole);
+    });
+
+    // --- 6. BUILD ALL 8 COLOR-CODED VISUAL FIBER PATHWAYS (Retina -> ON -> Chiasm -> Tract -> LGN -> Meyer/Parietal -> V1!) ---
+    function addFiberSegment(structId, rawPts, radius, colHex, meta) {
+      const pts = rawPts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const mat = new THREE.MeshStandardMaterial({ color: colHex, emissive: colHex, emissiveIntensity: 0.34, roughness: 0.3, transparent: true, opacity: 0.96 });
+      const mesh = regStruct(structId, new THREE.Mesh(new THREE.TubeGeometry(curve, 26, radius, 10, false), mat));
+      const pulses = [];
+      for (let k = 0; k < 2; k++) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.65, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        scene.add(dot);
+        pulses.push({ mesh: dot, offset: k * 0.5 });
+      }
+      fiberSegments.push(Object.assign({ structId, mesh, mat, curve, colHex, pulses }, meta));
+    }
+
+    // Build BOTH hemispheres' pathways:
+    //   hemi = -1 (Right Brain, receives LVF: Orange #fb923c for Upper VF / Meyer, Amber #f59e0b for Lower VF / Parietal)
+    //   hemi = +1 (Left Brain,  receives RVF: Cyan   #38bdf8 for Upper VF / Meyer, Blue  #2563eb for Lower VF / Parietal)
+    [-1, 1].forEach(hemi => {
+      const vfSide = (hemi === -1) ? 'L' : 'R';
+      const sid = (hemi === -1) ? 'lvf_fibers' : 'rvf_fibers';
+      const colSup = (hemi === -1) ? 0xfb923c : 0x38bdf8; // Upper VF -> Inferior Retina -> Meyer's Loop -> Lingual Gyrus
+      const colInf = (hemi === -1) ? 0xf59e0b : 0x2563eb; // Lower VF -> Superior Retina -> Parietal Loop -> Cuneus
+      const ipsiEye = (hemi === -1) ? 'OD' : 'OS';
+      const contEye = (hemi === -1) ? 'OS' : 'OD';
+
+      // A. IPSILATERAL (Temporal Retina, does NOT cross at Chiasm!)
+      //    Starts at eye x = hemi * 2.35, goes lateral edge of chiasm (hemi * 0.72, z=2.35) -> Optic Tract -> LGN (hemi * 1.95, z=-0.95)
+      addFiberSegment(sid, [[hemi*2.55, -0.14, 4.75], [hemi*1.65, -0.10, 3.65], [hemi*0.76, -0.06, 2.35]], 0.085, colSup, { vfSide, eye: ipsiEye, hemi, vert: 'S', stage: 'on', crossing: false });
+      addFiberSegment(sid, [[hemi*2.55,  0.14, 4.75], [hemi*1.65,  0.10, 3.65], [hemi*0.76,  0.06, 2.35]], 0.085, colInf, { vfSide, eye: ipsiEye, hemi, vert: 'I', stage: 'on', crossing: false });
+
+      // B. CONTRALATERAL (Nasal Retina, CROSSES through Central Chiasm!)
+      //    Starts at opposite eye x = -hemi * 2.35 -> enters Chiasm (-hemi * 0.55) -> crosses midline (0, z=2.35) -> exits to hemi side (hemi * 0.55)!
+      addFiberSegment(sid, [[-hemi*2.12, -0.14, 4.75], [-hemi*1.35, -0.10, 3.65], [-hemi*0.52, -0.06, 2.55]], 0.085, colSup, { vfSide, eye: contEye, hemi, vert: 'S', stage: 'on', crossing: true });
+      addFiberSegment(sid, [[-hemi*2.12,  0.14, 4.75], [-hemi*1.35,  0.10, 3.65], [-hemi*0.52,  0.06, 2.55]], 0.085, colInf, { vfSide, eye: contEye, hemi, vert: 'I', stage: 'on', crossing: true });
+      // Crossing segment inside Central Chiasm!
+      addFiberSegment(sid, [[-hemi*0.52, -0.06, 2.55], [0.0, -0.08, 2.35], [hemi*0.56, -0.06, 2.15]], 0.085, colSup, { vfSide, eye: contEye, hemi, vert: 'S', stage: 'chiasm', crossing: true });
+      addFiberSegment(sid, [[-hemi*0.52,  0.06, 2.55], [0.0,  0.08, 2.35], [hemi*0.56,  0.06, 2.15]], 0.085, colInf, { vfSide, eye: contEye, hemi, vert: 'I', stage: 'chiasm', crossing: true });
+
+      // C. OPTIC TRACT (Chiasm -> LGN at hemi * 1.95, z = -0.95)
+      addFiberSegment(sid, [[hemi*0.76, -0.06, 2.35], [hemi*1.45, -0.06, 0.85], [hemi*1.95, -0.06, -0.95]], 0.095, colSup, { vfSide, eye: 'BOTH', hemi, vert: 'S', stage: 'tract' });
+      addFiberSegment(sid, [[hemi*0.76,  0.06, 2.35], [hemi*1.45,  0.06, 0.85], [hemi*1.95,  0.06, -0.95]], 0.095, colInf, { vfSide, eye: 'BOTH', hemi, vert: 'I', stage: 'tract' });
+
+      // D. OPTIC RADIATIONS (LGN -> V1 Calcarine Banks!)
+      //    1. Meyer's Loop (Temporal / Inferior Loop -> Sweeps ANTERIORLY & INFERIORLY around Temporal Horn -> Lingual Gyrus! Carries UPPER VF!)
+      addFiberSegment(sid, [
+        [hemi*1.95, -0.06, -0.95],
+        [hemi*3.35, -0.65,  0.65], // Classic forward-sweeping Meyer's Loop hook!
+        [hemi*3.95, -0.95, -0.65],
+        [hemi*3.25, -0.90, -3.55],
+        [hemi*1.85, -0.75, -5.45],
+        [hemi*0.65, -0.58, -6.25]  // Lingual gyrus (inferior bank of calcarine)
+      ], 0.115, colSup, { vfSide, eye: 'BOTH', hemi, vert: 'S', stage: 'meyer' });
+
+      //    2. Parietal / Dorsal Radiation (Baum's Loop -> Direct Superior-Posterior through Parietal Lobe -> Cuneus! Carries LOWER VF!)
+      addFiberSegment(sid, [
+        [hemi*1.95,  0.08, -0.95],
+        [hemi*3.15,  1.25, -2.25],
+        [hemi*2.85,  1.45, -4.35],
+        [hemi*1.55,  0.95, -5.65],
+        [hemi*0.65,  0.62, -6.25]  // Cuneus (superior bank of calcarine)
+      ], 0.115, colInf, { vfSide, eye: 'BOTH', hemi, vert: 'I', stage: 'parietal' });
+    });
+
+    // --- 7. CLICKABLE 3D LESION SPHERES (Dynamically positioned on Right or Left side!) ---
+    const LESION_POS_BASE = {
+      optic_nerve:    [1.85,  0.0,  3.85],
+      chiasm_center:  [0.0,   0.0,  2.35],
+      chiasm_lateral: [0.88,  0.0,  2.35],
+      optic_tract:    [1.42,  0.0,  0.85],
+      meyer_loop:     [3.85, -0.92, -0.35],
+      parietal_loop:  [2.95,  1.38, -3.55],
+      v1_pca:         [0.85,  0.02, -6.05],
+      occipital_pole: [0.65,  0.02, -7.25]
+    };
+    const activeLesionBeacon = new THREE.Mesh(
+      new THREE.TorusGeometry(0.56, 0.065, 10, 32),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    );
+    activeLesionBeacon.rotation.x = Math.PI / 2;
+    activeLesionBeacon.visible = false;
+    scene.add(activeLesionBeacon);
+
+    Object.keys(LESION_POS_BASE).forEach(lk => {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.30, 16, 14),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.65, transparent: true, opacity: 0.78 })
+      );
+      m.userData.lesionKey = lk;
+      scene.add(m);
+      lesionMarkers.push(m);
+    });
+
+    // =========================================================================
+    // EXACT NEUROANATOMICAL LESION -> VISUAL FIELD DEFECT ENGINE
+    // =========================================================================
+    let currentSide = 'right'; // 'right' (hemi=-1) | 'left' (hemi=+1)
+    let currentLesion = 'normal';
+    let quizMode = false;
+    let quizTarget = null;
+    let quizCorrect = 0, quizTotal = 0;
+
+    // Returns array of blacked-out SVG quadrant IDs + bilingual clinical explanation + PLR status
+    function evaluateLesion(lesionKey, side) {
+      const isR = (side === 'right');
+      const sZh = isR ? '右' : '左', sEn = isR ? 'Right' : 'Left';
+      const cZh = isR ? '左' : '右', cEn = isR ? 'Left' : 'Right';
+      const ipsiEye = isR ? 'OD 右眼' : 'OS 左眼';
+
+      if (lesionKey === 'normal') {
+        return {
+          blinds: [],
+          title: '0. Normal Intact Visual Pathway (正常雙眼完整視野)',
+          plr: '對光反射 PLR：正常 (雙側直接與間接正常)', plrWarn: false,
+          explain: '<strong>完整訊號流：</strong>左視野（橘黃）→ 右腦半球；右視野（藍青）→ 左腦半球。點擊右側任一病灶即可即時截斷對應纖維！'
+        };
+      }
+      if (lesionKey === 'optic_nerve') {
+        return {
+          blinds: isR ? ['od-rns','od-rts','od-rni','od-rti','od-mac-l','od-mac-r'] : ['os-lts','os-lns','os-lti','os-lni','os-mac-l','os-mac-r'],
+          title: `#1 ${sEn} Optic Nerve Lesion → ${sEn} Monocular Blindness (${sZh}眼單眼全盲)`,
+          plr: `⚠️ ${ipsiEye} RAPD (Marcus Gunn Pupil)！照患眼雙側不縮，照健眼雙側皆縮`, plrWarn: true,
+          explain: `<strong>機轉：</strong>截斷${ipsiEye}全部鼻側與顳側視網膜神經纖維（CN II），同時中斷對光反射傳入支 → ${sZh}眼完全失明，對側眼視野與直接反射皆正常！常見原因：視神經炎、ACA 動脈瘤或眼動脈阻塞。`
+        };
+      }
+      if (lesionKey === 'chiasm_center') {
+        return {
+          blinds: ['os-lts','os-lti','os-mac-l','od-rts','od-rti','od-mac-r'],
+          title: '#2 Central Optic Chiasm Lesion → Bitemporal Hemianopia (雙顳側偏盲)',
+          plr: '對光反射 PLR：視交叉外側未受損，仍有部分對光反射', plrWarn: false,
+          explain: '<strong>經典腦垂體瘤考點：</strong>腫瘤自鞍區下方往上壓迫視交叉正中央，截斷<strong>雙側交叉的鼻側視網膜纖維 (Bilateral Nasal Retinal Fibers)</strong> → 雙眼皆喪失外側（顳側）視野（像戴眼罩／隧道視野）！'
+        };
+      }
+      if (lesionKey === 'chiasm_lateral') {
+        return {
+          blinds: isR ? ['od-rns','od-rni','od-mac-l'] : ['os-lns','os-lni','os-mac-r'],
+          title: `#3 ${sEn} Lateral Chiasm Lesion → ${sEn} Nasal Hemianopia (${sZh}眼鼻側偏盲)`,
+          plr: '對光反射 PLR：大致保留', plrWarn: false,
+          explain: `<strong>機轉：</strong>${sZh}側鈣化的 Internal Carotid Artery (ICA) 動脈瘤由外側壓迫視交叉外緣，專傷<strong>不交叉的${sZh}眼顳側視網膜纖維</strong> → 造成罕見的${ipsiEye}鼻側半邊視野缺損！`
+        };
+      }
+      if (lesionKey === 'optic_tract') {
+        return {
+          blinds: isR ? ['os-lts','os-lti','os-mac-l','od-rns','od-rni','od-mac-l'] : ['os-lns','os-lni','os-mac-r','od-rts','od-rti','od-mac-r'],
+          title: `#4 ${sEn} Optic Tract / LGN Lesion → ${cEn} Homonymous Hemianopia (${cZh}側同側偏盲)`,
+          plr: '⚠️ 若傷於 LGN 前視徑：可見對側 Wernicke 偏盲瞳孔反應減弱', plrWarn: true,
+          explain: `<strong>機轉：</strong>過了視交叉後，${sZh}側視徑已經集齊「雙眼看${cZh}邊視野」的全部纖維（左眼鼻側＋右眼顳側）→ 損傷致<strong>雙眼同時看不見${cZh}半邊視野</strong>（對側同側偏盲，常呈不對稱 Incongruous）！`
+        };
+      }
+      if (lesionKey === 'meyer_loop') {
+        return {
+          blinds: isR ? ['os-lts','od-rns'] : ['os-lns','od-rts'],
+          title: `#5 ${sEn} Meyer's Loop (Temporal) → ${cEn} Superior Quadrantanopia ("Pie in the Sky" ${cZh}上象限盲)`,
+          plr: '對光反射 PLR：完全正常！（反射路徑早已在 LGN 前分叉至中腦）', plrWarn: false,
+          explain: `<strong>國考必考神題：</strong>${sZh}側顳葉的 <strong>Meyer's Loop (邁爾氏環)</strong> 繞過側腦室下角，專送<strong>下方視網膜（對應對側「上方」視野）</strong>！受損時雙眼同時缺掉${cZh}上方 1/4 視野＝<strong>Pie in the Sky</strong>（常見於 MCA 下支中風或顳葉手術）！`
+        };
+      }
+      if (lesionKey === 'parietal_loop') {
+        return {
+          blinds: isR ? ['os-lti','od-rni'] : ['os-lni','od-rti'],
+          title: `#6 ${sEn} Parietal Optic Radiation → ${cEn} Inferior Quadrantanopia ("Pie on the Floor" ${cZh}下象限盲)`,
+          plr: '對光反射 PLR：完全正常！', plrWarn: false,
+          explain: `<strong>機轉：</strong>${sZh}側頂葉視放射 (Baum's Loop) 專送<strong>上方視網膜（對應對側「下方」視野）</strong>！受損時雙眼同時缺掉${cZh}下方 1/4 視野＝<strong>Pie on the Floor</strong>（常見於 MCA 上支中風或頂葉病灶）！`
+        };
+      }
+      if (lesionKey === 'v1_pca') {
+        return {
+          blinds: isR ? ['os-lts','os-lti','od-rns','od-rni'] : ['os-lns','os-lni','od-rts','od-rti'],
+          title: `#7 ${sEn} V1 Cortex (PCA Stroke) → ${cEn} Homonymous Hemianopia WITH Macular Sparing (${cZh}偏盲伴黃斑保留！)`,
+          plr: '對光反射 PLR：完全正常！', plrWarn: false,
+          explain: `<strong>高頻考點：</strong>${sZh}側 PCA 阻塞破壞距狀溝上下緣，導致${cZh}側同側偏盲，但<strong>中央黃斑區（Macula）神奇保留！</strong>因為枕極黃斑皮質同時接受 <strong>PCA ＋ MCA</strong> 雙重動脈側枝循環供應！`
+        };
+      }
+      return {
+        blinds: isR ? ['os-mac-l','od-mac-l'] : ['os-mac-r','od-mac-r'],
+        title: `#8 ${sEn} Occipital Pole Lesion → ${cEn} Homonymous Macular Scotoma (${cZh}側中心黃斑暗點)`,
+        plr: '對光反射 PLR：完全正常！', plrWarn: false,
+        explain: `<strong>機轉：</strong>枕極 (Occipital Pole) 佔據整個 V1 皮質極大比例專責中央高解析黃斑視野；局部外傷或分支阻塞僅造成雙眼${cZh}側中央小塊視野缺損（Macular Scotoma），周邊視野完全正常！`
+      };
+    }
+
+    // Determine which 3D fiber segments are BLOCKED / DIMMED by the active lesion
+    function isSegmentBlocked(seg, lesionKey, side) {
+      if (lesionKey === 'normal') return false;
+      const h = (side === 'right') ? -1 : +1;
+      const ipsiEye = (h === -1) ? 'OD' : 'OS';
+      if (lesionKey === 'optic_nerve') return (seg.stage === 'on' && seg.eye === ipsiEye) || (seg.stage === 'chiasm' && seg.eye === ipsiEye);
+      if (lesionKey === 'chiasm_center') return seg.stage === 'chiasm' || (seg.stage === 'on' && seg.crossing);
+      if (lesionKey === 'chiasm_lateral') return (seg.stage === 'on' && seg.eye === ipsiEye && !seg.crossing) || (seg.stage === 'tract' && seg.hemi === h);
+      if (lesionKey === 'optic_tract') return seg.hemi === h && (seg.stage === 'tract' || seg.stage === 'meyer' || seg.stage === 'parietal');
+      if (lesionKey === 'meyer_loop') return seg.hemi === h && seg.stage === 'meyer';
+      if (lesionKey === 'parietal_loop') return seg.hemi === h && seg.stage === 'parietal';
+      if (lesionKey === 'v1_pca') return seg.hemi === h && (seg.stage === 'meyer' || seg.stage === 'parietal');
+      return false;
+    }
+
+    const DEFAULT_SVG_COLORS = {
+      'os-lts':'#fb923c', 'os-lti':'#f59e0b', 'os-lns':'#38bdf8', 'os-lni':'#2563eb', 'os-mac-l':'#fed7aa', 'os-mac-r':'#bae6fd',
+      'od-rns':'#fb923c', 'od-rni':'#f59e0b', 'od-rts':'#38bdf8', 'od-rti':'#2563eb', 'od-mac-l':'#fed7aa', 'od-mac-r':'#bae6fd'
+    };
+
+    function updatePerimetryAnd3D() {
+      const h = (currentSide === 'right') ? -1 : +1;
+      const activeKey = quizMode ? quizTarget.lesion : currentLesion;
+      const activeSide = quizMode ? quizTarget.side : currentSide;
+      const res = evaluateLesion(activeKey, activeSide);
+      const blindSet = new Set(res.blinds);
+
+      Object.keys(DEFAULT_SVG_COLORS).forEach(qid => {
+        const el = document.getElementById(qid);
+        if (!el) return;
+        el.setAttribute('fill', blindSet.has(qid) ? '#090d16' : DEFAULT_SVG_COLORS[qid]);
+        el.setAttribute('opacity', blindSet.has(qid) ? '0.96' : '0.92');
+      });
+
+      const titleEl = document.getElementById('vf-title-text');
+      const plrEl = document.getElementById('vf-plr-badge');
+      const expEl = document.getElementById('vf-explain-text');
+      if (quizMode && !quizTarget.answered) {
+        titleEl.textContent = '❓ 測驗進行中：看上方視野黑區，猜病灶在第幾站？';
+        plrEl.textContent = '提示：' + res.plr;
+        plrEl.classList.toggle('warn', res.plrWarn);
+        expEl.innerHTML = '<strong>請作答：</strong>這張雙眼視野缺損圖對應的是右側「1–8 號」哪一個病灶位置？（目前病灶側別：<strong>' + (activeSide === 'right' ? '右側腦／右眼側' : '左側腦／左眼側') + '</strong>，視交叉中央不分左右！）';
+      } else {
+        titleEl.textContent = res.title;
+        plrEl.textContent = res.plr;
+        plrEl.classList.toggle('warn', res.plrWarn);
+        expEl.innerHTML = res.explain;
+      }
+
+      // Position 3D Lesion Markers on currentSide (or quiz side)
+      const markerH = (activeSide === 'right') ? -1 : +1;
+      const showMarkers = document.getElementById('btn-lesion-markers').classList.contains('active-rose');
+      lesionMarkers.forEach(m => {
+        const lk = m.userData.lesionKey;
+        const bp = LESION_POS_BASE[lk];
+        const px = (lk === 'chiasm_center') ? 0 : markerH * bp[0];
+        m.position.set(px, bp[1], bp[2]);
+        m.visible = showMarkers && (!quizMode || quizTarget.answered);
+        const isAct = (!quizMode || quizTarget.answered) && (activeKey === lk);
+        m.scale.setScalar(isAct ? 1.45 : 0.85);
+        m.material.emissiveIntensity = isAct ? 1.0 : 0.35;
+        m.material.opacity = isAct ? 0.98 : 0.45;
+      });
+
+      if ((!quizMode || quizTarget.answered) && activeKey !== 'normal' && LESION_POS_BASE[activeKey]) {
+        const bp = LESION_POS_BASE[activeKey];
+        activeLesionBeacon.position.set(activeKey === 'chiasm_center' ? 0 : markerH * bp[0], bp[1], bp[2]);
+        activeLesionBeacon.visible = true;
+      } else {
+        activeLesionBeacon.visible = false;
+      }
+
+      // Dim blocked 3D fibers & stop their pulses!
+      fiberSegments.forEach(seg => {
+        const structHidden = hiddenStructs.has(seg.structId);
+        seg.mesh.visible = !structHidden;
+        const blocked = (!quizMode || quizTarget.answered) && isSegmentBlocked(seg, activeKey, activeSide);
+        seg.blocked = blocked;
+        seg.mat.opacity = blocked ? 0.14 : 0.96;
+        seg.mat.emissiveIntensity = blocked ? 0.04 : 0.34;
+      });
+
+      // Highlight buttons
+      if (!quizMode) {
+        document.querySelectorAll('#lesion-grid .lesion-btn').forEach(b => {
+          b.classList.remove('quiz-correct', 'quiz-wrong');
+          b.classList.toggle('active', b.dataset.lesion === currentLesion);
+        });
+      }
+    }
+
+    // --- QUIZ MODE ---
+    const QUIZ_POOL = ['optic_nerve','chiasm_center','chiasm_lateral','optic_tract','meyer_loop','parietal_loop','v1_pca','occipital_pole'];
+    function nextQuizQuestion() {
+      const lk = QUIZ_POOL[Math.floor(Math.random() * QUIZ_POOL.length)];
+      const sd = Math.random() < 0.5 ? 'right' : 'left';
+      quizTarget = { lesion: lk, side: sd, answered: false };
+      currentSide = sd;
+      document.getElementById('side-right').classList.toggle('active', sd === 'right');
+      document.getElementById('side-left').classList.toggle('active', sd === 'left');
+      document.querySelectorAll('#lesion-grid .lesion-btn').forEach(b => b.classList.remove('active', 'quiz-correct', 'quiz-wrong'));
+      document.getElementById('quiz-prompt').textContent = '🎯 題目來了！請看視野圖（目前測試側別：' + (sd === 'right' ? '右側' : '左側') + '），點選正確病灶點！';
+      updatePerimetryAnd3D();
+    }
+
+    document.getElementById('btn-quiz-mode').addEventListener('click', function () {
+      quizMode = !quizMode;
+      this.classList.toggle('active-rose', quizMode);
+      this.classList.toggle('active-amber', !quizMode);
+      this.textContent = '🎯 視野反推測驗 (Quiz): ' + (quizMode ? 'ON' : 'OFF');
+      document.getElementById('quiz-banner').classList.toggle('show', quizMode);
+      if (quizMode) { quizCorrect = 0; quizTotal = 0; document.getElementById('quiz-score').textContent = '得分 0 / 0'; nextQuizQuestion(); }
+      else { updatePerimetryAnd3D(); }
+    });
+    document.getElementById('btn-quiz-next').addEventListener('click', nextQuizQuestion);
+
+    // Lesion Click Handling
+    function handleLesionClick(lk) {
+      if (quizMode) {
+        if (!quizTarget || quizTarget.answered) return;
+        quizTarget.answered = true;
+        quizTotal++;
+        const ok = (lk === quizTarget.lesion);
+        if (ok) quizCorrect++;
+        document.getElementById('quiz-score').textContent = `得分 ${quizCorrect} / ${quizTotal}`;
+        document.getElementById('quiz-prompt').textContent = ok ? '✅ 答對了！3D 已標出正確病灶與被切斷的纖維！' : '❌ 差一點！綠色按鈕才是正確病灶，已幫你在 3D 標出！';
+        document.querySelectorAll('#lesion-grid .lesion-btn').forEach(b => {
+          if (b.dataset.lesion === quizTarget.lesion) b.classList.add('quiz-correct');
+          else if (b.dataset.lesion === lk && !ok) b.classList.add('quiz-wrong');
+        });
+        updatePerimetryAnd3D();
+        return;
+      }
+      currentLesion = (currentLesion === lk) ? 'normal' : lk;
+      updatePerimetryAnd3D();
+    }
+
+    document.getElementById('lesion-grid').addEventListener('click', e => {
+      const b = e.target.closest('.lesion-btn');
+      if (b) handleLesionClick(b.dataset.lesion);
+    });
+    document.getElementById('side-right').addEventListener('click', () => {
+      currentSide = 'right';
+      document.getElementById('side-right').classList.add('active');
+      document.getElementById('side-left').classList.remove('active');
+      if (quizMode && quizTarget) quizTarget.side = 'right';
+      updatePerimetryAnd3D();
+    });
+    document.getElementById('side-left').addEventListener('click', () => {
+      currentSide = 'left';
+      document.getElementById('side-left').classList.add('active');
+      document.getElementById('side-right').classList.remove('active');
+      if (quizMode && quizTarget) quizTarget.side = 'left';
+      updatePerimetryAnd3D();
+    });
+    document.getElementById('btn-reset-normal').addEventListener('click', () => {
+      quizMode = false;
+      document.getElementById('btn-quiz-mode').classList.remove('active-rose');
+      document.getElementById('btn-quiz-mode').classList.add('active-amber');
+      document.getElementById('btn-quiz-mode').textContent = '🎯 視野反推測驗 (Quiz): OFF';
+      document.getElementById('quiz-banner').classList.remove('show');
+      currentLesion = 'normal';
+      updatePerimetryAnd3D();
+    });
+
+    // Camera Presets & Display Toggles
+    const CAM_PRESETS = {
+      superior:  { pos: [0.0, 16.5, 4.2],  target: [0.0, 0.0, -0.5] },
+      oblique:   { pos: [9.5, 10.5, 10.2], target: [0.0, 0.0, -0.4] },
+      chiasm:    { pos: [0.2, 4.2, 7.6],   target: [0.0, -0.2, 2.3] },
+      meyer:     { pos: [-13.5, 1.8, -0.5],target: [-1.8, 0.0, -2.0] },
+      occipital: { pos: [0.0, 4.2, -13.8], target: [0.0, 0.0, -5.8] }
+    };
+    let camAnim = null;
+    function goCam(k) {
+      const p = CAM_PRESETS[k]; if (!p) return;
+      camAnim = { sp: camera.position.clone(), ep: new THREE.Vector3(...p.pos), st: controls.target.clone(), et: new THREE.Vector3(...p.target), t0: performance.now(), dur: 650 };
+      document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === k));
+    }
+    document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => goCam(b.dataset.cam)));
+
+    let showPulses = true;
+    document.getElementById('btn-pulse').addEventListener('click', function () {
+      showPulses = !showPulses; this.classList.toggle('active-emerald', showPulses);
+      this.textContent = '⚡ 視覺訊號脈衝流: ' + (showPulses ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-brain-shell').addEventListener('click', function () {
+      const on = hiddenStructs.has('brain_shell');
+      if (on) hiddenStructs.delete('brain_shell'); else hiddenStructs.add('brain_shell');
+      this.classList.toggle('active-emerald', on);
+      this.textContent = '🧠 大腦半透明輪廓: ' + (on ? 'ON' : 'OFF');
+      syncStructChips();
+    });
+    document.getElementById('btn-lesion-markers').addEventListener('click', function () {
+      const on = !this.classList.contains('active-rose');
+      this.classList.toggle('active-rose', on);
+      this.textContent = '🔴 3D 病灶點擊球: ' + (on ? 'ON' : 'OFF');
+      updatePerimetryAnd3D();
+    });
+    document.getElementById('btn-axes').addEventListener('click', function () {
+      axesHelper.visible = !axesHelper.visible; this.classList.toggle('active', axesHelper.visible);
+      this.textContent = 'Axes 軸向: ' + (axesHelper.visible ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-grid').addEventListener('click', function () {
+      gridHelper.visible = !gridHelper.visible; this.classList.toggle('active', gridHelper.visible);
+      this.textContent = 'Grid 網格: ' + (gridHelper.visible ? 'ON' : 'OFF');
+    });
+
+    // Structure Chips & Search
+    const sGrid = document.getElementById('struct-grid');
+    STRUCT_META.forEach(s => {
+      const ch = document.createElement('div');
+      ch.className = 'struct-chip'; ch.dataset.id = s.id;
+      ch.dataset.search = (s.en + ' ' + s.zh).toLowerCase();
+      ch.innerHTML = `<button type="button" class="chip-main"><span class="chip-dot" style="background:${s.color};"></span><div><div class="chip-en">${s.en}</div><div class="chip-zh">${s.zh}</div></div></button><button type="button" class="chip-eye" title="顯示／隱藏">👁</button>`;
+      const toggle = () => { if (hiddenStructs.has(s.id)) hiddenStructs.delete(s.id); else hiddenStructs.add(s.id); syncStructChips(); };
+      ch.querySelector('.chip-main').addEventListener('click', toggle);
+      ch.querySelector('.chip-eye').addEventListener('click', e => { e.stopPropagation(); toggle(); });
+      sGrid.appendChild(ch);
+    });
+    function syncStructChips() {
+      STRUCT_META.forEach(s => {
+        const hid = hiddenStructs.has(s.id);
+        groupsMap[s.id].forEach(m => { m.visible = !hid; });
+        const ch = sGrid.querySelector(`[data-id="${s.id}"]`);
+        if (ch) {
+          ch.classList.toggle('is-hidden', hid);
+          const eye = ch.querySelector('.chip-eye');
+          eye.classList.toggle('off', hid); eye.textContent = hid ? '🙈' : '👁';
+        }
+      });
+      updatePerimetryAnd3D();
+    }
+    const sInput = document.getElementById('search-input'), sCnt = document.getElementById('search-cnt');
+    function applySearch() {
+      const terms = (sInput.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const chips = Array.from(sGrid.querySelectorAll('.struct-chip'));
+      let m = 0;
+      chips.forEach(ch => { const ok = !terms.length || terms.every(t => ch.dataset.search.includes(t)); ch.classList.toggle('filtered-out', !ok); if (ok) m++; });
+      sCnt.textContent = `${m} / ${chips.length}`;
+    }
+    sInput.addEventListener('input', applySearch);
+    document.getElementById('search-bar').addEventListener('click', e => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'clear') { sInput.value = ''; applySearch(); }
+      else if (b.dataset.act === 'allon') { hiddenStructs.clear(); syncStructChips(); }
+    });
+
+    // Raycast click on 3D Lesion Spheres
+    const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+    wrap.addEventListener('pointerdown', e => { downPt = { x: e.clientX, y: e.clientY }; });
+    wrap.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 6) return;
+      const r = wrap.getBoundingClientRect();
+      mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(lesionMarkers.filter(m => m.visible), false);
+      if (hits.length) handleLesionClick(hits[0].object.userData.lesionKey);
+    });
+
+    // Download Standalone HTML
+    document.getElementById('btn-download-html').addEventListener('click', () => {
+      const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+      const u = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = u; a.download = '15_visual_pathway_field_defects_3d.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    });
+
+    function onResize() {
+      const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || 320;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(onResize).observe(wrap);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const el = clock.getElapsedTime();
+      if (camAnim) {
+        const t = Math.min(1, (performance.now() - camAnim.t0) / camAnim.dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+        controls.target.lerpVectors(camAnim.st, camAnim.et, e);
+        if (t >= 1) camAnim = null;
+      }
+      if (activeLesionBeacon.visible) {
+        const sc = 1.0 + 0.25 * Math.sin(el * 6.0);
+        activeLesionBeacon.scale.set(sc, sc, sc);
+      }
+      fiberSegments.forEach(seg => {
+        const vis = showPulses && seg.mesh.visible && !seg.blocked;
+        seg.pulses.forEach(p => {
+          p.mesh.visible = vis;
+          if (vis) {
+            const u = (el * 0.45 + p.offset) % 1.0;
+            seg.curve.getPointAt(u, p.mesh.position);
+          }
+        });
+      });
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    applySearch(); updatePerimetryAnd3D(); animate();
+  })();
+  </script>
+
+  <script>
+  (function initUnifiedThemeBridge() {
+    const THEME_KEY = 'atlas_theme_v1';
+    let curTheme = 'dark';
+    function applyTheme(theme, notify) {
+      curTheme = (theme === 'light') ? 'light' : 'dark';
+      document.documentElement.classList.toggle('atlas-light', curTheme === 'light');
+      if (typeof window.__atlasSetBg === 'function') window.__atlasSetBg(curTheme === 'light');
+      const btn = document.getElementById('btn-theme-inline');
+      if (btn) btn.textContent = (curTheme === 'light') ? '☀️ 白底 (切黑底)' : '🌙 黑底 (切白底)';
+      if (notify) {
+        try { localStorage.setItem(THEME_KEY, curTheme); } catch (e) {}
+        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: curTheme }, '*');
+      }
+    }
+    window.addEventListener('message', e => { if (e.data && e.data.type === 'ATLAS_SET_THEME') applyTheme(e.data.theme, false); });
+    const btn = document.getElementById('btn-theme-inline');
+    if (btn) btn.addEventListener('click', () => applyTheme(curTheme === 'light' ? 'dark' : 'light', true));
+    try { applyTheme(localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark', false); } catch (e) { applyTheme('dark', false); }
+  })();
+  </script>
+  <script id="atlas-exam-hints-script">
+(function mountAtlasExamHints() {
+  const EXAM_CFG = {"badge": "Ch 4 & Neuro｜Visual Pathway, Lesions & Pupillary Light Reflex", "title": "📝 視覺傳導路徑、視野缺損定位與對光反射｜高頻考點提示（中英全名＋口訣）", "body": "\n      <div class=\"atlas-exam-grid\">\n        <div class=\"atlas-exam-sec\">\n          <h4>🎯 八大經典病灶定位 (Classic Visual Field Defects)</h4>\n          <ul>\n            <li><strong>Optic Nerve (視神經損傷，如 ACA 動脈瘤／視神經炎)</strong>：<strong>Ipsilateral Monocular Blindness (同側全盲)</strong> ＋ <strong>RAPD (Marcus Gunn Pupil)</strong>（照患眼雙側不縮、照健眼雙側皆縮）。</li>\n            <li><strong>Optic Chiasm Central (視交叉中央壓迫，如 Pituitary Adenoma 腦垂體瘤／Craniopharyngioma)</strong>：壓迫交叉的<strong>雙側鼻側視網膜纖維 (Bilateral Nasal Retinal Fibers)</strong> → <strong>Bitemporal Hemianopia (雙顳側偏盲)</strong>！</li>\n            <li><strong>Optic Chiasm Lateral (視交叉外側，如 ICA 鈣化動脈瘤)</strong>：壓迫不交叉的同側顳側視網膜 → <strong>Ipsilateral Nasal Hemianopia (同側鼻側偏盲)</strong>。</li>\n            <li><strong>Optic Tract (視徑) / LGN</strong>：<strong>Contralateral Homonymous Hemianopia (對側同側偏盲，不對稱 Incongruous)</strong>。</li>\n            <li><strong>Meyer's Loop (顳葉視放射・繞側腦室下角)</strong>：攜帶<strong>下視網膜 ＝ 對側上視野</strong> → 損傷致 <strong>Contralateral Superior Quadrantanopia (\"Pie in the Sky\" 對側上象限盲)</strong>！</li>\n            <li><strong>Parietal Optic Radiation / Baum's Loop (頂葉視放射)</strong>：攜帶<strong>上視網膜 ＝ 對側下視野</strong> → 損傷致 <strong>Contralateral Inferior Quadrantanopia (\"Pie on the Floor\" 對側下象限盲)</strong>！</li>\n            <li><strong>Primary Visual Cortex V1 (PCA 中風)</strong>：<strong>Contralateral Homonymous Hemianopia WITH Macular Sparing (對側同側偏盲伴黃斑保留)</strong>——因枕極黃斑區同時接受 <strong>PCA ＋ MCA</strong> 雙重供血！</li>\n          </ul>\n        </div>\n        <div class=\"atlas-exam-sec trap\">\n          <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n          <ul>\n            <li><strong>視野 vs. 視網膜上下左右全部相反！</strong>：透過水晶體成像——<strong>上方視野</strong>投射到<strong>下方視網膜</strong>；<strong>右側視野</strong>投射到<strong>左眼鼻側＋右眼顳側視網膜</strong> → 全部送往<strong>左腦半球</strong>！</li>\n            <li><strong>對光反射 (Pupillary Light Reflex) 走不走 LGN？</strong>：<strong>不走 LGN！</strong>部分視徑纖維在進 LGN 前經 Brachium of Superior Colliculus 分叉至中腦 <strong>Pretectal Nucleus (頂蓋前核)</strong> → 雙側 <strong>Edinger-Westphal Nuclei (EW 核)</strong> → 雙側 CN III → 雙側縮瞳（Direct &amp; Consensual）。</li>\n            <li><strong>腦垂體瘤最早先盲哪裡？</strong>：垂體由<strong>下方往上頂</strong>視交叉 → 先壓到下鼻側視網膜纖維 → 最早出現 <strong>Bitemporal Superior Quadrantanopia (雙顳上象限盲)</strong>，再進展為完整雙顳側偏盲！</li>\n          </ul>\n        </div>\n      </div>\n      <div class=\"atlas-exam-mnemonic\">\n        <h4>💡 記憶口訣 (Mnemonics)</h4>\n        <ul>\n          <li><strong>視放射兩環「Meyer = Pie in the Sky (上盲)、Parietal = Pie on the Floor (下盲)」</strong>：<strong>M</strong>eyer 走顳葉 (Te<strong>m</strong>poral) 偏下 → 壞掉少<strong>上方</strong>視野；<strong>P</strong>arietal 頂葉偏上 → 壞掉少<strong>下方</strong>視野！</li>\n          <li><strong>視交叉規則「鼻交叉、顳不交 (Nasal Crosses, Temporal Stays)」</strong>：視交叉中央壞掉＝兩眼都看不見外側（雙顳側偏盲）！</li>\n          <li><strong>黃斑保留 (Macular Sparing)</strong>：「<strong>PCA 塞住枕葉盲，MCA 偷救枕極黃斑 (雙重供血)</strong>」。</li>\n        </ul>\n      </div>\n    "};
+
+  function jumpToExamCard(details) {
+    if (!details) return;
+    details.open = true;
+    const scroller = details.closest('main.deck, main.controls-wrapper, #control-panel, #panel-scroll, #bottom-panel, #bottom-scroll, #control-section, #panel-wrap, #mainScroll');
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+      const cardRect = details.getBoundingClientRect();
+      const scrRect = scroller.getBoundingClientRect();
+      const targetTop = scroller.scrollTop + (cardRect.top - scrRect.top) - 10;
+      scroller.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    } else {
+      details.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    details.classList.add('pulse-hl');
+    setTimeout(() => details.classList.remove('pulse-hl'), 1200);
+  }
+
+  function makeJumpBtn(details, extraRole) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'atlas-exam-jump-btn';
+    btn.dataset.examJumpRole = extraRole;
+    btn.textContent = '📝 考點＆挖空自測';
+    btn.title = '快速跳轉本頁歷屆考古題重點提示（支援遮字挖空主動回想）';
+    btn.addEventListener('click', () => jumpToExamCard(details));
+    return btn;
+  }
+
+  function ensureJumpButtons(details) {
+    const searchBar = document.querySelector('.atlas-usearch-bar, .neck-search-bar');
+    if (searchBar && !searchBar.querySelector('.atlas-exam-jump-btn')) {
+      searchBar.appendChild(makeJumpBtn(details, 'search'));
+    } else if (!searchBar) {
+      const chipSearch = document.getElementById('chip-search-input');
+      if (chipSearch && chipSearch.parentNode && !chipSearch.parentNode.querySelector('.atlas-exam-jump-btn')) {
+        chipSearch.parentNode.appendChild(makeJumpBtn(details, 'search'));
+      }
+    }
+    const hasSearchBtn = !!document.querySelector('.atlas-exam-jump-btn[data-exam-jump-role="search"]');
+    const isNeck3D = !!document.querySelector('main.deck, main.controls-wrapper');
+    if (!hasSearchBtn || isNeck3D) {
+      const hdr = document.querySelector('.header-actions, .hero-actions, .search-bar-row, .header-bar');
+      if (hdr && !hdr.querySelector('.atlas-exam-jump-btn')) {
+        hdr.appendChild(makeJumpBtn(details, 'header'));
+      }
+    }
+  }
+
+  function initClozeMode(details) {
+    const body = details.querySelector('.atlas-exam-body');
+    if (!body || body.querySelector('.atlas-cloze-bar')) return;
+
+    const strongs = Array.from(body.querySelectorAll('.atlas-exam-sec li strong, .atlas-exam-mnemonic li strong, .atlas-exam-tbl td strong'));
+    strongs.forEach(st => {
+      st.classList.add('cloze-item');
+      st.title = '遮字模式下點擊可揭曉／重遮';
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'atlas-cloze-bar';
+    bar.innerHTML = `
+      <button type="button" class="atlas-cloze-btn" data-clz="toggle">🫣 遮字挖空自測 (Cloze): OFF</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="reveal" style="display:none;">👁 全部揭曉</button>
+      <button type="button" class="atlas-cloze-subbtn" data-clz="hide" style="display:none;">🔄 全部重遮</button>
+      <span class="atlas-cloze-tip" data-clz="tip">開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！</span>
+      <span class="atlas-cloze-stat" data-clz="stat" style="display:none;"></span>
+    `;
+    body.insertBefore(bar, body.firstChild);
+
+    const toggleBtn = bar.querySelector('[data-clz="toggle"]');
+    const revBtn = bar.querySelector('[data-clz="reveal"]');
+    const hidBtn = bar.querySelector('[data-clz="hide"]');
+    const tipEl = bar.querySelector('[data-clz="tip"]');
+    const statEl = bar.querySelector('[data-clz="stat"]');
+    let isCloze = false;
+
+    function updateStat() {
+      const rev = strongs.filter(s => s.classList.contains('revealed')).length;
+      statEl.textContent = `已揭曉 ${rev} / ${strongs.length}`;
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      isCloze = !isCloze;
+      details.classList.toggle('cloze-on', isCloze);
+      toggleBtn.classList.toggle('active', isCloze);
+      toggleBtn.textContent = isCloze ? '🫣 遮字挖空自測 (Cloze): ON' : '🫣 遮字挖空自測 (Cloze): OFF';
+      revBtn.style.display = isCloze ? '' : 'none';
+      hidBtn.style.display = isCloze ? '' : 'none';
+      statEl.style.display = isCloze ? '' : 'none';
+      tipEl.textContent = isCloze ? '點擊任意灰塊揭曉答案（再點一次可重新遮住）' : '開啟後將自動遮蔽英文專有名詞與關鍵字，點哪格才揭曉哪格！';
+      if (isCloze) {
+        strongs.forEach(s => s.classList.remove('revealed'));
+        updateStat();
+      }
+    });
+
+    revBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.add('revealed'));
+      updateStat();
+    });
+
+    hidBtn.addEventListener('click', () => {
+      strongs.forEach(s => s.classList.remove('revealed'));
+      updateStat();
+    });
+
+    body.addEventListener('click', e => {
+      if (!isCloze) return;
+      const item = e.target.closest('strong.cloze-item');
+      if (!item) return;
+      item.classList.toggle('revealed');
+      updateStat();
+    });
+  }
+
+  function buildAndMount() {
+    let details = document.getElementById('atlas-exam-hints');
+    if (!details) {
+      const candidates = [
+        '#panel-scroll > .max-w-7xl',
+        '#panel-scroll > .panel-inner',
+        '#panel-scroll',
+        '#control-panel > .panel-inner',
+        '#control-panel > .panel-container',
+        '#control-panel',
+        '#bottom-panel > .max-w-7xl',
+        '#bottom-panel',
+        '#bottom-scroll > .max-w-7xl',
+        '#bottom-scroll',
+        '#control-section > .max-w-7xl',
+        '#control-section',
+        '#panel-wrap > .panel-inner',
+        '#panel-wrap',
+        'main.controls-wrapper',
+        'main.deck',
+        '#mainScroll > .container',
+        '#mainScroll',
+        'main.main-wrap',
+        'main.container',
+        'main'
+      ];
+      let target = null;
+      for (const sel of candidates) {
+        const el = document.querySelector(sel);
+        if (el) { target = el; break; }
+      }
+      if (!target) target = document.body;
+
+      details = document.createElement('details');
+      details.id = 'atlas-exam-hints';
+      details.className = 'atlas-exam-card';
+      details.open = true;
+      details.innerHTML = `
+        <summary>
+          <span class="atlas-exam-sum-left">
+            <span>${EXAM_CFG.title}</span>
+            <span class="atlas-exam-badge">${EXAM_CFG.badge}</span>
+          </span>
+          <span class="atlas-exam-chev"></span>
+        </summary>
+        <div class="atlas-exam-body">${EXAM_CFG.body}</div>
+      `;
+      target.appendChild(details);
+    }
+
+    initClozeMode(details);
+    ensureJumpButtons(details);
+
+    if (!window.__atlasExamObserver && typeof MutationObserver !== 'undefined') {
+      window.__atlasExamObserver = new MutationObserver(() => {
+        const d = document.getElementById('atlas-exam-hints');
+        if (d) ensureJumpButtons(d);
+      });
+      window.__atlasExamObserver.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => {
+        if (window.__atlasExamObserver) {
+          window.__atlasExamObserver.disconnect();
+          window.__atlasExamObserver = null;
+        }
+      }, 8000);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildAndMount);
+  else buildAndMount();
+  window.addEventListener('load', () => setTimeout(buildAndMount, 250));
+})();
+</script>
+</body>
+</html>

@@ -874,6 +874,7 @@
             <button class="theme-opt" data-set-theme="light" type="button" title="白底模式">☀️<span class="th-lbl"> 白底</span></button>
           </div>
           <button class="btn exam-btn" id="btn-open-exam-home" type="button">📝 全學期考古題速查</button>
+          <button class="btn" id="btn-open-master-notes" type="button" style="border-color:rgba(16,185,129,0.55);color:#6ee7b7;" title="開啟 18 節解剖學期末複習總整理（含考前 3 分鐘急救包與挖空自測）">📖 期末總整理筆記</button>
           <button class="btn primary" id="btn-open-guide" type="button">➕ 如何擴充新部位</button>
         </div>
       </div>
@@ -881,7 +882,7 @@
       <!-- GLOBAL INSTANT SEARCH -->
       <div class="search-panel">
         <div class="search-row">
-          <input type="text" id="global-search" class="search-input" placeholder="🔍 跨全身 40 模組即時搜尋（輸入：眼球、腕隧道、NAVEL、腹股溝、水在橋下流、心包竇、胸管、耳蝸、海綿竇...）" />
+          <input type="text" id="global-search" class="search-input" placeholder="🔍 跨全身 42 模組即時搜尋（輸入：眼球、腕隧道、NAVEL、腹股溝、水在橋下流、心包竇、胸管、耳蝸、海綿竇...）" />
           <button class="btn btn-sm" id="btn-clear-search" type="button">清除</button>
         </div>
         <div class="search-results" id="search-results"></div>
@@ -894,10 +895,10 @@
       </div>
       <div class="hub-view-switch">
         <div class="hub-tabs" role="tablist" aria-label="瀏覽視角切換">
-          <button type="button" class="hub-tab-btn active" id="hub-tab-region">🗺️ 依解剖部位瀏覽（7 大部位・40 模組）</button>
+          <button type="button" class="hub-tab-btn active" id="hub-tab-region">🗺️ 依解剖部位瀏覽（7 大部位・42 模組）</button>
           <button type="button" class="hub-tab-btn" id="hub-tab-exam">🎯 依考試範圍瀏覽（期末／二中／一中）</button>
         </div>
-        <span style="font-size:12px;color:var(--text-sub);">💡 全站 40 頁皆內建中英全名考點提示＋「🫣 遮字挖空自測」</span>
+        <span style="font-size:12px;color:var(--text-sub);">💡 全站 42 頁皆內建中英全名考點提示＋「🫣 遮字挖空自測」</span>
       </div>
       <div class="scope-grid" id="scopes-grid" style="display:none;"></div>
       <div class="regions-grid" id="regions-grid"></div>
@@ -1390,6 +1391,7 @@
 
       // Guide Modal
       document.getElementById('btn-open-guide').addEventListener('click', () => guideModal.classList.add('open'));
+      const bMN = document.getElementById('btn-open-master-notes'); if (bMN) bMN.addEventListener('click', () => openModule('head', '16'));
       document.getElementById('btn-close-guide').addEventListener('click', () => guideModal.classList.remove('open'));
       guideModal.addEventListener('click', e => { if (e.target === guideModal) guideModal.classList.remove('open'); });
 
@@ -1486,7 +1488,7 @@
         { ch: 'Ch 1｜Cranial Nerves Basics (腦神經基礎)', desc: '7 Functional Components（Special Visceral Efferent SVE＝咽弓肌、味覺 VII/IX/X 無 V）；孔洞口訣 Standing Room Only（SOF/Rotundum/Ovale）；Foramen Lacerum 軟骨陷阱；C-P-S-O 借道；Basal Ganglia 非副交感節。', links: [['head','01','head/01 腦幹'], ['head','02','head/02 12對腦神經'], ['head','03','head/03 四層與邏輯推導'], ['head','13','🆕 head/13 顱底孔洞3D']] },
         { ch: 'Ch 2｜Facial Nerve & Parotid (顏面神經與腮腺)', desc: '公車定位（Internal Acoustic Meatus → Greater Petrosal → Stapedius 聽覺過敏 → Chorda Tympani → Stylomastoid Foramen）；腮腺由淺到深 N-V-A（Facial n. → Retromandibular v. → ECA）；岩部骨折最不可能 Ataxia。', links: [['head','08','head/08 內聽道'], ['head','09','head/09 中耳鼓室'], ['head','11','head/11 腮腺與耳節']] },
         { ch: 'Ch 3｜Trigeminal Nerve & Taste (三叉神經與味覺)', desc: '顏面三區（鼻尖 External Nasal n. V1、下眼瞼／上唇 Infraorbital n. V2、下唇 Mental n. V3）；V3 運動 4 咀嚼+2 口底+2 Tensor；Auriculotemporal n. 夾 MMA；舌前辣覺 V3／味覺 Chorda Tympani、會厭味覺 Vagus X。', links: [['head','02','head/02 腦神經總網'], ['head','11','head/11 耳顳神經'], ['neck','04','neck/04 口底與舌']] },
-        { ch: 'Ch 4｜Orbit & Eyeball (眼眶與眼球)', desc: '7 塊眶骨；總腱環外 L-F-T + Superior Ophthalmic Vein；外 90°／眶軸 45°／視內平行；口訣 SIN（Superior Rectus & Oblique = Intorsion）；LR6 SO4；九方位注視；Infraorbital a. 屬 Maxillary a. 非 Ophthalmic a.。', links: [['head','07','🔥 head/07 眼眶＋3D眼肌力學'], ['head','04','head/04 威利氏環']] },
+        { ch: 'Ch 4｜Orbit & Eyeball (眼眶與眼球)', desc: '7 塊眶骨；總腱環外 L-F-T + Superior Ophthalmic Vein；外 90°／眶軸 45°／視內平行；口訣 SIN（Superior Rectus & Oblique = Intorsion）；LR6 SO4；九方位注視；Infraorbital a. 屬 Maxillary a. 非 Ophthalmic a.。', links: [['head','07','🔥 head/07 眼眶＋3D眼肌力學'], ['head','15','🆕 head/15 視覺路徑與視野缺損'], ['head','04','head/04 威利氏環']] },
         { ch: 'Ch 5｜SCALP, Meninges, Sinuses & Brain Arteries', desc: 'SCALP 五層（後半頭皮 C2–C3）；Tentorium 橫竇 vs Falx Cerebelli 枕竇；Cavernous Sinus（壁 3-4-V1-V2／腔 ICA+6，Ophthalmic a. 不穿過）逆流感染；Circle of Willis 不含 MCA/SCA；MMA 硬膜外血腫。', links: [['head','04','head/04 威利氏環'], ['head','05','head/05 天幕腦膜'], ['head','06','head/06 海綿竇'], ['head','12','head/12 SCALP考點'], ['vascular_lymph','01','血流 01']] },
         { ch: 'Ch 6｜Infratemporal Fossa, TMJ & Pterygopalatine Fossa', desc: 'TMJ Fibrocartilage 盤與外耳道轉移痛、蝶小舌／莖下角、Lateral Pterygoid 前引開口；Pterygopalatine Fossa 七通道（不通 Optic Canal / Foramen Ovale / Spinosum）與不管腮腺／舌／喉咽／瞳孔。', links: [['head','10','head/10 翼腭窩 ★P'], ['head','11','head/11 耳節與TMJ ★O']] },
         { ch: 'Ch 7｜Oral Cavity, Palate, Tongue, Teeth & Tonsil', desc: '唯一例外：Tensor Veli Palatini (V3)、Palatoglossus (X)、Stylopharyngeus (IX)；口底肌層排序；吞嚥嗆咳不傷 Buccinator (VII)；乳齒 20 顆無 Premolars；Palatine Tonsil 主血 Facial a.、主靜脈 Facial v.。', links: [['neck','04','neck/04 舌與口底'], ['neck','08','neck/08 軟腭與扁桃腺'], ['head','11','head/11 牙齒與頰肌']] },
@@ -1496,7 +1498,7 @@
         { ch: 'Ch 11｜Hyoid Muscles, Root of Neck & Cervical Plexus', desc: 'Geniohyoid & Thyrohyoid＝C1 via CN XII；頸根部由後往前 7 層排隊；Longus Capitis 在 Longus Colli 上外側；Lesser Supraclavicular Fossa CVC→IJV；Greater Occipital n. (C2 後支) 非頸叢；Phrenic→Supraclavicular 肩膀痛。', links: [['neck','03','neck/03 頸叢與副神經'], ['neck','04','neck/04 舌骨肌與CVC'], ['neck','05','neck/05 頸根部排隊']] },
         { ch: 'Ch 12｜Head & Neck Arteries & Lymphatics', desc: 'ECA 口訣 Some Anatomists Like Freaking Out Poor Medical Students；冒牌 ECA（Inferior Thyroid / Ascending & Deep Cervical / Ophthalmic a.）；Omohyoid 分上下深頸；二腹結扁桃腺／肩胛結舌尖。', links: [['vascular_lymph','01','血流 01 頭腦動靜脈'], ['vascular_lymph','02','淋巴 02 Level I-VI'], ['neck','05','neck/05 鎖骨下三段']] },
         { ch: 'Ch 13｜Thyroid, Pharynx & Larynx (甲狀腺・咽・喉)', desc: 'Thyroid True Capsule vs False Sheath、TSH 調控、Inferior Thyroid v. 入 Brachiocephalic v.；咽四間隙（Tensor Veli Palatini 不穿第 1 隙）；Piriform Recess 在 Laryngopharynx；PCA 開聲門、Cricothyroid 外喉拉高音。', links: [['neck','06','neck/06 甲狀腺'], ['neck','07','neck/07 喉與聲帶'], ['neck','08','neck/08 咽四間隙']] },
-        { ch: 'Ch 14｜3-Column Matching Review (三欄配合題 15 題)', desc: 'Skull Base Foramina × 7 Functional Components × Cranial Nerves（Part C 口訣：八舌九舌下、十嗅十一聽、十二是迷走），含 Dry Mouth / Analgesia of Auricle / Mouth Retraction 三大高難題。', links: [['head','03','head/03 完整 15 題速查表'], ['head','02','head/02 12對腦神經3D']] },
+        { ch: 'Ch 14｜3-Column Matching Review (三欄配合題 15 題)', desc: 'Skull Base Foramina × 7 Functional Components × Cranial Nerves（Part C 口訣：八舌九舌下、十嗅十一聽、十二是迷走），含 Dry Mouth / Analgesia of Auricle / Mouth Retraction 三大高難題。', links: [['head','03','head/03 完整 15 題速查表'], ['head','16','📖 head/16 期末總整理18節'], ['head','02','head/02 12對腦神經3D']] },
         { ch: '🔥 二中｜Abdomen 腹腔四大高頻 (腹股溝／網膜囊／門脈／腎筋膜)', desc: 'M-A-L-T 腹股溝管與 Inferior Epigastric 分直／斜疝；Hepatoduodenal Ligament 肝門三合體 (DAV)；腹主動脈 T12/L1/L3/L4 與四大門腔吻合；腎筋膜連 Psoas + Transversalis 與腰神經叢穿腰大肌三面。', links: [['abdomen','01','腹01 腹股溝疝'], ['abdomen','02','腹02 網膜囊三合體'], ['abdomen','03','腹03 腹主動脈門脈'], ['abdomen','04','腹04 腎筋膜腰叢']] },
         { ch: '🔥 二中｜Pelvis & Perineum 骨盆會陰 (界線／水在橋下流／深淺隙)', desc: 'Linea Terminalis 不含 Ischium 與 Iliopubic Eminence；Prostate 完全無腹膜；男女 Water Under the Bridge；Deep Pouch (Cowper\'s) vs Superficial Pouch (Bartholin\'s/前庭球/Colles\' 擴散) 與 Alcock\'s 陰部管。', links: [['pelvis_perineum','01','骨盆01 入口與陷凹'], ['pelvis_perineum','02','骨盆02 會陰深淺隙']] },
         { ch: '🔥 二中｜Lower Limb 下肢通道 (NAVEL／內收肌管／膕窩／踝隧道)', desc: 'Iliopectineal Arch 分肌腔隙與股鞘（股神經不在股鞘內！）；Adductor Canal 三壁與 Saphenous n.；梨狀肌上只有上臀神經；膕窩淺→深 N-V-A；Unhappy Triad＋Popliteus 解鎖；踝隧道 Tom, Dick And Very Nervous Harry。', links: [['limbs','04','下肢04 NAVEL內收肌管'], ['limbs','05','下肢05 膝膕窩踝隧道']] },

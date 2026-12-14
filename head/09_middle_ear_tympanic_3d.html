@@ -672,6 +672,7 @@
           <span class="text-[11px] font-semibold uppercase tracking-wider mr-1" style="color: var(--text-secondary);">Camera 視角:</span>
           <button class="btn-pill cam-btn active" data-cam="overview" onclick="setCameraPreset('overview')">Overview <span class="opacity-70">前外總覽</span></button>
           <button class="btn-pill cam-btn" data-cam="superior" onclick="setCameraPreset('superior')">Superior 45° <span class="opacity-70">頭頂俯視 ICA 轉彎</span></button>
+          <button class="btn-pill cam-btn" data-cam="anterior_moore" onclick="setCameraPreset('anterior_moore')">Anterior 6-Wall <span class="opacity-70">Moore 前視剖面</span></button>
           <button class="btn-pill cam-btn" data-cam="textbook_lateral" onclick="setCameraPreset('textbook_lateral')">Textbook Lateral <span class="opacity-70">課本轉正視角</span></button>
           <button class="btn-pill cam-btn" data-cam="medial_to_lateral" onclick="setCameraPreset('medial_to_lateral')">Medial-to-Lateral <span class="opacity-70">由內往外看鼓膜與鼓索</span></button>
           <button class="btn-pill cam-btn" data-cam="posterior" onclick="setCameraPreset('posterior')">Posterior Wall <span class="opacity-70">後壁錐隆起與顏面神經</span></button>
@@ -909,7 +910,7 @@
         group: 'Walls & Inner Ear',
         color: '#14b8a6',
         wall: 'Medial wall / Labyrinthine wall (內側壁／迷路壁，蝸底朝後內、蝸頂朝前外)',
-        pathway: 'The cochlea sits anteromedially just posterior to the petrous ICA vertical segment & genu: its wide base (modiolus) faces posteromedially toward the internal acoustic meatus fundus (05a), its basal turn bulges laterally to form the promontory, and its spiral cupola (apex) points anterolaterally and slightly inferiorly beneath the tensor tympani semicanal. Behind it lie the vestibule, oval/round windows, and three semicircular canals (耳蝸緊貼 ICA 垂直段與轉角後方：蝸底朝後內對準內聽道底、基底圈向外頂出鼓岬、蝸頂朝前外下方指向鼓膜張肌半管；後方為前庭、卵圓/圓窗與三半規管).',
+        pathway: 'The cochlea sits anteromedially just posterior to the petrous ICA vertical segment & genu: its wide base (modiolus) faces posteromedially toward the internal acoustic meatus fundus (08), its basal turn bulges laterally to form the promontory, and its spiral cupola (apex) points anterolaterally and slightly inferiorly beneath the tensor tympani semicanal. Behind it lie the vestibule, oval/round windows, and three semicircular canals (耳蝸緊貼 ICA 垂直段與轉角後方：蝸底朝後內對準內聽道底、基底圈向外頂出鼓岬、蝸頂朝前外下方指向鼓膜張肌半管；後方為前庭、卵圓/圓窗與三半規管).',
         clinical: 'The cochlear apex lies immediately behind the petrous ICA genu (separated by a thin bony plate), while the lateral bulge of the cochlear promontory pinches the central tympanic cavity down to ~2 mm wide (蝸頂緊貼內頸動脈轉角正後方，基底圈鼓岬向外頂出使中耳中央極扁窄).'
       },
       {
@@ -1018,25 +1019,23 @@
     function buildEarAssembly() {
       const earRoot = new THREE.Group();
 
-      // Rotate +45 deg around Y so local +Z (Anterior wall) faces anteromedially (+X, +Z)
+      // Rotate +45 deg around Y so local +Z (Anterior wall) faces anteromedially (+X, +Z) along petrous ridge
       const petrousGroup = new THREE.Group();
       petrousGroup.rotation.y = Math.PI / 4;
       earRoot.add(petrousGroup);
 
       /* --- 1. TYMPANIC CAVITY SHELL (45° oblique biconcave narrow cleft) --- */
       const cavityGroup = new THREE.Group();
-      const cavGeo = new THREE.BoxGeometry(0.95, 3.0, 2.7, 8, 12, 12);
+      const cavGeo = new THREE.BoxGeometry(1.06, 2.50, 2.50, 8, 12, 12);
       const posAttr = cavGeo.attributes.position;
       for (let i = 0; i < posAttr.count; i++) {
         let x = posAttr.getX(i);
         let y = posAttr.getY(i);
         let z = posAttr.getZ(i);
-        // Pinch the center mediolaterally (biconcave lens shape: ~2mm narrow in middle, wider at epitympanic recess)
-        const distFromCenter = Math.sqrt((y + 0.15) * (y + 0.15) + z * z);
-        const pinch = Math.exp(-distFromCenter * 0.9) * 0.42;
-        if (y > 0.6) {
-          // Epitympanic recess is slightly wider
-          x *= 1.18;
+        const distFromCenter = Math.sqrt((y + 0.12) * (y + 0.12) + z * z);
+        const pinch = Math.exp(-distFromCenter * 0.95) * 0.34;
+        if (y > 0.55) {
+          x *= 1.16; // Epitympanic recess wider superiorly
         } else {
           x *= (1.0 - pinch);
         }
@@ -1044,72 +1043,94 @@
       }
       cavGeo.computeVertexNormals();
       const cavMat = new THREE.MeshPhysicalMaterial({
-        color: 0x38bdf8,
-        roughness: 0.2,
-        metalness: 0.05,
-        transparent: true,
-        opacity: 0.14,
-        depthWrite: false,
-        side: THREE.DoubleSide
+        color: 0x38bdf8, roughness: 0.2, metalness: 0.05,
+        transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide
       });
       const cavMesh = new THREE.Mesh(cavGeo, cavMat);
+      cavMesh.position.set(0, 0.08, 0);
       cavMesh.userData.isShell = true;
       cavityGroup.add(cavMesh);
 
-      // Subtle edge outline for the cavity
       const cavEdges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(0.9, 3.0, 2.7)),
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(1.06, 2.50, 2.50)),
         new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.18 })
       );
+      cavEdges.position.set(0, 0.08, 0);
       cavityGroup.add(cavEdges);
       registerPart('tympanic_cavity', cavityGroup);
       petrousGroup.add(cavityGroup);
 
-      /* --- TEXTBOOK 6-WALL REFERENCE BOX (Optional Overlay, OFF by default) --- */
+      /* --- MOORE COLOR-CODED TEXTBOOK 6-WALL BOX (Optional Overlay, OFF by default) ---
+         Matches Moore (B) Anterior View: Roof=Red, Floor=Green, Lateral=Blue, Medial=Purple, Posterior=Orange */
       const boxGroup = new THREE.Group();
-      const tbGeo = new THREE.BoxGeometry(2.3, 3.1, 2.8);
+      const bw = 1.24, bh = 2.56, bd = 2.56;
+      const makeWallPanel = (w, h, col, px, py, pz, rx, ry) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false })
+        );
+        m.position.set(px, py, pz);
+        m.rotation.set(rx, ry, 0);
+        return m;
+      };
+      boxGroup.add(
+        makeWallPanel(bw, bd, 0xef4444, 0,  bh/2 + 0.08, 0, Math.PI/2, 0),   // Roof: Tegmental wall (Red)
+        makeWallPanel(bw, bd, 0x22c55e, 0, -bh/2 + 0.08, 0, Math.PI/2, 0),   // Floor: Jugular wall (Green)
+        makeWallPanel(bd, bh, 0x38bdf8, -bw/2, 0.08, 0, 0, Math.PI/2),       // Lateral: Membranous wall (Blue)
+        makeWallPanel(bd, bh, 0xa855f7,  bw/2, 0.08, 0, 0, Math.PI/2),       // Medial: Labyrinthine wall (Purple)
+        makeWallPanel(bw, bh, 0xf59e0b, 0, 0.08, -bd/2, 0, 0)                // Posterior: Mastoid wall (Orange)
+      );
       const tbWire = new THREE.LineSegments(
-        new THREE.EdgesGeometry(tbGeo),
-        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(bw, bh, bd)),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })
       );
-      const tbFill = new THREE.Mesh(
-        tbGeo,
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide })
-      );
-      boxGroup.add(tbWire, tbFill);
+      tbWire.position.set(0, 0.08, 0);
+      boxGroup.add(tbWire);
       boxGroup.visible = false;
       textbookBoxGroups.push(boxGroup);
       petrousGroup.add(boxGroup);
 
-      /* --- 2. INNER EAR LABYRINTH (Medial wall: Cochlea + Promontory + Oval/Round Windows + 3 Semicircular Canals) --- */
+      /* --- 2. INNER EAR LABYRINTH (Strictly MEDIAL to cavity wall X >= +0.55 — ZERO poke-through!) --- */
       const innerEarGroup = new THREE.Group();
-      const boneMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.35, metalness: 0.12 });
-      const darkWinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+      const boneMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.34, metalness: 0.12 });
+      const darkWinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 });
 
-      // Promontory (basal turn bulge projecting laterally into medial wall)
-      const promontory = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 20), boneMat);
-      promontory.scale.set(0.64, 0.95, 1.05);
-      promontory.position.set(0.64, -0.15, 0.22);
+      // Smooth rounded Promontory (Basal turn of cochlea bulging onto medial wall at X=+0.42..+0.68)
+      const promontory = new THREE.Mesh(new THREE.SphereGeometry(0.46, 26, 22), boneMat);
+      promontory.scale.set(0.56, 0.92, 1.08);
+      promontory.position.set(0.68, -0.18, 0.22);
       innerEarGroup.add(promontory);
 
-      // Spiraling Cochlea (anteromedial, right posterior to petrous ICA genu):
-      // - Cochlear Base (蝸底): posteromedial (local +X), facing Internal Acoustic Meatus fundus (05a)
-      // - Basal Turn (基底圈): bulges laterally into promontory & connects posteriorly to vestibule/round window
-      // - Cochlear Apex / Cupola (蝸頂): points anterolaterally & slightly inferiorly (local -X, +Z, -Y)
-      const cochleaBase = new THREE.Vector3(1.18, -0.08, 0.16);
-      const cochleaApex = new THREE.Vector3(0.44, -0.24, 0.86);
+      // Vestibule (posterior to cochlea, medial to oval window)
+      const vestibule = new THREE.Mesh(new THREE.SphereGeometry(0.40, 22, 18), boneMat);
+      vestibule.scale.set(0.95, 1.05, 1.05);
+      vestibule.position.set(1.02, 0.22, -0.42);
+      innerEarGroup.add(vestibule);
+
+      // Smooth bony bridge connecting anterior vestibule -> promontory -> cochlear basal turn
+      innerEarGroup.add(makeTube([
+        new THREE.Vector3(1.02, 0.08, -0.25),
+        new THREE.Vector3(0.84, -0.16, 0.12),
+        new THREE.Vector3(1.26, -0.14, 0.38)
+      ], 0.18, 0x14b8a6, { tubularSegments: 20 }));
+
+      // Anatomically Exact 2.5-Turn Spiraling Cochlea (Strictly MEDIAL to tympanic cavity: local X = 0.91..1.90!):
+      //   - Wide Base / Modiolus Plate at (+1.68, -0.10, +0.36): faces POSTEROMEDIAL directly toward IAM fundus!
+      //   - Pointed Apex / Cupola at (+0.96, -0.26, +0.78): points ANTEROLATERAL & slightly INFERIOR toward anterior wall/ICA genu!
+      const cochleaBase = new THREE.Vector3(1.68, -0.10, 0.36);
+      const cochleaApex = new THREE.Vector3(0.96, -0.26, 0.78);
       const cochleaAxis = new THREE.Vector3().subVectors(cochleaApex, cochleaBase);
       const cochleaAxisUnit = cochleaAxis.clone().normalize();
       const cochleaU = new THREE.Vector3().crossVectors(cochleaAxisUnit, new THREE.Vector3(0, 1, 0)).normalize();
       const cochleaV = new THREE.Vector3().crossVectors(cochleaU, cochleaAxisUnit).normalize();
 
       const cochleaPts = [];
-      const cochleaSteps = 80;
-      const cochleaMaxAngle = Math.PI * 5.0; // 2.5 turns from wide base to pointed apex
+      const cochleaSteps = 84;
+      const cochleaMaxAngle = Math.PI * 5.0; // 2.5 turns
       for (let i = 0; i <= cochleaSteps; i++) {
         const frac = i / cochleaSteps;
         const ang = frac * cochleaMaxAngle;
-        const spiralRad = 0.45 * (1.0 - 0.78 * frac);
+        const spiralRad = 0.42 * (1.0 - 0.78 * frac);
         const center = cochleaBase.clone().addScaledVector(cochleaAxis, frac);
         const pt = center
           .addScaledVector(cochleaU, Math.cos(ang) * spiralRad)
@@ -1117,10 +1138,8 @@
         cochleaPts.push(pt);
       }
 
-      // Tapered cochlear canal (wider basal turn -> narrower apical cupola)
       const cochleaCurve = new THREE.CatmullRomCurve3(cochleaPts);
-      const cochSegs = 84;
-      const cochRadSegs = 14;
+      const cochSegs = 88, cochRadSegs = 14;
       const cochGeo = new THREE.TubeGeometry(cochleaCurve, cochSegs, 1, cochRadSegs, false);
       const cochPos = cochGeo.attributes.position;
       const cochFrames = cochleaCurve.computeFrenetFrames(cochSegs, false);
@@ -1128,371 +1147,401 @@
       for (let i = 0; i <= cochSegs; i++) {
         const frac = i / cochSegs;
         const cPt = cochleaCurve.getPointAt(frac);
-        const tubeR = 0.165 * (1.0 - 0.46 * frac);
-        const N = cochFrames.normals[i];
-        const B = cochFrames.binormals[i];
+        const tubeR = 0.145 * (1.0 - 0.48 * frac);
+        const N = cochFrames.normals[i], B = cochFrames.binormals[i];
         for (let j = 0; j <= cochRadSegs; j++) {
           const idx = i * (cochRadSegs + 1) + j;
           const theta = (j / cochRadSegs) * Math.PI * 2;
-          tmpV.copy(cPt)
-            .addScaledVector(N, Math.cos(theta) * tubeR)
-            .addScaledVector(B, Math.sin(theta) * tubeR);
+          tmpV.copy(cPt).addScaledVector(N, Math.cos(theta) * tubeR).addScaledVector(B, Math.sin(theta) * tubeR);
           cochPos.setXYZ(idx, tmpV.x, tmpV.y, tmpV.z);
         }
       }
       cochGeo.computeVertexNormals();
-      const cochMesh = new THREE.Mesh(
-        cochGeo,
-        new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.30, metalness: 0.12 })
-      );
-      innerEarGroup.add(cochMesh);
+      innerEarGroup.add(new THREE.Mesh(cochGeo, new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.28, metalness: 0.12 })));
 
-      // Cochlear Base / Modiolus Plate (facing posteromedially toward IAM fundus)
-      const basePlateMat = new THREE.MeshStandardMaterial({
-        color: 0x0d9488, roughness: 0.36, metalness: 0.14
-      });
-      const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.44, 0.09, 28), basePlateMat);
+      // Cochlear Base Plate (facing IAM posteromedially) & Central Modiolus
+      const basePlateMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.35, metalness: 0.14 });
+      const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.08, 28), basePlateMat);
       basePlate.position.copy(cochleaBase);
       basePlate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cochleaAxisUnit);
       innerEarGroup.add(basePlate);
 
-      // Central Modiolus conical axis from Base to Apex
-      const modiolusLen = cochleaAxis.length() * 0.88;
-      const modiolus = new THREE.Mesh(
-        new THREE.ConeGeometry(0.24, modiolusLen, 20),
-        basePlateMat
-      );
-      modiolus.position.copy(cochleaBase).addScaledVector(cochleaAxisUnit, modiolusLen * 0.5);
+      const modLen = cochleaAxis.length() * 0.86;
+      const modiolus = new THREE.Mesh(new THREE.ConeGeometry(0.22, modLen, 20), basePlateMat);
+      modiolus.position.copy(cochleaBase).addScaledVector(cochleaAxisUnit, modLen * 0.5);
       modiolus.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), cochleaAxisUnit);
       innerEarGroup.add(modiolus);
 
-      // Vestibule (behind promontory)
-      const vestibule = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 16), boneMat);
-      vestibule.position.set(0.95, 0.25, -0.45);
-      innerEarGroup.add(vestibule);
-
-      // Oval window (posterosuperior to promontory)
-      const ovalWin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 16), darkWinMat);
+      // Oval Window (Fenestra Vestibuli — posterosuperior to promontory, receives Stapes footplate!)
+      const ovalWin = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 18), darkWinMat);
       ovalWin.rotation.z = Math.PI / 2;
-      ovalWin.scale.set(1, 1, 1.35);
-      ovalWin.position.set(0.50, 0.30, -0.35);
+      ovalWin.scale.set(1, 1, 1.38);
+      ovalWin.position.set(0.55, 0.26, -0.36);
       innerEarGroup.add(ovalWin);
 
-      // Round window (posteroinferior to promontory)
-      const roundWin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 16), darkWinMat);
+      // Round Window (Fenestra Cochleae — posteroinferior to promontory, sealed by Secondary Tympanic Membrane!)
+      const roundWin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 18), darkWinMat);
       roundWin.rotation.z = Math.PI / 2;
-      roundWin.position.set(0.50, -0.42, -0.32);
-      innerEarGroup.add(roundWin);
+      roundWin.position.set(0.54, -0.44, -0.26);
+      const secTM = new THREE.Mesh(
+        new THREE.CircleGeometry(0.11, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.3, side: THREE.DoubleSide })
+      );
+      secTM.rotation.y = -Math.PI / 2;
+      secTM.position.set(0.495, -0.44, -0.26);
+      innerEarGroup.add(roundWin, secTM);
 
-      // Three orthogonal Semicircular Canals (posterosuperior)
-      const scMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.3, metalness: 0.1 });
-      // Lateral (Horizontal) semicircular canal (bulges above facial canal)
-      const latCanal = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.075, 12, 28, Math.PI * 1.45), scMat);
-      latCanal.rotation.x = Math.PI / 2;
-      latCanal.rotation.z = -Math.PI * 0.25;
-      latCanal.position.set(0.95, 0.58, -0.78);
-      innerEarGroup.add(latCanal);
-      // Superior (Anterior) semicircular canal
-      const supCanal = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.075, 12, 28, Math.PI * 1.4), scMat);
-      supCanal.rotation.y = Math.PI / 4;
-      supCanal.position.set(1.05, 0.85, -0.60);
-      innerEarGroup.add(supCanal);
-      // Posterior semicircular canal
-      const postCanal = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.075, 12, 28, Math.PI * 1.4), scMat);
-      postCanal.rotation.y = -Math.PI / 4;
-      postCanal.position.set(1.15, 0.48, -0.95);
-      innerEarGroup.add(postCanal);
+      // Three True Orthogonal Semicircular Canals anchored into Vestibule + Common Crus + 3 Ampullae!
+      const scCol = 0x2dd4bf;
+      const ampMat = new THREE.MeshStandardMaterial({ color: 0x5eead4, roughness: 0.28, metalness: 0.1 });
+      const addAmpulla = (x, y, z) => {
+        const a = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), ampMat);
+        a.position.set(x, y, z);
+        innerEarGroup.add(a);
+      };
+      // 1. Lateral (Horizontal) SC Canal — bulges laterally at (0.64, 0.68, -0.68) ABOVE Facial Canal prominence!
+      innerEarGroup.add(makeTube([
+        new THREE.Vector3(0.95, 0.44, -0.22), // Anterior ampullary end
+        new THREE.Vector3(0.64, 0.66, -0.52), // Lateral prominence above facial canal!
+        new THREE.Vector3(0.70, 0.62, -0.96),
+        new THREE.Vector3(1.06, 0.38, -0.78)  // Posterior end into vestibule
+      ], 0.072, scCol, { tubularSegments: 28 }));
+      addAmpulla(0.86, 0.52, -0.32);
+
+      // 2. Anterior (Superior) SC Canal — perpendicular to petrous axis (local XY plane, forming Arcuate Eminence!)
+      innerEarGroup.add(makeTube([
+        new THREE.Vector3(0.92, 0.50, -0.24), // Anterior ampulla
+        new THREE.Vector3(0.82, 1.18, -0.30), // Highest arch (Arcuate eminence!)
+        new THREE.Vector3(1.28, 1.24, -0.52),
+        new THREE.Vector3(1.30, 0.72, -0.62), // Common crus junction!
+        new THREE.Vector3(1.16, 0.35, -0.55)  // Enters vestibule
+      ], 0.072, scCol, { tubularSegments: 30 }));
+      addAmpulla(0.88, 0.64, -0.26);
+
+      // 3. Posterior SC Canal — parallel to petrous axis (local YZ plane, sharing Common Crus!)
+      innerEarGroup.add(makeTube([
+        new THREE.Vector3(1.30, 0.72, -0.62), // Shared Common Crus!
+        new THREE.Vector3(1.34, 0.92, -1.08),
+        new THREE.Vector3(1.24, 0.38, -1.32),
+        new THREE.Vector3(1.08, 0.04, -0.92), // Posterior ampulla
+        new THREE.Vector3(1.05, 0.12, -0.62)  // Enters vestibule
+      ], 0.072, scCol, { tubularSegments: 30 }));
+      addAmpulla(1.09, 0.08, -0.85);
 
       registerPart('inner_ear', innerEarGroup);
       petrousGroup.add(innerEarGroup);
 
-      /* --- 3. TYMPANIC MEMBRANE & OSSICLES (Lateral wall -> Medial oval window) --- */
+      /* --- 3. TYMPANIC MEMBRANE (55° Anatomical Tilt + Cone of Light + Pars Flaccida) & FULL OSSICLES --- */
       const tmOssiclesGroup = new THREE.Group();
 
-      // Oblique inward-coning translucent Tympanic Membrane
-      const tmGeo = new THREE.ConeGeometry(0.92, 0.28, 36, 1, true);
+      // Tilted Tympanic Membrane Group (~22 deg oblique from vertical: superior edge lateral, inferior edge medial!)
+      const tmGroup = new THREE.Group();
+      tmGroup.position.set(-0.52, -0.22, 0.02);
+      tmGroup.rotation.z = 0.28; // Superior edge tilts LATERALLY (-X), Inferior edge tilts MEDIALLY (+X)!
+      tmOssiclesGroup.add(tmGroup);
+
+      // Translucent inward-coning Pars Tensa
+      const tmGeo = new THREE.ConeGeometry(0.84, 0.22, 36, 1, true);
       const tmMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe2e8f0,
-        roughness: 0.25,
-        metalness: 0.05,
-        transparent: true,
-        opacity: 0.26,
-        depthWrite: false,
-        side: THREE.DoubleSide
+        color: 0xe2e8f0, roughness: 0.22, metalness: 0.05,
+        transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide
       });
       const tmMesh = new THREE.Mesh(tmGeo, tmMat);
-      tmMesh.rotation.z = -Math.PI / 2; // Cone apex points medially (+X)
-      tmMesh.rotation.x = 0.12;
-      tmMesh.position.set(-0.46, -0.20, 0.05);
+      tmMesh.rotation.z = -Math.PI / 2; // Apex (Umbo) points medially (+X)!
       tmMesh.userData.isShell = true;
-      tmOssiclesGroup.add(tmMesh);
+      tmGroup.add(tmMesh);
 
-      // Tympanic annulus ring
+      // Fibrocartilaginous Tympanic Annulus Ring
       const tmRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.92, 0.03, 10, 36),
-        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 })
+        new THREE.TorusGeometry(0.84, 0.032, 10, 36),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45 })
       );
       tmRing.rotation.y = Math.PI / 2;
-      tmRing.position.set(-0.58, -0.20, 0.05);
-      tmOssiclesGroup.add(tmRing);
+      tmRing.position.set(-0.11, 0, 0);
+      tmGroup.add(tmRing);
 
-      // Ossicles material (ivory bone)
-      const ossMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.08 });
+      // Subtle Shimmering Cone of Light in Anteroinferior Quadrant (+Z, -Y)
+      const coneLightGeo = new THREE.CircleGeometry(0.68, 12, -Math.PI * 0.42, Math.PI * 0.26);
+      const coneLight = new THREE.Mesh(
+        coneLightGeo,
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })
+      );
+      coneLight.rotation.y = -Math.PI / 2;
+      coneLight.position.set(-0.08, -0.02, 0.02);
+      tmGroup.add(coneLight);
 
-      // Malleus (Head in epitympanic recess + Manubrium attached to TM)
-      const malleusHead = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 16), ossMat);
-      malleusHead.position.set(-0.22, 0.72, 0.18);
+      // Subtle External Acoustic Meatus Collar (lateral to TM so Outer Ear vs Middle Ear is unmistakable!)
+      const eamCollar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.82, 0.86, 0.95, 24, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+      );
+      eamCollar.rotation.z = Math.PI / 2;
+      eamCollar.position.set(-1.05, -0.22, 0.02);
+      eamCollar.userData.isShell = true;
+      tmOssiclesGroup.add(eamCollar);
+
+      // Ivory Auditory Ossicles (Malleus + Incus with Short & Long Limbs + Stirrup Stapes!)
+      const ossMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.26, metalness: 0.08 });
+
+      // 3a. MALLEUS (Head in epitympanic recess + Neck + Lateral process + Manubrium to Umbo)
+      const malleusHead = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 16), ossMat);
+      malleusHead.scale.set(0.95, 1.15, 0.95);
+      malleusHead.position.set(-0.28, 0.82, 0.16);
       tmOssiclesGroup.add(malleusHead);
 
-      const malleusHandle = makeTube([
-        new THREE.Vector3(-0.22, 0.65, 0.18),
-        new THREE.Vector3(-0.34, 0.25, 0.12),
-        new THREE.Vector3(-0.36, -0.22, 0.05)
-      ], 0.055, 0xf8fafc, { tubularSegments: 16 });
-      tmOssiclesGroup.add(malleusHandle);
+      tmOssiclesGroup.add(makeTube([
+        new THREE.Vector3(-0.28, 0.72, 0.16),
+        new THREE.Vector3(-0.34, 0.46, 0.12), // Neck
+        new THREE.Vector3(-0.38, 0.12, 0.08),
+        new THREE.Vector3(-0.42, -0.22, 0.02) // Umbo tip embedded in TM!
+      ], 0.056, 0xf8fafc, { tubularSegments: 18 }));
 
-      // Incus (Body + Short crus + Long crus descending medial to malleus handle)
-      const incusBody = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 16), ossMat);
-      incusBody.scale.set(0.9, 1.1, 1.2);
-      incusBody.position.set(-0.08, 0.70, -0.14);
+      // Lateral process of malleus (projecting laterally toward pars flaccida boundary)
+      tmOssiclesGroup.add(makeTube([
+        new THREE.Vector3(-0.34, 0.44, 0.12),
+        new THREE.Vector3(-0.54, 0.40, 0.12)
+      ], 0.042, 0xf8fafc, { tubularSegments: 8 }));
+
+      // 3b. INCUS (Body + Posterior SHORT LIMB + Descending LONG LIMB + Lenticular Process!)
+      const incusBody = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 16), ossMat);
+      incusBody.scale.set(0.95, 1.15, 1.25);
+      incusBody.position.set(-0.16, 0.80, -0.18);
       tmOssiclesGroup.add(incusBody);
 
-      const incusLongCrus = makeTube([
-        new THREE.Vector3(-0.08, 0.62, -0.18),
-        new THREE.Vector3(-0.02, 0.32, -0.28),
-        new THREE.Vector3(0.06, 0.28, -0.34)
-      ], 0.048, 0xf8fafc, { tubularSegments: 16 });
-      tmOssiclesGroup.add(incusLongCrus);
+      // Short Limb (Short Crus) pointing POSTERIORLY into fossa incudis!
+      tmOssiclesGroup.add(makeTube([
+        new THREE.Vector3(-0.16, 0.78, -0.22),
+        new THREE.Vector3(-0.16, 0.70, -0.58),
+        new THREE.Vector3(-0.16, 0.62, -0.92)
+      ], 0.052, 0xf8fafc, { tubularSegments: 14 }));
 
-      // Stapes (Head/Neck + Anterior/Posterior crura + Footplate in Oval Window)
-      const stapesHead = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), ossMat);
-      stapesHead.position.set(0.11, 0.29, -0.35);
+      // Long Limb (Long Crus) + Lenticular Process turning medially to Stapes head
+      tmOssiclesGroup.add(makeTube([
+        new THREE.Vector3(-0.14, 0.72, -0.22),
+        new THREE.Vector3(-0.04, 0.34, -0.32),
+        new THREE.Vector3(0.02, 0.26, -0.35),
+        new THREE.Vector3(0.10, 0.26, -0.36)
+      ], 0.048, 0xf8fafc, { tubularSegments: 18 }));
+
+      // 3c. STAPES (Head/Neck + Anterior & Posterior Crura + Footplate flush in Oval Window!)
+      const stapesHead = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), ossMat);
+      stapesHead.position.set(0.13, 0.26, -0.36);
       tmOssiclesGroup.add(stapesHead);
 
-      const stapesAntCrus = makeTube([
-        new THREE.Vector3(0.11, 0.29, -0.35),
-        new THREE.Vector3(0.30, 0.30, -0.24),
-        new THREE.Vector3(0.46, 0.30, -0.27)
-      ], 0.028, 0xf8fafc, { tubularSegments: 12 });
-      const stapesPostCrus = makeTube([
-        new THREE.Vector3(0.11, 0.29, -0.35),
-        new THREE.Vector3(0.30, 0.30, -0.46),
-        new THREE.Vector3(0.46, 0.30, -0.43)
-      ], 0.028, 0xf8fafc, { tubularSegments: 12 });
-      const stapesFootplate = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 16), ossMat);
+      tmOssiclesGroup.add(makeTube([
+        new THREE.Vector3(0.13, 0.26, -0.36),
+        new THREE.Vector3(0.32, 0.26, -0.24),
+        new THREE.Vector3(0.51, 0.26, -0.27)
+      ], 0.028, 0xf8fafc, { tubularSegments: 12 }));
+      tmOssiclesGroup.add(makeTube([
+        new THREE.Vector3(0.13, 0.26, -0.36),
+        new THREE.Vector3(0.32, 0.26, -0.48),
+        new THREE.Vector3(0.51, 0.26, -0.45)
+      ], 0.028, 0xf8fafc, { tubularSegments: 12 }));
+
+      const stapesFootplate = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.045, 18), ossMat);
       stapesFootplate.rotation.z = Math.PI / 2;
-      stapesFootplate.scale.set(1, 1, 1.35);
-      stapesFootplate.position.set(0.47, 0.30, -0.35);
-      tmOssiclesGroup.add(stapesAntCrus, stapesPostCrus, stapesFootplate);
+      stapesFootplate.scale.set(1, 1, 1.38);
+      stapesFootplate.position.set(0.52, 0.26, -0.36);
+      tmOssiclesGroup.add(stapesFootplate);
 
       registerPart('tympanic_membrane_ossicles', tmOssiclesGroup);
       petrousGroup.add(tmOssiclesGroup);
 
-      /* --- 4. INTERNAL CAROTID ARTERY (Petrous ICA: vertical -> abrupt ~90° anteromedial genu) --- */
+      /* --- 4. INTERNAL CAROTID ARTERY (Petrous ICA — Runs STRICTLY along 45° petrous axis local +Z!) --- */
       const icaGroup = new THREE.Group();
       const icaPts = [
-        new THREE.Vector3(0.35, -3.1, 1.25),   // Entering carotid canal from skull base
-        new THREE.Vector3(0.35, -1.65, 1.28),  // Vertical petrous segment
-        new THREE.Vector3(0.36, -0.78, 1.30),  // Touches ONLY anteroinferior corner of anterior wall
-        new THREE.Vector3(0.55, -0.58, 1.55),  // Abrupt ~90° genu right below Eustachian tube
-        new THREE.Vector3(1.15, -0.56, 2.25),  // Horizontal petrous segment running anteromedially
-        new THREE.Vector3(2.15, -0.52, 3.15)   // Toward midline cavernous sinus
+        new THREE.Vector3(0.38, -2.95, 1.42),  // Enters carotid canal vertically from skull base
+        new THREE.Vector3(0.38, -1.55, 1.42),  // Vertical petrous segment
+        new THREE.Vector3(0.38, -0.78, 1.42),  // Touches anteroinferior corner of anterior wall
+        new THREE.Vector3(0.45, -0.58, 1.68),  // ~90° Genu right anterior to Cochlea & beneath Eustachian tube
+        new THREE.Vector3(0.52, -0.55, 2.45),  // Horizontal petrous segment running anteromedially (true 45°!)
+        new THREE.Vector3(0.62, -0.50, 3.65)   // Toward Foramen Lacerum / Cavernous Sinus
       ];
-      icaGroup.add(makeTube(icaPts, 0.36, 0xef4444, { tubularSegments: 56, radialSegments: 18, roughness: 0.32 }));
+      icaGroup.add(makeTube(icaPts, 0.34, 0xef4444, { tubularSegments: 56, radialSegments: 18, roughness: 0.32 }));
       registerPart('ica', icaGroup);
       petrousGroup.add(icaGroup);
 
-      /* --- 5. JUGULAR BULB & SIGMOID SINUS (IJV: inferior wall / floor) --- */
+      /* --- 5. JUGULAR BULB & SIGMOID SINUS (IJV — directly beneath tympanic floor!) --- */
       const ijvGroup = new THREE.Group();
       const ijvPts = [
-        new THREE.Vector3(-0.35, 0.25, -2.65), // Sigmoid sinus posteriorly
-        new THREE.Vector3(0.05, -0.95, -1.85), // Curving down toward jugular foramen
-        new THREE.Vector3(0.25, -1.78, -0.35), // Superior jugular bulb directly beneath floor
-        new THREE.Vector3(0.20, -2.25, -0.15),
-        new THREE.Vector3(0.15, -3.25, -0.20)  // Descending as IJV
+        new THREE.Vector3(-0.35, 0.25, -2.55), // Sigmoid sinus posteriorly
+        new THREE.Vector3(0.05, -0.95, -1.75), // Curving down toward jugular foramen
+        new THREE.Vector3(0.24, -1.65, -0.32), // Superior jugular bulb directly under floor
+        new THREE.Vector3(0.20, -2.35, -0.20),
+        new THREE.Vector3(0.16, -3.10, -0.22)  // Descending as IJV
       ];
-      ijvGroup.add(makeTube(ijvPts, 0.42, 0x3b82f6, { tubularSegments: 48, radialSegments: 18, roughness: 0.35 }));
-      // Bulbous expansion right beneath the tympanic floor
+      ijvGroup.add(makeTube(ijvPts, 0.40, 0x3b82f6, { tubularSegments: 48, radialSegments: 18, roughness: 0.35 }));
       const bulbMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.58, 22, 18),
+        new THREE.SphereGeometry(0.54, 22, 18),
         new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35, metalness: 0.1 })
       );
-      bulbMesh.scale.set(0.95, 0.85, 1.15);
-      bulbMesh.position.set(0.24, -1.72, -0.30);
+      bulbMesh.scale.set(0.95, 0.82, 1.15);
+      bulbMesh.position.set(0.24, -1.65, -0.32);
       ijvGroup.add(bulbMesh);
       registerPart('ijv', ijvGroup);
       petrousGroup.add(ijvGroup);
 
-      /* --- 6. EUSTACHIAN (AUDITORY) TUBE (Anterior wall upper half -> anteromedial & inferior) --- */
+      /* --- 6. PHARYNGOTYMPANIC (EUSTACHIAN) TUBE (Strictly PARALLEL & superolateral to horizontal ICA!) --- */
       const etGroup = new THREE.Group();
       const etPts = [
-        new THREE.Vector3(0.05, 0.05, 1.32),   // Tympanic ostium on upper anterior wall
-        new THREE.Vector3(0.15, -0.05, 1.85),  // Bony portion directly above ICA genu
-        new THREE.Vector3(0.55, -0.30, 2.65),  // Coursing anteromedially & inferiorly
-        new THREE.Vector3(1.15, -0.68, 3.55)   // Toward nasopharynx (superolateral to horizontal ICA)
+        new THREE.Vector3(0.02, -0.05, 1.28),  // Tympanic ostium on upper anterior wall
+        new THREE.Vector3(-0.02, -0.22, 2.10), // Bony part directly superolateral to ICA genu
+        new THREE.Vector3(-0.05, -0.65, 3.45)  // Sloping anteromedially & inferiorly to nasopharynx
       ];
-      etGroup.add(makeTube(etPts, 0.21, 0xa855f7, { tubularSegments: 36, roughness: 0.42, transparent: true, opacity: 0.85 }));
-      // Funnel ostium ring
+      etGroup.add(makeTube(etPts, 0.20, 0xa855f7, { tubularSegments: 36, roughness: 0.42, transparent: true, opacity: 0.85 }));
       const etFunnel = new THREE.Mesh(
-        new THREE.ConeGeometry(0.30, 0.35, 20, 1, true),
+        new THREE.ConeGeometry(0.28, 0.32, 20, 1, true),
         new THREE.MeshStandardMaterial({ color: 0xc084fc, roughness: 0.4, side: THREE.DoubleSide })
       );
       etFunnel.rotation.x = Math.PI / 2;
-      etFunnel.position.set(0.05, 0.05, 1.35);
+      etFunnel.position.set(0.02, -0.05, 1.30);
       etGroup.add(etFunnel);
       registerPart('eustachian_tube', etGroup);
       petrousGroup.add(etGroup);
 
-      /* --- 7. TENSOR TYMPANI (Anterior semicanal -> Processus cochleariformis 90° hook -> Malleus handle) --- */
+      /* --- 7. TENSOR TYMPANI (Strictly SUPERIOR & PARALLEL to Eustachian tube -> Processus Cochleariformis -> Malleus!) --- */
       const ttGroup = new THREE.Group();
-      // Muscle belly superior and parallel to Eustachian tube
-      const ttBellyPts = [
-        new THREE.Vector3(0.45, 0.22, 3.05),
-        new THREE.Vector3(0.32, 0.36, 2.10),
-        new THREE.Vector3(0.30, 0.45, 1.15),
-        new THREE.Vector3(0.34, 0.48, 0.55)    // Approaching cochleariform process
-      ];
-      ttGroup.add(makeTube(ttBellyPts, 0.14, 0xf97316, { tubularSegments: 32, roughness: 0.45 }));
+      ttGroup.add(makeTube([
+        new THREE.Vector3(0.26, 0.18, 3.10),
+        new THREE.Vector3(0.28, 0.40, 1.60),
+        new THREE.Vector3(0.36, 0.46, 0.58)    // Processus cochleariformis on medial wall
+      ], 0.135, 0xf97316, { tubularSegments: 32, roughness: 0.45 }));
 
-      // Processus cochleariformis (bony pulley hook on medial wall)
       const pulley = new THREE.Mesh(
         new THREE.TorusGeometry(0.10, 0.04, 10, 18, Math.PI * 1.2),
         new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.4 })
       );
-      pulley.position.set(0.34, 0.46, 0.46);
+      pulley.position.set(0.36, 0.45, 0.50);
       pulley.rotation.y = Math.PI / 2;
       ttGroup.add(pulley);
 
-      // Glistening white tendon hooking ~90° laterally onto upper manubrium of malleus
-      const ttTendonPts = [
-        new THREE.Vector3(0.34, 0.47, 0.50),
-        new THREE.Vector3(0.28, 0.45, 0.38),
-        new THREE.Vector3(-0.02, 0.39, 0.24),
-        new THREE.Vector3(-0.32, 0.32, 0.13)   // Inserts on upper malleus handle
-      ];
-      ttGroup.add(makeTube(ttTendonPts, 0.045, 0xfff7ed, { tubularSegments: 24, roughness: 0.2 }));
+      // White tendon hooking ~90° laterally onto upper handle of malleus (just below/medial to chorda tympani!)
+      ttGroup.add(makeTube([
+        new THREE.Vector3(0.36, 0.46, 0.52),
+        new THREE.Vector3(0.24, 0.42, 0.38),
+        new THREE.Vector3(0.02, 0.36, 0.26),
+        new THREE.Vector3(-0.36, 0.26, 0.10)   // Upper manubrium of malleus
+      ], 0.044, 0xfff7ed, { tubularSegments: 24, roughness: 0.2 }));
       registerPart('tensor_tympani', ttGroup);
       petrousGroup.add(ttGroup);
 
-      /* --- 8. STAPEDIUS & PYRAMIDAL EMINENCE (Posterior wall -> Stapes neck) --- */
+      /* --- 8. STAPEDIUS & PYRAMIDAL EMINENCE (Posterior wall -> Posterior neck of Stapes) --- */
       const stapGroup = new THREE.Group();
-      // Hollow conical pyramidal eminence on posterior wall
       const pyrCone = new THREE.Mesh(
-        new THREE.ConeGeometry(0.20, 0.48, 18, 1, true),
+        new THREE.ConeGeometry(0.19, 0.46, 18, 1, true),
         new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.5, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
       );
-      pyrCone.rotation.x = Math.PI / 2; // Apex points anteriorly (+Z)
-      pyrCone.position.set(0.14, 0.28, -1.18);
+      pyrCone.rotation.x = Math.PI / 2;
+      pyrCone.position.set(0.16, 0.26, -1.16);
       stapGroup.add(pyrCone);
 
-      // Stapedius muscle belly inside pyramidal eminence
-      const stapBelly = makeTube([
-        new THREE.Vector3(0.14, 0.28, -1.48),
-        new THREE.Vector3(0.14, 0.28, -1.02)
-      ], 0.09, 0xfb7185, { tubularSegments: 16 });
-      stapGroup.add(stapBelly);
+      stapGroup.add(makeTube([
+        new THREE.Vector3(0.16, 0.26, -1.42),
+        new THREE.Vector3(0.16, 0.26, -1.00)
+      ], 0.085, 0xfb7185, { tubularSegments: 14 }));
 
-      // Short white stapedius tendon projecting anteriorly to posterior neck of stapes
-      const stapTendon = makeTube([
-        new THREE.Vector3(0.14, 0.28, -0.96),
-        new THREE.Vector3(0.13, 0.29, -0.65),
-        new THREE.Vector3(0.12, 0.29, -0.37)
-      ], 0.032, 0xfff1f2, { tubularSegments: 16, roughness: 0.2 });
-      stapGroup.add(stapTendon);
+      stapGroup.add(makeTube([
+        new THREE.Vector3(0.16, 0.26, -0.96),
+        new THREE.Vector3(0.15, 0.26, -0.65),
+        new THREE.Vector3(0.14, 0.26, -0.38)   // Posterior neck of stapes
+      ], 0.030, 0xfff1f2, { tubularSegments: 14, roughness: 0.2 }));
       registerPart('stapedius', stapGroup);
       petrousGroup.add(stapGroup);
 
-      /* --- 9. FACIAL NERVE (CN VII: Tympanic horizontal segment -> Second genu -> Mastoid vertical segment) --- */
+      /* --- 9. FACIAL NERVE (CN VII: Full Path IAM -> Geniculate Ganglion + Greater Petrosal -> Tympanic -> Mastoid -> Nerve to Stapedius!) --- */
       const fnGroup = new THREE.Group();
-      const fnPts = [
-        new THREE.Vector3(0.56, 0.62, 0.65),   // Geniculate ganglion area anterosuperiorly
-        new THREE.Vector3(0.48, 0.56, 0.05),   // Tympanic segment above promontory
-        new THREE.Vector3(0.45, 0.54, -0.45),  // Strictly superior to oval window & below lateral SC canal
-        new THREE.Vector3(0.28, 0.45, -1.05),  // Second genu behind posterior wall
-        new THREE.Vector3(0.16, -0.25, -1.32), // Mastoid vertical segment
-        new THREE.Vector3(0.12, -1.45, -1.38),
-        new THREE.Vector3(0.10, -2.55, -1.40)  // Descending toward stylomastoid foramen
-      ];
-      fnGroup.add(makeTube(fnPts, 0.11, 0xeab308, { tubularSegments: 48, roughness: 0.35 }));
+      // Main CN VII trunk from IAM Fundus -> Labyrinthine -> Geniculate -> Tympanic (above Oval Window, below Lat SC!) -> Mastoid
+      fnGroup.add(makeTube([
+        new THREE.Vector3(2.05, 0.42, -0.18),  // IAM fundus (medial, between cochlea & vestibule)
+        new THREE.Vector3(1.35, 0.58, 0.22),   // Labyrinthine segment
+        new THREE.Vector3(0.68, 0.68, 0.62),   // Geniculate Ganglion (1st Genu!)
+        new THREE.Vector3(0.52, 0.56, 0.05),   // Tympanic segment entering medial wall
+        new THREE.Vector3(0.50, 0.50, -0.45),  // Strictly ABOVE Oval Window (y=0.26) & BELOW Lat SC (y=0.66)!
+        new THREE.Vector3(0.32, 0.42, -1.08),  // Second genu behind posterior wall
+        new THREE.Vector3(0.20, -0.35, -1.34), // Mastoid vertical segment
+        new THREE.Vector3(0.16, -2.55, -1.38)  // Descending to Stylomastoid foramen
+      ], 0.105, 0xeab308, { tubularSegments: 64, roughness: 0.34 }));
+
+      // Geniculate Ganglion Swelling
+      const genGang = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 16, 14),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, emissive: 0xca8a04, emissiveIntensity: 0.2 })
+      );
+      genGang.position.set(0.68, 0.68, 0.62);
+      fnGroup.add(genGang);
+
+      // Greater Petrosal Nerve branching ANTERIORLY from Geniculate Ganglion OUTSIDE Middle Ear (proves M111C-48!)
+      fnGroup.add(makeTube([
+        new THREE.Vector3(0.68, 0.68, 0.62),
+        new THREE.Vector3(0.82, 0.84, 1.55),
+        new THREE.Vector3(0.98, 0.80, 2.65)
+      ], 0.052, 0xfde047, { tubularSegments: 24, roughness: 0.3 }));
+
+      // Tiny Nerve to Stapedius from vertical mastoid CN VII into Pyramidal Eminence
+      fnGroup.add(makeTube([
+        new THREE.Vector3(0.20, 0.24, -1.32),
+        new THREE.Vector3(0.17, 0.26, -1.16)
+      ], 0.028, 0xfde047, { tubularSegments: 8 }));
+
       registerPart('facial_nerve', fnGroup);
       petrousGroup.add(fnGroup);
 
-      /* --- 10. CHORDA TYMPANI (CN VII: Posterior wall -> hugs inner TM between Malleus & Incus -> Petrotympanic fissure) --- */
+      /* --- 10. CHORDA TYMPANI (CN VII: Mastoid -> Between Malleus Handle & Incus Long Limb -> Petrotympanic Fissure) --- */
       const ctGroup = new THREE.Group();
-      const ctPts = [
-        new THREE.Vector3(0.14, -0.78, -1.34), // Branches from vertical mastoid CN VII
-        new THREE.Vector3(-0.08, -0.35, -1.12),// Ascends into posterior wall canaliculus
-        new THREE.Vector3(-0.24, 0.15, -0.62), // Enters cavity behind TM
-        new THREE.Vector3(-0.19, 0.24, -0.14), // Threads strictly between Malleus handle (-0.34, lateral) & Incus long crus (-0.02, medial)
-        new THREE.Vector3(-0.26, 0.22, 0.42),  // Continues hugging inner surface of anterior TM
-        new THREE.Vector3(-0.22, 0.08, 1.15),  // Exits anterosuperiorly via petrotympanic fissure
-        new THREE.Vector3(-0.10, -0.35, 1.85)  // Heading toward lingual nerve (V3)
-      ];
-      ctGroup.add(makeTube(ctPts, 0.052, 0xfacc15, { tubularSegments: 48, roughness: 0.25 }));
+      ctGroup.add(makeTube([
+        new THREE.Vector3(0.18, -0.78, -1.36), // Branches from vertical mastoid CN VII
+        new THREE.Vector3(-0.08, -0.35, -1.08),
+        new THREE.Vector3(-0.24, 0.22, -0.55),
+        new THREE.Vector3(-0.22, 0.34, -0.10), // Strictly BETWEEN Malleus Handle (-0.36, Lat) & Incus Long Limb (-0.04, Med), just above Tensor Tympani!
+        new THREE.Vector3(-0.28, 0.24, 0.45),  // Hugging inner anterior TM
+        new THREE.Vector3(-0.24, 0.08, 1.28),  // Exits Petrotympanic Fissure
+        new THREE.Vector3(-0.18, -0.38, 2.05)  // Descends to Lingual Nerve (V3)
+      ], 0.048, 0xfacc15, { tubularSegments: 48, roughness: 0.25 }));
       registerPart('chorda_tympani', ctGroup);
       petrousGroup.add(ctGroup);
 
-      /* --- 11. TYMPANIC NERVE & PLEXUS (CN IX: Floor between ICA & IJV -> Promontory plexus -> Lesser petrosal n.) --- */
+      /* --- 11. TYMPANIC NERVE & PLEXUS (CN IX) + LESSER PETROSAL NERVE (Strictly on Promontory Surface, ZERO collision!) --- */
       const tnGroup = new THREE.Group();
-      // Main trunk ascending through tympanic canaliculus between ICA (+1.28) and Jugular bulb (-0.30)
-      const tnTrunkPts = [
-        new THREE.Vector3(0.32, -2.45, 0.45),  // From CN IX inferior ganglion
-        new THREE.Vector3(0.34, -1.55, 0.48),  // Strictly in bony ridge between ICA & IJV
-        new THREE.Vector3(0.36, -0.78, 0.42),  // Enters floor (tympanic canaliculus)
-        new THREE.Vector3(0.34, -0.32, 0.25)   // Reaches cochlear promontory
-      ];
-      tnGroup.add(makeTube(tnTrunkPts, 0.052, 0x22d3ee, { tubularSegments: 28, roughness: 0.25 }));
+      tnGroup.add(makeTube([
+        new THREE.Vector3(0.44, -2.40, 0.42),  // From CN IX inferior ganglion
+        new THREE.Vector3(0.44, -1.35, 0.42),  // Strictly in bony ridge between ICA (+1.42) & Jugular bulb (-0.32)
+        new THREE.Vector3(0.44, -0.78, 0.38),  // Inferior tympanic canaliculus
+        new THREE.Vector3(0.42, -0.32, 0.24)   // Reaches smooth Promontory surface
+      ], 0.048, 0x22d3ee, { tubularSegments: 28, roughness: 0.25 }));
 
-      // Branching Tympanic Plexus web fanning across promontory
+      // Branching Tympanic Plexus fanning cleanly over the Promontory surface (x ~ 0.40..0.44)
       const plexusBranches = [
-        [new THREE.Vector3(0.34, -0.32, 0.25), new THREE.Vector3(0.28, -0.05, 0.12), new THREE.Vector3(0.36, 0.24, 0.42)],
-        [new THREE.Vector3(0.34, -0.32, 0.25), new THREE.Vector3(0.32, -0.15, -0.12), new THREE.Vector3(0.40, 0.05, -0.22)],
-        [new THREE.Vector3(0.34, -0.32, 0.25), new THREE.Vector3(0.33, -0.18, 0.55), new THREE.Vector3(0.35, 0.02, 0.72)],
-        [new THREE.Vector3(0.28, -0.05, 0.12), new THREE.Vector3(0.32, -0.15, -0.12)],
-        [new THREE.Vector3(0.28, -0.05, 0.12), new THREE.Vector3(0.33, -0.18, 0.55)]
+        [new THREE.Vector3(0.42, -0.32, 0.24), new THREE.Vector3(0.40, -0.05, 0.14), new THREE.Vector3(0.44, 0.25, 0.48)],
+        [new THREE.Vector3(0.42, -0.32, 0.24), new THREE.Vector3(0.42, -0.18, -0.06), new THREE.Vector3(0.48, 0.04, -0.14)],
+        [new THREE.Vector3(0.42, -0.32, 0.24), new THREE.Vector3(0.44, -0.16, 0.52), new THREE.Vector3(0.46, 0.08, 0.68)],
+        [new THREE.Vector3(0.40, -0.05, 0.14), new THREE.Vector3(0.42, -0.18, -0.06)],
+        [new THREE.Vector3(0.40, -0.05, 0.14), new THREE.Vector3(0.44, -0.16, 0.52)]
       ];
-      plexusBranches.forEach(pts => {
-        tnGroup.add(makeTube(pts, 0.026, 0x67e8f9, { tubularSegments: 16, roughness: 0.25 }));
-      });
+      plexusBranches.forEach(pts => tnGroup.add(makeTube(pts, 0.024, 0x67e8f9, { tubularSegments: 16, roughness: 0.25 })));
 
-      // Continuation anterosuperiorly as Lesser Petrosal Nerve
-      const lpnPts = [
-        new THREE.Vector3(0.36, 0.24, 0.42),
-        new THREE.Vector3(0.42, 0.65, 0.85),
-        new THREE.Vector3(0.55, 0.88, 1.55),
-        new THREE.Vector3(0.75, 0.75, 2.25)    // Heading out toward otic ganglion
-      ];
-      tnGroup.add(makeTube(lpnPts, 0.044, 0x22d3ee, { tubularSegments: 28, roughness: 0.25 }));
+      // Lesser Petrosal Nerve continuing anterosuperiorly (strictly LATERAL & PARALLEL to Greater Petrosal Nerve!)
+      tnGroup.add(makeTube([
+        new THREE.Vector3(0.44, 0.25, 0.48),
+        new THREE.Vector3(0.56, 0.68, 1.25),
+        new THREE.Vector3(0.68, 0.66, 2.35)
+      ], 0.044, 0x22d3ee, { tubularSegments: 28, roughness: 0.25 }));
       registerPart('tympanic_nerve', tnGroup);
       petrousGroup.add(tnGroup);
 
       /* --- 12. MASTOID ANTRUM & AIR CELLS (Posterior wall above pyramidal eminence) --- */
       const mastoidGroup = new THREE.Group();
-      const mastMat = new THREE.MeshStandardMaterial({
-        color: 0x64748b,
-        roughness: 0.6,
-        metalness: 0.1,
-        transparent: true,
-        opacity: 0.55
-      });
-      // Aditus ad antrum connector
+      const mastMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6, metalness: 0.1, transparent: true, opacity: 0.55 });
       const aditus = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.55, 16), mastMat);
       aditus.rotation.x = Math.PI / 2;
-      aditus.position.set(-0.08, 0.92, -1.42);
+      aditus.position.set(-0.08, 0.88, -1.42);
       mastoidGroup.add(aditus);
 
-      // Honeycomb cluster of mastoid air cells
-      const cellCoords = [
-        [-0.25, 0.95, -1.95, 0.42],
-        [-0.55, 0.65, -2.15, 0.34],
-        [-0.15, 0.45, -2.10, 0.32],
-        [-0.45, 0.15, -2.25, 0.36],
-        [-0.65, -0.35, -2.05, 0.35],
-        [-0.28, -0.55, -2.20, 0.30],
-        [-0.52, -0.95, -1.95, 0.32],
-        [-0.15, 1.25, -2.20, 0.28]
-      ];
-      cellCoords.forEach(([cx, cy, cz, cr]) => {
+      [
+        [-0.25, 0.92, -1.95, 0.42], [-0.55, 0.62, -2.15, 0.34], [-0.15, 0.42, -2.10, 0.32],
+        [-0.45, 0.12, -2.25, 0.36], [-0.65, -0.35, -2.05, 0.35], [-0.28, -0.55, -2.20, 0.30],
+        [-0.52, -0.95, -1.95, 0.32], [-0.15, 1.22, -2.20, 0.28]
+      ].forEach(([cx, cy, cz, cr]) => {
         const cell = new THREE.Mesh(new THREE.DodecahedronGeometry(cr, 1), mastMat);
         cell.position.set(cx, cy, cz);
         mastoidGroup.add(cell);
@@ -1804,8 +1853,8 @@
         // Bilateral mirrored across X = 0 midline
         rightEarRoot.visible = true;
         leftEarRoot.visible = true;
-        rightEarRoot.position.set(-3.6, 0, 0);
-        leftEarRoot.position.set(3.6, 0, 0);
+        rightEarRoot.position.set(-4.1, 0, 0);
+        leftEarRoot.position.set(4.1, 0, 0);
         midlineRefGroup.visible = true;
       }
       setCameraPreset('overview');
@@ -1837,6 +1886,11 @@
             // Top-down view showing 45° petrous angle & ICA early turn
             toPos = new THREE.Vector3(0.2 * sign, 8.2, 1.4);
             toTarget = new THREE.Vector3(0.4 * sign, -0.2, 0.8);
+            break;
+          case 'anterior_moore':
+            // Looking straight from Anterior (Carotid) wall backward into the 5-wall room (exact Moore (B) Anterior view!)
+            toPos = new THREE.Vector3(4.5 * sign, 0.25, 4.6);
+            toTarget = new THREE.Vector3(0.05 * sign, 0.05, 0.05);
             break;
           case 'textbook_lateral':
             // Aligned perpendicular to the 45° oblique lateral wall (looking straight at medial promontory)
@@ -2205,7 +2259,7 @@
 
 <script id="atlas-exam-hints-script">
 (function mountAtlasExamHints() {
-  const EXAM_CFG = {"badge": "Ch 2 & 9 Full Chapter｜External, Middle & Inner Ear", "title": "📝 中耳鼓室、顏面神經管與內耳迷路｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105–BM114 超高頻)</h4>\n              <ul>\n                <li><strong>External Acoustic Meatus (外耳道) &amp; Tympanic Membrane (鼓膜)</strong>：外 1/3 軟骨、內 2/3 硬骨；供血為 <strong>Posterior Auricular, Superficial Temporal, Deep Auricular Arteries</strong>（全屬 External Carotid 系統，<strong>不含 Labyrinthine Artery 迷路動脈</strong>）。<strong>Cone of Light (光錐)</strong> 在 <strong>Anteroinferior Quadrant (前下象限)</strong>；<strong>Myringotomy (鼓膜切開引流)</strong> 選 <strong>Inferior / Posteroinferior Quadrant (下方象限)</strong> 避開後上方聽小骨與鼓索。</li>\n                <li><strong>Auditory Ossicles (聽小骨) &amp; 兩條煞車肌</strong>：<strong>Handle of Malleus (錘骨柄)</strong> 貼鼓膜內面；<strong>Base / Footplate of Stapes (鐙骨底)</strong> 封住 <strong>Oval Window / Fenestra Vestibuli (卵圓窗)</strong>；<strong>Round Window (圓窗)</strong> 由 Secondary Tympanic Membrane (第二鼓膜) 封住釋壓。<strong>Tensor Tympani (鼓膜張肌, CN V3)</strong> 拉錘骨柄；<strong>Stapedius (鐙骨肌, CN VII)</strong> 拉鐙骨頸 — 兩者皆<strong>減弱</strong>聽小骨振動。</li>\n                <li><strong>Hyperacusis (聽覺過敏, 3 卷連考)</strong>：講話聲變得吵雜刺耳 → <strong>Stapedius (鐙骨肌)</strong> 麻痺 → <strong>Facial Nerve (CN VII, 顏面神經)</strong> 受損！</li>\n                <li><strong>Otitis Media (中耳炎) 與供血</strong>：嚴重中耳炎波及 <strong>Chorda Tympani (鼓索神經)</strong> → <strong>舌前 2/3 味覺喪失</strong>；中耳供血含 <strong>Middle Meningeal Artery (中腦膜動脈上鼓室支／岩支)</strong>、Anterior Tympanic Artery、Caroticotympanic Branches (ICA)；<strong>Auditory / Pharyngotympanic Tube (耳咽管)</strong> 供血不含 Sphenopalatine Artery。</li>\n                <li><strong>新生兒產鉗傷顏面神經（M105C-50）</strong>：因新生兒尚未長出 <strong>Mastoid Process (乳突)</strong>，Stylomastoid Foramen (莖乳孔) 缺乏保護。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>中耳看不到的構造（M111C-48）</strong>：<strong>Greater Petrosal Nerve (大岩神經)</strong> 在 <strong>Geniculate Ganglion (膝狀神經節)</strong> 直接往前穿出進中顱窩，<strong>不經過中耳鼓室</strong>！</li>\n                <li><strong>鼓室內側壁陷阱（M105C-104）</strong>：<strong>Chorda Tympani (鼓索神經)</strong> 貼在 <strong>Lateral Wall (外側壁／鼓膜內面)</strong>，不在內側壁（Medial Wall 有 Promontory 鼓岬、Tympanic Plexus 鼓室叢、Oval Window 卵圓窗、Facial Canal 隆起）。</li>\n                <li><strong>內耳看不到的構造（M112C-36）</strong>：<strong>Lesser Petrosal Nerve (小岩神經)</strong> 在中耳鼓岬形成，不在內耳！</li>\n                <li><strong>Bony Labyrinth (骨迷路) vs. Membranous Labyrinth (膜迷路)（5 題連考！）</strong>：<strong>Semicircular Canal (骨半規管)、Vestibule (前庭)、Cochlea (耳蝸)</strong> 屬骨迷路；<strong>Semicircular Duct (膜半規管)、Utricle (橢圓囊)、Saccule (球囊)、Cochlear Duct (耳蝸管)、Ampulla (壺腹)</strong> 屬膜迷路。<strong>Round Window (圓窗)</strong> 是骨壁上的洞（講義歸骨迷路），<strong>絕非膜迷路</strong>！</li>\n                <li><strong>平衡受器別寫反（M111C-35）</strong>：<strong>Maculae (斑, 位於 Utricle &amp; Saccule)</strong> 管 <strong>Linear Acceleration (直線加速度與重力)</strong>；<strong>Ampullary Crest / Crista Ampullaris (壺腹嵴, 位於半規管壺腹)</strong> 管 <strong>Angular Acceleration (旋轉角加速度)</strong>。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-tbl-wrap\">\n            <table class=\"atlas-exam-tbl\">\n              <thead><tr><th>Facial Nerve (CN VII) 病灶位置（公車定位法）</th><th>表情肌 (Facial Expression)</th><th>聽覺過敏 (Hyperacusis)</th><th>舌前 2/3 味覺＆頷下／舌下腺</th><th>淚液 (Lacrimation)</th></tr></thead>\n              <tbody>\n                <tr><td>Internal Acoustic Meatus (內聽道，另加聽力／平衡異常)</td><td>麻痺</td><td>有</td><td>喪失</td><td>減少</td></tr>\n                <tr><td>Geniculate Ganglion → Nerve to Stapedius 之間</td><td>麻痺</td><td>有</td><td>喪失</td><td>正常</td></tr>\n                <tr><td>Nerve to Stapedius → Chorda Tympani 之間</td><td>麻痺</td><td>無</td><td>喪失</td><td>正常</td></tr>\n                <tr><td>Stylomastoid Foramen 外（Bell's Palsy／腮腺手術）</td><td>麻痺</td><td>無</td><td>正常</td><td>正常</td></tr>\n              </tbody>\n            </table>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>骨迷路 vs. 膜迷路字尾口訣</strong>：「<strong>Canal 開運河是骨頭 (Bony)，Duct 軟導管是膜管 (Membranous)</strong>」；<strong>Oval/Round Window</strong> 是牆上的窗洞，絕不是膜管！</li>\n              <li><strong>中耳雙神經「7 貼外牆純過路，9 鋪內牆本地戶」</strong>：外牆＝CN VII Chorda Tympani；內牆＝CN IX Tympanic Plexus；「<strong>7 is Greater than 9</strong>」（7 大岩、9 小岩）。</li>\n              <li><strong>平衡受器口訣</strong>：「<strong>『斑』馬走直線（Maculae = Linear）、『壺』蘆轉圈圈（Ampullary crest = Angular rotation）</strong>」。</li>\n            </ul>\n          </div>\n        "};
+  const EXAM_CFG = {"badge": "Ch 2 & 9 Full Chapter｜External, Middle & Inner Ear", "title": "📝 中耳鼓室、顏面神經管與內耳迷路｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105–BM114 超高頻)</h4>\n              <ul>\n                <li><strong>External Acoustic Meatus (外耳道) &amp; Tympanic Membrane (鼓膜)</strong>：外 1/3 軟骨、內 2/3 硬骨；供血為 <strong>Posterior Auricular, Superficial Temporal, Deep Auricular Arteries</strong>（全屬 External Carotid 系統，<strong>不含 Labyrinthine Artery 迷路動脈</strong>）。<strong>Cone of Light (光錐)</strong> 在 <strong>Anteroinferior Quadrant (前下象限)</strong>；<strong>Myringotomy (鼓膜切開引流)</strong> 選 <strong>Inferior / Posteroinferior Quadrant (下方象限)</strong> 避開後上方聽小骨與鼓索。</li>\n                <li><strong>Auditory Ossicles (聽小骨) &amp; 兩條煞車肌</strong>：<strong>Handle of Malleus (錘骨柄)</strong> 貼鼓膜內面；<strong>Base / Footplate of Stapes (鐙骨底)</strong> 封住 <strong>Oval Window / Fenestra Vestibuli (卵圓窗)</strong>；<strong>Round Window (圓窗)</strong> 由 Secondary Tympanic Membrane (第二鼓膜) 封住釋壓。<strong>Tensor Tympani (鼓膜張肌, CN V3)</strong> 拉錘骨柄；<strong>Stapedius (鐙骨肌, CN VII)</strong> 拉鐙骨頸 — 兩者皆<strong>減弱</strong>聽小骨振動。</li>\n                <li><strong>Hyperacusis (聽覺過敏, 3 卷連考)</strong>：講話聲變得吵雜刺耳 → <strong>Stapedius (鐙骨肌)</strong> 麻痺 → <strong>Facial Nerve (CN VII, 顏面神經)</strong> 受損！</li>\n                <li><strong>Otitis Media (中耳炎) 與供血</strong>：嚴重中耳炎波及 <strong>Chorda Tympani (鼓索神經)</strong> → <strong>舌前 2/3 味覺喪失</strong>；中耳供血含 <strong>Middle Meningeal Artery (中腦膜動脈上鼓室支／岩支)</strong>、Anterior Tympanic Artery、Caroticotympanic Branches (ICA)；<strong>Auditory / Pharyngotympanic Tube (耳咽管)</strong> 供血不含 Sphenopalatine Artery。</li>\n                <li><strong>新生兒產鉗傷顏面神經（M105C-50）</strong>：因新生兒尚未長出 <strong>Mastoid Process (乳突)</strong>，Stylomastoid Foramen (莖乳孔) 缺乏保護。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>中耳看不到的構造（M111C-48）</strong>：<strong>Greater Petrosal Nerve (大岩神經)</strong> 在 <strong>Geniculate Ganglion (膝狀神經節)</strong> 直接往前穿出進中顱窩，<strong>不經過中耳鼓室</strong>！</li>\n                <li><strong>鼓室內側壁陷阱（M105C-104）</strong>：<strong>Chorda Tympani (鼓索神經)</strong> 貼在 <strong>Lateral Wall (外側壁／鼓膜內面)</strong>，不在內側壁（Medial Wall 有 Promontory 鼓岬、Tympanic Plexus 鼓室叢、Oval Window 卵圓窗、Facial Canal 隆起）。</li>\n                <li><strong>內耳看不到的構造（M112C-36）</strong>：<strong>Lesser Petrosal Nerve (小岩神經)</strong> 在中耳鼓岬形成，不在內耳！</li>\n                <li><strong>Bony Labyrinth (骨迷路) vs. Membranous Labyrinth (膜迷路)（5 題連考！）</strong>：<strong>Semicircular Canal (骨半規管)、Vestibule (前庭)、Cochlea (耳蝸)</strong> 屬骨迷路；<strong>Semicircular Duct (膜半規管)、Utricle (橢圓囊)、Saccule (球囊)、Cochlear Duct (耳蝸管)、Ampulla (壺腹)</strong> 屬膜迷路。<strong>Round Window (圓窗)</strong> 是骨壁上的洞（講義歸骨迷路），<strong>絕非膜迷路</strong>！</li>\n                <li><strong>平衡受器別寫反（M111C-35）</strong>：<strong>Maculae (斑, 位於 Utricle &amp; Saccule)</strong> 管 <strong>Linear Acceleration (直線加速度與重力)</strong>；<strong>Ampullary Crest / Crista Ampullaris (壺腹嵴, 位於半規管壺腹)</strong> 管 <strong>Angular Acceleration (旋轉角加速度)</strong>。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-tbl-wrap\">\n            <table class=\"atlas-exam-tbl\">\n              <thead><tr><th>Facial Nerve (CN VII) 病灶位置（公車定位法）</th><th>表情肌 (Facial Expression)</th><th>聽覺過敏 (Hyperacusis)</th><th>舌前 2/3 味覺＆頷下／舌下腺</th><th>淚液 (Lacrimation)</th></tr></thead>\n              <tbody>\n                <tr><td>Internal Acoustic Meatus (內聽道，另加聽力／平衡異常)</td><td>麻痺</td><td>有</td><td>喪失</td><td>減少</td></tr>\n                <tr><td>Geniculate Ganglion → Nerve to Stapedius 之間</td><td>麻痺</td><td>有</td><td>喪失</td><td>正常</td></tr>\n                <tr><td>Nerve to Stapedius → Chorda Tympani 之間</td><td>麻痺</td><td>無</td><td>喪失</td><td>正常</td></tr>\n                <tr><td>Stylomastoid Foramen 外（Bell's Palsy／腮腺手術）</td><td>麻痺</td><td>無</td><td>正常</td><td>正常</td></tr>\n              </tbody>\n            </table>\n          </div>\n          \n          <div class=\"atlas-exam-sec\">\n            <h4>🧭 右耳 p.75 俯視 ↔ p.80/81 內側 90° 翻書轉換＆槌骨雙結構（期末總整理補強）</h4>\n            <ul>\n              <li><strong>右耳兩張經典圖 90° 視角轉換</strong>：<strong>p.75 右上俯視圖</strong>＝前在上、後在下、內(內耳)在左、外(鼓膜)在右；把人縮小站在內耳往外看鼓膜變成 <strong>p.80/81 左下 Medial View</strong>＝<strong>前在左、後在右</strong>（看外側壁鼓膜內面）；翻書對面 <strong>p.81 右下 Lateral View</strong>＝<strong>前在右、後在左</strong>（看內側壁鼓岬與卵圓窗）。</li>\n              <li><strong>槌骨 (Malleus) 內側面雙交會</strong>：較<strong>上方</strong>貼 <strong>Neck of Malleus (槌骨頸)</strong>＝<strong>Chorda Tympani (CN VII，後→前穿砧骨長腳外側、槌骨頸內側出岩鼓裂；中耳炎波及致同側舌前 2/3 金屬味異常)</strong>；較<strong>下方</strong>附 <strong>Handle of Malleus (槌骨柄)</strong>＝<strong>Tensor Tympani (CN V3，內→外繞匙突 90° 拉緊鼓膜)</strong>。</li>\n              <li><strong>Tympanic Plexus (鼓室神經叢) 牽涉性耳痛</strong>：CN IX 鼓室神經 (Jacobson's n.) ＋ 交感 Caroticotympanic nn. 組成 → 負責中耳黏膜感覺（<strong>扁桃腺炎引發牽涉性耳痛的解剖元兇！</strong>），副交感純過境不換元續行為 Lesser Petrosal Nerve。</li>\n            </ul>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>骨迷路 vs. 膜迷路字尾口訣</strong>：「<strong>Canal 開運河是骨頭 (Bony)，Duct 軟導管是膜管 (Membranous)</strong>」；<strong>Oval/Round Window</strong> 是牆上的窗洞，絕不是膜管！</li>\n              <li><strong>中耳雙神經「7 貼外牆純過路，9 鋪內牆本地戶」</strong>：外牆＝CN VII Chorda Tympani；內牆＝CN IX Tympanic Plexus；「<strong>7 is Greater than 9</strong>」（7 大岩、9 小岩）。</li>\n              <li><strong>平衡受器口訣</strong>：「<strong>『斑』馬走直線（Maculae = Linear）、『壺』蘆轉圈圈（Ampullary crest = Angular rotation）</strong>」。</li>\n            </ul>\n          </div>\n        "};
 
   function jumpToExamCard(details) {
     if (!details) return;

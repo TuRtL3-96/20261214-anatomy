@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>解剖學期末複習總整理（零缺漏終極版）｜邏輯與區域空間圖鑑</title>
+  <style>
+    :root,
+    [data-theme="white"] {
+      --bg: #FFFFFF;
+      --bg-sidebar: #F7F8FA;
+      --surface: #FFFFFF;
+      --surface-soft: #F8FAFC;
+      --text: #18181B;
+      --text-muted: #52525B;
+      --border: #E4E4E7;
+      --primary: #0F766E;
+      --primary-light: #F0FDFA;
+      --primary-border: #99F6E4;
+      --indigo: #4338CA;
+      --indigo-light: #EEF2FF;
+      --indigo-border: #C7D2FE;
+      --warn: #C2410C;
+      --warn-light: #FFF7ED;
+      --warn-border: #FED7AA;
+      --code-bg: #18181B;
+      --code-text: #F4F4F5;
+      --code-border: rgba(255, 255, 255, 0.08);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+      --radius: 14px;
+      --sidebar-w: 295px;
+    }
+
+    [data-theme="black"] {
+      --bg: #000000;
+      --bg-sidebar: #09090B;
+      --surface: #0C0C0F;
+      --surface-soft: #141418;
+      --text: #F4F4F5;
+      --text-muted: #A1A1AA;
+      --border: #27272A;
+      --primary: #2DD4BF;
+      --primary-light: #0A2523;
+      --primary-border: #115E59;
+      --indigo: #A5B4FC;
+      --indigo-light: #161A38;
+      --indigo-border: #3730A3;
+      --warn: #FB923C;
+      --warn-light: #2A160B;
+      --warn-border: #7C2D12;
+      --code-bg: #050507;
+      --code-text: #E4E4E7;
+      --code-border: #27272A;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.75);
+      --radius: 14px;
+      --sidebar-w: 295px;
+    }
+
+    .theme-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+    .theme-opt {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 7px 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+    .theme-opt:hover {
+      color: var(--text);
+    }
+    .theme-opt.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+    [data-theme="black"] .theme-opt.active {
+      color: #000000;
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .hero-theme-bar {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .hero-theme-bar .theme-opt {
+      padding: 5px 11px;
+      font-size: 0.8rem;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      font-size: 15.5px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      overflow-y: auto;
+      padding: 22px 18px 40px;
+      z-index: 40;
+      transition: transform 0.28s ease, background 0.25s ease;
+    }
+    .brand { margin-bottom: 16px; }
+    .brand h1 { font-size: 1.16rem; margin: 0 0 4px; color: var(--primary); letter-spacing: 0.02em; }
+    .brand p { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+
+    .progress-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .progress-meta {
+      display: flex; justify-content: space-between;
+      font-size: 0.8rem; color: var(--text-muted);
+      margin-bottom: 6px; font-weight: 600;
+    }
+    .progress-track { height: 7px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--primary); border-radius: 99px; transition: width 0.3s ease; }
+
+    .search-box { margin-bottom: 14px; }
+    .search-box input {
+      width: 100%; padding: 9px 12px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 0.88rem; outline: none;
+    }
+    .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+
+    .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .ctrl-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 9px; padding: 7px 8px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease; text-align: center;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .ctrl-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    [data-theme="black"] .ctrl-btn.active, [data-theme="black"] .hero-badge, [data-theme="black"] .module-pill { color: #000000; }
+
+    .nav-group { margin-bottom: 14px; }
+    .nav-group-title {
+      font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); font-weight: 700; margin: 12px 0 6px 6px;
+    }
+    .nav-link {
+      display: block; padding: 6px 10px; border-radius: 8px; color: var(--text);
+      text-decoration: none; font-size: 0.85rem; line-height: 1.4; margin-bottom: 2px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-link:hover { background: var(--primary-light); color: var(--primary); }
+    .nav-link.highlight-match { background: var(--warn-light); color: var(--warn); font-weight: 600; }
+
+    /* Main Content */
+    .main { margin-left: var(--sidebar-w); flex: 1; padding: 32px 42px 90px; max-width: 1100px; }
+
+    .mobile-bar {
+      display: none; position: sticky; top: 0; z-index: 35;
+      background: var(--bg-sidebar); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; align-items: center; justify-content: space-between;
+    }
+    .mobile-bar button {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, var(--primary-light) 0%, var(--surface) 75%);
+      border: 1px solid var(--primary-border); border-radius: 18px;
+      padding: 26px 30px; margin-bottom: 28px; box-shadow: var(--shadow);
+    }
+    .hero-badge {
+      display: inline-block; background: var(--primary); color: #fff;
+      font-size: 0.76rem; font-weight: 700; padding: 3px 10px;
+      border-radius: 99px; margin-bottom: 10px; letter-spacing: 0.04em;
+    }
+    .hero h2 { margin: 0 0 8px; font-size: 1.62rem; line-height: 1.3; color: var(--text); }
+    .hero p { margin: 0; color: var(--text-muted); font-size: 0.94rem; }
+
+    .module-header {
+      margin: 44px 0 18px; padding-bottom: 10px;
+      border-bottom: 2px solid var(--primary-border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .module-pill {
+      background: var(--primary); color: #fff; font-size: 0.78rem;
+      font-weight: 700; padding: 4px 11px; border-radius: 99px; white-space: nowrap;
+    }
+    .module-header h2 { margin: 0; font-size: 1.36rem; color: var(--text); }
+
+    details.study-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 20px; box-shadow: var(--shadow);
+      overflow: hidden; transition: border-color 0.2s ease;
+    }
+    details.study-card[open] { border-color: var(--primary-border); }
+    details.study-card summary {
+      list-style: none; cursor: pointer; padding: 16px 22px;
+      background: var(--surface-soft); border-bottom: 1px solid transparent;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-weight: 700; font-size: 1.07rem; user-select: none;
+    }
+    details.study-card[open] summary { border-bottom-color: var(--border); }
+    details.study-card summary::-webkit-details-marker { display: none; }
+
+    .summary-left { display: flex; align-items: center; gap: 10px; }
+    .chk-wrap { display: inline-flex; align-items: center; }
+    .chk-wrap input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+    .chevron { font-size: 0.85rem; color: var(--text-muted); transition: transform 0.2s ease; }
+    details[open] .chevron { transform: rotate(180deg); }
+
+    .card-body { padding: 20px 24px 24px; }
+
+    h3 { margin: 22px 0 10px; font-size: 1.03rem; color: var(--primary); }
+    h3:first-child { margin-top: 2px; }
+    h4 { margin: 16px 0 8px; font-size: 0.95rem; color: var(--indigo); }
+    p { margin: 8px 0 12px; }
+    ul, ol { margin: 8px 0 14px; padding-left: 22px; }
+    li { margin-bottom: 6px; }
+
+    .callout {
+      border-radius: 11px; padding: 13px 16px; margin: 12px 0 16px;
+      font-size: 0.94rem; border-left: 4px solid;
+    }
+    .callout-tip { background: var(--primary-light); border-color: var(--primary); }
+    .callout-mnemonic { background: var(--indigo-light); border-color: var(--indigo); }
+    .callout-trap { background: var(--warn-light); border-color: var(--warn); }
+    .callout strong.c-title { display: inline-block; margin-bottom: 2px; }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0 18px; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 500px; }
+    th {
+      background: var(--bg-sidebar); color: var(--text); font-weight: 700;
+      text-align: left; padding: 10px 13px; border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:nth-child(even) { background: var(--surface-soft); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 16px; }
+    .grid-2 .table-wrap { margin: 0; }
+    .grid-2 table { min-width: 0; }
+
+    pre.diagram {
+      background: var(--code-bg); color: var(--code-text);
+      padding: 16px 18px; border-radius: 11px; overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "PingFang TC", monospace;
+      font-size: 0.84rem; line-height: 1.55; margin: 12px 0 18px;
+      border: 1px solid var(--code-border);
+    }
+
+    .tag {
+      display: inline-block; padding: 1px 8px; border-radius: 6px;
+      font-size: 0.82rem; font-weight: 700; background: var(--primary-light);
+      color: var(--primary); margin-right: 3px;
+    }
+    .tag-warn { background: var(--warn-light); color: var(--warn); }
+    .tag-indigo { background: var(--indigo-light); color: var(--indigo); }
+
+    .quiz-term {
+      font-weight: 700; color: var(--primary);
+      border-bottom: 1px dashed var(--primary-border);
+      padding: 0 2px; border-radius: 4px; transition: all 0.2s ease;
+    }
+    body.quiz-mode .quiz-term {
+      background: var(--indigo-light); color: transparent;
+      border: 1px solid var(--indigo-border); cursor: pointer;
+      user-select: none; padding: 1px 7px; margin: 0 1px;
+    }
+    body.quiz-mode .quiz-term:hover { border-color: var(--indigo); }
+    body.quiz-mode .quiz-term.revealed {
+      background: var(--primary-light); color: var(--primary); border-color: var(--primary-border);
+    }
+
+    .quiz-banner {
+      display: none; background: var(--indigo-light);
+      border: 1px solid var(--indigo-border); color: var(--indigo);
+      padding: 10px 16px; border-radius: 10px; margin-bottom: 18px;
+      font-size: 0.88rem; font-weight: 600;
+    }
+    body.quiz-mode .quiz-banner { display: block; }
+
+    .card-hidden { display: none !important; }
+
+    @media (max-width: 920px) {
+      .mobile-bar { display: flex; }
+      .sidebar { transform: translateX(-100%); width: 285px; box-shadow: 4px 0 24px rgba(0,0,0,0.18); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; padding: 20px 16px 70px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .sidebar, .mobile-bar, .quiz-banner { display: none !important; }
+      .main { margin-left: 0; padding: 0; max-width: 100%; }
+      details.study-card { break-inside: avoid; box-shadow: none; }
+      body { background: #fff; color: #000; }
+      body.quiz-mode .quiz-term { color: #000 !important; background: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="mobile-bar">
+  <button onclick="toggleSidebar()">☰ 目錄與工具</button>
+  <span style="font-weight:700; font-size:0.95rem; color:var(--primary);">解剖學期末總整理</span>
+  <div style="display:flex; gap:4px;">
+    <button onclick="setTheme('white')" data-theme-btn="white" style="padding:5px 8px; font-size:0.78rem;">☀️ 白</button>
+    <button onclick="setTheme('black')" data-theme-btn="black" style="padding:5px 8px; font-size:0.78rem;">🌑 黑</button>
+  </div>
+</div>
+
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h1>🧠 解剖學期末總整理</h1>
+      <p>零缺漏終極版｜區域 × 空間邏輯</p>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-meta">
+        <span>複習完成度</span>
+        <span id="progressText">0 / 18 節</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="🔍 搜尋（乳頭體、CN XI、鼓索、口訣…）" oninput="filterCards(this.value)" />
+    </div>
+
+    <div class="theme-switcher" role="group" aria-label="背景主題選擇">
+      <button class="theme-opt" data-theme-btn="white" onclick="setTheme('white')">☀️ 白色背景</button>
+      <button class="theme-opt" data-theme-btn="black" onclick="setTheme('black')">🌑 深黑背景</button>
+    </div>
+
+    <div class="control-grid">
+      <button class="ctrl-btn" id="quizBtn" onclick="toggleQuizMode()" style="grid-column: 1 / -1;">🫣 開啟挖空自測</button>
+      <button class="ctrl-btn" onclick="toggleAllDetails(true)">📂 全部展開</button>
+      <button class="ctrl-btn" onclick="toggleAllDetails(false)">📁 全部收合</button>
+    </div>
+
+    <nav>
+      <div class="nav-group">
+        <div class="nav-group-title">考前速查</div>
+        <a class="nav-link" href="#sec-cheatsheet" onclick="closeMobileSidebar()">⚡ 考前 3 分鐘急救包</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">模組一：中樞、腦幹與腦血管</div>
+        <a class="nav-link" href="#sec-1-1" onclick="closeMobileSidebar()">1.1 中腦水管定位＆乳頭體</a>
+        <a class="nav-link" href="#sec-1-2" onclick="closeMobileSidebar()">1.2 腦幹三段：大腦腳 vs. 小腦腳</a>
+        <a class="nav-link" href="#sec-1-3" onclick="closeMobileSidebar()">1.3 腦室後壁 6 棒接力＆延伸</a>
+        <a class="nav-link" href="#sec-1-4" onclick="closeMobileSidebar()">1.4 小腦天幕、動眼神經三角與海綿竇</a>
+        <a class="nav-link" href="#sec-1-5" onclick="closeMobileSidebar()">1.5 威利氏環與 MCA M1–M4</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">模組二：腦神經、借道與 CN XI</div>
+        <a class="nav-link" href="#sec-2-1" onclick="closeMobileSidebar()">2.1 7 種纖維 3 維座標解碼</a>
+        <a class="nav-link" href="#sec-2-2" onclick="closeMobileSidebar()">2.2 核 vs. 節（CN VII 核＆4 核 4 節）</a>
+        <a class="nav-link" href="#sec-2-3" onclick="closeMobileSidebar()">2.3 CN V 借道＆CN XI 腦根/脊髓根</a>
+        <a class="nav-link" href="#sec-2-4" onclick="closeMobileSidebar()">2.4 CN III/VII/IX/X＆Otic 釐清</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">模組三：耳部與顳骨 3D</div>
+        <a class="nav-link" href="#sec-3-1" onclick="closeMobileSidebar()">3.1 右耳俯視 vs. 內側 90° 轉換</a>
+        <a class="nav-link" href="#sec-3-2" onclick="closeMobileSidebar()">3.2 鼓索 vs. 鼓膜張肌＆鼓室神經叢</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">模組四：鼻腔、鼻竇與翼腭窩</div>
+        <a class="nav-link" href="#sec-4-1" onclick="closeMobileSidebar()">4.1 副鼻竇開口＆M108C-28 考點</a>
+        <a class="nav-link" href="#sec-4-2" onclick="closeMobileSidebar()">4.2 鼻腔靜脈三大主幹與血栓</a>
+        <a class="nav-link" href="#sec-4-3" onclick="closeMobileSidebar()">4.3 翼上頜裂 / 翼腭窩 / 蝶腭孔</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">模組五：舌頭與舌骨肌群</div>
+        <a class="nav-link" href="#sec-5-1" onclick="closeMobileSidebar()">5.1 舌外肌力學與舌內肌三軸</a>
+        <a class="nav-link" href="#sec-5-2" onclick="closeMobileSidebar()">5.2 舌頭感覺味覺胚胎拼圖法</a>
+        <a class="nav-link" href="#sec-5-3" onclick="closeMobileSidebar()">5.3 16 塊肌完整表＆字根破解法</a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="hero">
+      <div class="hero-top">
+        <span class="hero-badge" style="margin-bottom:0;">FINAL EXAM MASTER GUIDE · ZERO-OMISSION EDITION</span>
+        <div class="hero-theme-bar" role="group" aria-label="快速切換背景">
+          <button class="theme-opt" data-theme-btn="white" onclick="setTheme('white')">☀️ 白色背景</button>
+          <button class="theme-opt" data-theme-btn="black" onclick="setTheme('black')">🌑 深黑背景</button>
+        </div>
+      </div>
+      <h2>解剖學期末複習總整理：由中樞到周邊的空間邏輯</h2>
+      <p>逐份核對並完整補齊所有先前的問答內容（含乳頭體 Wernicke-Korsakoff、CN XI 腦根/脊髓根、Otic plexus 釐清、CN VII/IX 完整核節表、16 塊舌與舌骨肌中英對照表）。點左側 <strong>「🫣 挖空自測」</strong> 可把重點遮起來抽考自己。</p>
+    </div>
+
+    <div class="quiz-banner">
+      🫣 挖空自測模式已開啟！所有重點詞彙已遮蔽，點擊任一淡紫色方塊即可單獨翻開答案，再按一次「挖空自測」可恢復全文。
+    </div>
+
+    <!-- Cheatsheet -->
+    <details class="study-card" id="sec-cheatsheet" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-cheatsheet" onchange="updateProgress()"></span>
+          <span>⚡ 考前 3 分鐘急救包：高頻口訣與「唯一例外」清單</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:20%">考點主題</th>
+                <th style="width:40%">一句話破題 / 黃金口訣</th>
+                <th style="width:40%">最愛考的「唯一例外 / 陷阱」</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>中腦前→後 5 層</strong></td>
+                <td><span class="quiz-term">C - S - T - A - T</span> (<em>Cars Speed Through A Tunnel</em>)<br>Crus → 黑質 → 被蓋 → 導水管 → 頂蓋</td>
+                <td>切片常上下翻轉！永遠記：<span class="quiz-term">Tectum 靠小腦（最後）</span>；360° 包住水管的是 <span class="quiz-term">PAG</span>，不是 Tectum。</td>
+              </tr>
+              <tr>
+                <td><strong>乳頭體歸屬＆臨床</strong></td>
+                <td>緊貼腳間窩，但屬<span class="quiz-term">間腦／下視丘</span>（非中腦）</td>
+                <td><span class="quiz-term">Papez circuit</span> 情節記憶中繼；缺 <span class="quiz-term">Vit B1</span> → <span class="quiz-term">Wernicke-Korsakoff</span>（眼肌麻痺、失憶、虛談）。</td>
+              </tr>
+              <tr>
+                <td><strong>腦室後壁 6 棒</strong></td>
+                <td><span class="quiz-term">T - S - F - I - T - O</span> (<em>Tall Sails Fly In The Ocean</em>)<br>Tectum → 上髓帆 → 小腦室頂 → 下髓帆 → 脈絡組織 → 閂</td>
+                <td>排水孔：<span class="quiz-term">M</span>agendie = <span class="quiz-term">M</span>idline（正中）；<span class="quiz-term">L</span>uschka = <span class="quiz-term">L</span>ateral（外側）。</td>
+              </tr>
+              <tr>
+                <td><strong>海綿竇空間</strong></td>
+                <td>外側壁由上往下：<span class="quiz-term">III → IV → V1 → V2</span><br>真正泡在血池（腔內）：<span class="quiz-term">ICA ＋ CN VI</span></td>
+                <td><span class="quiz-term">CN V 不通過</span>動眼神經三角；<span class="quiz-term">ICA 不會</span>穿過小腦天幕。</td>
+              </tr>
+              <tr>
+                <td><strong>副交感 4 核對 4 節</strong></td>
+                <td>4 個核 ≠ 1 對 1 配 4 個節</td>
+                <td><span class="quiz-term">CN VII</span> 1 核（上唾液核）包辦 <span class="quiz-term">2 節</span>（翼腭＋頷下）；<span class="quiz-term">CN X</span> 有核無頭部具名節。</td>
+              </tr>
+              <tr>
+                <td><strong>CN VII 骨內外</strong></td>
+                <td>副交感、味覺、鐙骨肌<span class="quiz-term">全在顳骨內分完</span></td>
+                <td>出莖乳突孔後只剩<span class="quiz-term">純運動</span>；穿過腮腺但<span class="quiz-term">不支配腮腺分泌</span>（腮腺歸 CN IX）；深岩神經是交感。</td>
+              </tr>
+              <tr>
+                <td><strong>CN IX vs. CN X</strong></td>
+                <td>咽喉分工：<span class="quiz-term">IX 管感覺（作嘔傳入）、X 管運動（傳出）</span></td>
+                <td>CN IX 唯一骨骼肌：<span class="quiz-term">莖突咽肌</span>；唯一腺體：<span class="quiz-term">腮腺</span>。無 Otic plexus，是 <span class="quiz-term">Tympanic plexus → Otic ganglion</span>。</td>
+              </tr>
+              <tr>
+                <td><strong>CN XI 腦根 vs. 脊髓根</strong></td>
+                <td>腦根出頸靜脈孔立刻併入 <span class="quiz-term">CN X</span>（實質屬迷走）</td>
+                <td>頸後三角受傷只傷<span class="quiz-term">脊髓根</span>（SCM/斜方肌無力、翼狀肩胛），<span class="quiz-term">不會</span>聲音沙啞或吞嚥困難。</td>
+              </tr>
+              <tr>
+                <td><strong>舌肌與舌骨肌</strong></td>
+                <td>舌肌預設 <span class="quiz-term">CN XII</span>；舌下長帶子預設 <span class="quiz-term">Ansa cervicalis</span></td>
+                <td>舌肌唯一例外：<span class="quiz-term">Palatoglossus → CN X</span>。<br>G-T 夾心餅：<span class="quiz-term">Geniohyoid + Thyrohyoid → C1 via XII</span>。</td>
+              </tr>
+              <tr>
+                <td><strong>舌頭感覺味覺</strong></td>
+                <td>前→後編號遞增：<span class="quiz-term">5 → 7 → 9 → 10</span>（運動 12）</td>
+                <td><span class="quiz-term">舌前 2/3</span> 是唯一觸覺 (V3) 與味覺 (VII) 分家區；<span class="quiz-term">輪廓乳頭</span>雖在界溝前仍歸 <span class="quiz-term">CN IX</span>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <!-- MODULE 1 -->
+    <div class="module-header">
+      <span class="module-pill">模組一</span>
+      <h2>顱內、腦幹、腦室與腦血管（中樞空間大定錨）</h2>
+    </div>
+
+    <details class="study-card" id="sec-1-1" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-1-1" onchange="updateProgress()"></span>
+          <span>1.1 中腦分層、「水管定位法」與乳頭體（Mammillary bodies）</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 核心破題：</strong> 基礎課本常把背側（Tectum）畫在上面，MRI/CT 則常把腹側（Crus）畫在上面。抓住中央的<strong>「藍色水管（Cerebral aqueduct）」</strong>，以「臉（腹側/前）→ 後腦勺（背側/後）」排隊，就能徹底鎖死 5 層！
+        </div>
+
+        <div class="callout callout-mnemonic">
+          <strong class="c-title">🧠 英文口訣：</strong><br>
+          • 前→後 5 層：<strong><span class="quiz-term">C - S - T - A - T</span></strong>（<em>Cars Speed Through A Tunnel</em>）<br>
+          • 三詞速辨：<strong>Tec</strong>tum = Archi<strong>tec</strong>t's Roof（<strong>C</strong> 靠 <strong>C</strong>erebellum 小腦、長 <strong>C</strong>olliculi 四疊體）；<strong>Teg</strong>mentum = <strong>G</strong>uts（核心肉柱）；<strong>C</strong>rus <strong>c</strong>erebri = <strong>C</strong>ables（最前下行電纜）。
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>方向定位</th><th>構造名稱</th><th>相對關係</th><th>核心內容與功能</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>最前（朝臉）</strong></td>
+                <td><span class="quiz-term">Crus cerebri / Cerebral crus</span>（大腦腳底）</td>
+                <td>黑質前方最腹側</td>
+                <td><strong>純白質下行電纜</strong>（無神經核）：Corticospinal、Corticonuclear、Corticopontine fibers</td>
+              </tr>
+              <tr>
+                <td>⬇ 往後</td>
+                <td><span class="quiz-term">Substantia nigra</span>（黑質）</td>
+                <td>腳底與被蓋間的隔板</td>
+                <td>多巴胺神經元（帕金森氏症病灶區）</td>
+              </tr>
+              <tr>
+                <td><strong>中層</strong></td>
+                <td><span class="quiz-term">Tegmentum</span>（被蓋）</td>
+                <td>腳底的<strong>後方（背側）</strong>、水管的<strong>前方（前壁）</strong></td>
+                <td>實心核心機房：紅核、CN III/IV 核、上行感覺束（內側蹄系等）、網狀結構</td>
+              </tr>
+              <tr>
+                <td>⬇ 往後</td>
+                <td><span class="quiz-term">Cerebral aqueduct</span>（大腦導水管）</td>
+                <td>貫穿中腦的細水管</td>
+                <td>CSF 通道；管壁 360° 由 <span class="quiz-term">PAG（導水管周圍灰質）</span>包成袖套</td>
+              </tr>
+              <tr>
+                <td><strong>最後（朝小腦）</strong></td>
+                <td><span class="quiz-term">Tectum</span>（頂蓋 / 四疊體）</td>
+                <td>水管的<strong>後方（後壁）</strong></td>
+                <td>上丘（視覺反射）、下丘（聽覺中繼與驚嚇反射）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>俄羅斯套娃包含公式 ＆ 大腦腳底五等分</h3>
+        <ul>
+          <li><strong>包含公式</strong>：<code>Midbrain = Tectum + Cerebral peduncle</code>；而 <strong><span class="quiz-term">Cerebral peduncle（大腦腳）</span> = Tegmentum ＋ Substantia nigra ＋ Crus cerebri</strong>。外觀上大體常直接指著 Crus cerebri 統稱大腦腳，但考切面必須嚴格區分。</li>
+          <li><strong>Crus cerebri 由內到外五等分</strong>：
+            <span class="tag">內側 1/5</span> 額橋束（Frontopontine）｜
+            <span class="tag tag-warn">中間 3/5</span> <span class="quiz-term">皮質腦幹束＋皮質脊髓束</span>（由內到外：<span class="quiz-term">頭臉 → 上肢 → 軀幹 → 下肢</span>）｜
+            <span class="tag">外側 1/5</span> 顳枕頂橋束。
+          </li>
+        </ul>
+
+        <h3>乳頭體（Mammillary bodies）：緊貼中腦卻不屬中腦！</h3>
+        <ul>
+          <li><strong>解剖歸屬</strong>：不屬於中腦，而是<strong><span class="quiz-term">間腦（Diencephalon）下視丘（Hypothalamus）</span></strong>最底端。因緊鄰腳間窩，較高位的中腦橫切面（上丘層）常會切到它。</li>
+          <li><strong>功能（<span class="quiz-term">Papez circuit</span>，情節記憶整合與鞏固）</strong>：海馬迴 → 經 <span class="quiz-term">Fornix（穹窿）</span> → <strong>乳頭體</strong> → 經 <span class="quiz-term">Mammillothalamic tract（乳頭丘腦束）</span> → 丘腦前核 → 扣帶迴。</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>腳間窩（Interpeduncular fossa）由前到後鄰居</th><th>構造名稱</th><th>備註</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>最前方</td><td>Optic chiasm（視神經交叉）</td><td>腳間窩前界</td></tr>
+              <tr><td>偏前方</td><td>Infundibulum / Tuber cinereum（漏斗柄／灰結節）</td><td>往下連接腦垂腺</td></tr>
+              <tr><td><strong>中段</strong></td><td><strong><span class="quiz-term">Mammillary bodies（乳頭體）</span></strong></td><td>一對白色球體，下視丘後界</td></tr>
+              <tr><td>後方</td><td>Posterior perforated substance（後穿質）</td><td>佈滿小血管孔，<strong>CN III</strong> 自兩側穿出</td></tr>
+              <tr><td>兩側壁</td><td>Cerebral peduncles（大腦腳）</td><td>夾住腳間窩的兩根大柱子</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 臨床國考熱點（Wernicke-Korsakoff Syndrome）：</strong> <strong><span class="quiz-term">Vitamin B1（Thiamine）缺乏</span></strong>（長期酗酒／營養不良）造成乳頭體出血性壞死萎縮：<br>
+          • <strong>Wernicke's encephalopathy（急性期）</strong>：眼肌麻痺、步態不穩（Ataxia）、意識混亂。<br>
+          • <strong>Korsakoff syndrome（慢性期）</strong>：嚴重順行／逆行失憶，以及填補記憶空白的<strong><span class="quiz-term">虛談症（Confabulation）</span></strong>。
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-1-2" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-1-2" onchange="updateProgress()"></span>
+          <span>1.2 腦幹三段對齊：大腦腳（Cerebral）vs. 小腦腳（Cerebellar）</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 一句話定位：</strong> <span class="quiz-term">Tectum 只有中腦有</span>；<span class="quiz-term">Tegmentum 三段全都有</span>（連續實心柱，含 CN III–XII 核、上行感覺束、紅核與網狀結構）。<strong>大腦腳只屬中腦</strong>（其下行纖維進橋腦改稱橋腦基底部、到延腦變錐體）；<strong>小腦腳</strong>則是跨接小腦與三段腦幹的三對白質排線。
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>腦幹區段</th><th>水管後壁（屋頂）</th><th>中央水路</th><th>水管前壁（核心）</th><th>對應小腦腳（背外側排線）</th><th>腹側基底部</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>中腦 Midbrain</strong></td>
+                <td><span class="quiz-term">Tectum（四疊體）</span></td>
+                <td>大腦導水管（封閉）</td>
+                <td>Midbrain tegmentum</td>
+                <td><span class="quiz-term">小腦上腳 SCP</span>：最偏上內側，小腦輸出回中腦/大腦；<strong>上橋腦切面即見</strong>，至下丘鑽入被蓋交叉</td>
+                <td>大腦腳底 Crus cerebri</td>
+              </tr>
+              <tr>
+                <td><strong>橋腦 Pons</strong></td>
+                <td>上髓帆 ＋ 小腦</td>
+                <td>第四腦室（上半）</td>
+                <td>Pontine tegmentum</td>
+                <td><span class="quiz-term">小腦中腳 MCP</span>：<strong>最粗且在最外側</strong>，橋腦橫纖維繞往背後灌進小腦，造就橋腦大肚子膨大</td>
+                <td>橋腦基底部 Basilar pons</td>
+              </tr>
+              <tr>
+                <td><strong>延腦 Medulla</strong></td>
+                <td>下髓帆 ＋ 脈絡組織</td>
+                <td>第四腦室（下半）→ 中央管</td>
+                <td>Medullary tegmentum</td>
+                <td><span class="quiz-term">小腦下腳 ICP</span>：偏下內側，把脊髓與內耳前庭的平衡姿勢訊號傳入小腦</td>
+                <td>錐體 Pyramids</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-1-3" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-1-3" onchange="updateProgress()"></span>
+          <span>1.3 腦室後壁 6 棒接力、膜改名邏輯與頂蓋向上延伸</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 改名的唯一規則：</strong> 整條水管內壁的防水漆——<strong><span class="quiz-term">室管膜（Ependyma）</span>從頭到尾連續沒斷過</strong>！名字一直換，純粹是因為<strong>「室管膜外面貼著支撐它的材質」</strong>換了（厚灰白質 → 薄白質 → 黏軟腦膜 → 開洞 → 收口）。
+        </div>
+
+        <div class="callout callout-mnemonic">
+          <strong class="c-title">🧠 英文口訣：</strong> <strong><span class="quiz-term">T - S - F - I - T - O</span></strong>（<em>Tall Sails Fly In The Ocean</em>，<em>velum</em> 拉丁文原意即船帆 Sail）
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>由上往下 6 棒接力</th><th>室管膜外面貼什麼材質？</th><th>實際在幹嘛？</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. <span class="quiz-term">Tectum</span>（中腦頂蓋）</strong></td>
+                <td>厚實灰白質（上丘、下丘）</td>
+                <td><strong>視聽覺反射雷達</strong>（上丘視覺追蹤、下丘聽覺中繼與驚嚇反射）。</td>
+              </tr>
+              <tr>
+                <td><strong>2. <span class="quiz-term">Superior medullary velum</span>（上髓帆）</strong></td>
+                <td>薄白質片（無灰質核團）</td>
+                <td>封住第四腦室上半屋頂，中以 <strong>Frenulum veli（繫帶）</strong>相連；<span class="quiz-term">CN IV（滑車神經）</span>在此交叉後自背側穿出。</td>
+              </tr>
+              <tr>
+                <td><strong>3. <span class="quiz-term">Fastigium</span>（小腦室頂）</strong></td>
+                <td>室管膜直接頂進小腦白質</td>
+                <td>帳篷尖頂轉折點；正上方緊貼小腦<strong>頂核（Fastigial nucleus）</strong>管軀幹平衡。</td>
+              </tr>
+              <tr>
+                <td><strong>4. <span class="quiz-term">Inferior medullary velum</span>（下髓帆）</strong></td>
+                <td>極薄白質片</td>
+                <td>從小腦底部結節延伸的短白質片，平順過渡到純薄膜區。</td>
+              </tr>
+              <tr>
+                <td><strong>5. <span class="quiz-term">Tela choroidea ＋ Choroid plexus</span></strong></td>
+                <td>腦組織消失！室管膜直接黏上<span class="quiz-term">軟腦膜（Pia mater）</span>＋微血管團</td>
+                <td><strong>造水廠＋排水閥</strong>：脈絡叢製造 CSF；開 3 個排水孔：<span class="quiz-term">Magendie（正中）</span>、2 個 <span class="quiz-term">Luschka（外側）</span>。</td>
+              </tr>
+              <tr>
+                <td><strong>6. <span class="quiz-term">Obex</span>（閂）</strong></td>
+                <td>薄膜收口，接回延腦背側實心組織（背柱／薄束楔束核）</td>
+                <td>收窄回脊髓中央管；正上方兩側緊貼掌管嘔吐反射的<span class="quiz-term">極後區（Area postrema）</span>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><span class="tag tag-indigo">頂蓋向上延伸</span> 越過上丘往頭端延伸 → 銜接 <strong><span class="quiz-term">頂蓋前區（Pretectal area）</span></strong> 與 <strong>後聯合（Posterior commissure）</strong> → 過渡成間腦屋頂 <strong><span class="quiz-term">上丘腦（Epithalamus，松果體所在）</span></strong>與第三腦室頂部薄膜。</p>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-1-4" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-1-4" onchange="updateProgress()"></span>
+          <span>1.4 小腦天幕、動眼神經三角與海綿竇（含中顱窩三角定位）</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 房間模型：</strong> 把海綿竇想成裝滿靜脈血的房間。<strong>動眼神經三角（Oculomotor triangle）是房間的天花板</strong>（由小腦天幕往前鋪平延伸而成，往內側連續成蓋住腦垂腺的<strong>鞍膈 Diaphragma sellae</strong>）；CN III 與 IV 從天花板鑽進後，立刻拐進<strong>外側牆壁夾層</strong>，並沒有泡進靜脈血裡！
+        </div>
+
+        <h3>1. 小腦天幕往前附著的「上下交錯」與三角三邊界</h3>
+        <ul>
+          <li><strong>外側界（游離緣走上方）</strong>：前岩床皺襞（Anterior petroclinoid fold，ACP ↔ 岩骨尖端）→ 附著於 <strong><span class="quiz-term">前床突（ACP）</span></strong>。</li>
+          <li><strong>後界（附著緣走下方，內藏岩上竇）</strong>：後岩床皺襞（Posterior petroclinoid fold，PCP ↔ 岩骨尖端）→ 附著於 <strong><span class="quiz-term">後床突（PCP）</span></strong>。</li>
+          <li><strong>內側界</strong>：床突間皺襞（Interclinoid fold，ACP ↔ PCP）。三者圍成 <strong><span class="quiz-term">Oculomotor triangle（Hakuba's triangle）</span></strong>——它們是<strong>同一整片硬腦膜受力增厚形成的邊框</strong>，不是獨立分開的韌帶。</li>
+        </ul>
+
+        <h3>2. 各大構造與中顱窩三角對照表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>構造 / 神經</th><th>通過小腦天幕或動眼神經三角？</th><th>海綿竇位置與臨床／三角考點</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>內頸動脈 ICA</strong></td>
+                <td><span class="tag tag-warn">不穿過天幕</span>（位於更前方）</td>
+                <td>泡在<strong>海綿竇腔內</strong>（打開動眼神經三角正下方即為 <strong>ICA 水平段</strong>），於 ACP 內側穿出海綿竇頂部。卡在天幕切跡的是中腦與<strong>基底動脈分叉（PCA）</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>CN III 動眼神經</strong></td>
+                <td>緊貼游離緣內側 → 穿過三角<span class="quiz-term">正中央</span>（oculomotor porus）</td>
+                <td>穿過 PCA（上）與 SCA（下）之間；入海綿竇後走<strong>外側壁最上方</strong>。<br>⚠️ <strong>Uncal herniation（鉤回疝氣）</strong>壓迫 → <span class="quiz-term">同側瞳孔放大</span>。</td>
+              </tr>
+              <tr>
+                <td><strong>CN IV 滑車神經</strong></td>
+                <td>貼游離緣正下方 → 自三角<span class="quiz-term">後外側角／邊緣</span>溜入</td>
+                <td>走海綿竇<strong>外側壁</strong>（CN III 下方）。簡化表將其歸為外側壁三角邊界（Supratrochlear 下界、Parkinson's 上界）。</td>
+              </tr>
+              <tr>
+                <td><strong>CN V (V1, V2, V3)</strong></td>
+                <td><span class="tag tag-warn">完全不通過</span>動眼神經三角！</td>
+                <td>由天幕下方進較低較外側的 <span class="quiz-term">Meckel's cave</span>；V1、V2 走海綿竇<strong>外側壁偏下方</strong>。<br>三角構成：<strong>Parkinson's</strong> (IV–V1)、<strong>Mullan's</strong> (V1–V2)、<strong>Anterolateral</strong> (V2–V3)。</td>
+              </tr>
+              <tr>
+                <td><strong>CN VI 展神經</strong></td>
+                <td>不通過</td>
+                <td>唯一真正<strong><span class="quiz-term">泡在海綿竇腔內</span></strong>、緊貼 ICA 旁邊的腦神經。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-1-5" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-1-5" onchange="updateProgress()"></span>
+          <span>1.5 腦血管：威利氏環（Circle of Willis）與 MCA M1–M4</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <h3>1. Circle of Willis 到底是幾邊形？</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>邊數說法</th><th>常見出處</th><th>計算邏輯</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><span class="quiz-term">七邊形（Heptagon）</span> ⭐</strong></td>
+                <td>最標準解剖學定義</td>
+                <td>1 前交通（AComA）＋ 2 大腦前（A1）＋ 2 後交通（PComA）＋ 2 大腦後（P1）；ICA 與基底動脈頂端算頂點。</td>
+              </tr>
+              <tr>
+                <td><strong>五邊形（Pentagon）</strong></td>
+                <td><em>Moore</em> 臨床解剖學</td>
+                <td>巨觀輪廓（AComA 僅 1–3 mm 如尖點、底邊平緩），剛好對應 5 種動脈名稱。</td>
+              </tr>
+              <tr>
+                <td><strong>九邊形（Nonagon）</strong></td>
+                <td>嚴格血管節段文獻</td>
+                <td>七邊形再額外計入左右兩小段 <strong>ICA 末端</strong>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 必考排除與變異：</strong> 往外側伸出的 <strong><span class="quiz-term">MCA</span></strong> 與正下方上來的 <strong><span class="quiz-term">Basilar artery</span></strong> 都<strong>不屬於</strong>多邊形的邊！超過半數成人有單側血管發育不全等變異。
+        </div>
+
+        <h3>2. 中大腦動脈（MCA）M1–M4 分段：先爬內牆（M2）、再貼門簾出來（M3）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>分段</th><th>英文名稱</th><th>冠狀面走勢</th><th>供血與臨床考點</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>M1</strong></td>
+                <td>Sphenoidal（蝶骨段）</td>
+                <td>水平往外走到島閾（膝）</td>
+                <td>發出 <span class="quiz-term">Lateral lenticulostriate aa.</span>（基底核、內囊）</td>
+              </tr>
+              <tr>
+                <td><strong>M2</strong></td>
+                <td><span class="quiz-term">Insular（島葉段）</span></td>
+                <td>90° 急轉直上，緊貼<strong>島葉表面</strong>爬至島環溝</td>
+                <td>供應島葉皮質（內臟感覺、味覺、痛覺情緒）；分上下主幹承載外側皮質血流</td>
+              </tr>
+              <tr>
+                <td><strong>M3</strong></td>
+                <td><span class="quiz-term">Opercular（腦蓋段）</span></td>
+                <td>在島環溝做<strong>髮夾彎</strong>，貼著額/頂/顳蓋內側鑽出外側裂</td>
+                <td>供應額蓋深部（鄰 <strong>Broca 區</strong>）、頂蓋、初級聽覺皮質 <span class="quiz-term">Heschl's gyrus</span>；M2→M3 轉折構成 DSA 的 <span class="quiz-term">Sylvian triangle</span>（取栓越深銳角越多、難度愈高）</td>
+              </tr>
+              <tr>
+                <td><strong>M4</strong></td>
+                <td>Cortical（皮質段）</td>
+                <td>出外側裂後上下展開</td>
+                <td>供應大腦外側皮質（臉/上肢運動感覺區、語言區主體）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <!-- MODULE 2 -->
+    <div class="module-header">
+      <span class="module-pill">模組二</span>
+      <h2>腦神經總覽、副交感、借道系統與 CN XI</h2>
+    </div>
+
+    <details class="study-card" id="sec-2-1" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-2-1" onchange="updateProgress()"></span>
+          <span>2.1 7 種神經纖維 3 維度座標解碼（徹底搞懂 GVE / SVE）</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 破題結論：</strong> <strong>交感與副交感神經（自律神經）不是另外一套系統，它們就是 7 種分類裡的「<span class="quiz-term">GVE（一般內臟運動）</span>」！</strong>（無 SSE 這項）<br>
+          把三碼拆成座標：<strong>第 1 碼</strong> G（全身）vs. S（頭部限定）｜<strong>第 2 碼</strong> S（外殼：皮膚骨骼肌關節）vs. V（內臟：平滑肌/心肌/腺體/黏膜）｜<strong>第 3 碼</strong> A（傳入感覺 ▲）vs. E（傳出運動 ▼）。
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>縮寫</th><th>中文名稱</th><th>拆解邏輯</th><th>負責目標與舉例</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong><span class="quiz-term">GVE</span></strong></td><td>一般內臟運動</td><td>全身＋內臟＋發指令</td><td><strong>＝ 自律神經（交感＋副交感）</strong>：平滑肌、心肌、淚腺、唾液腺、瞳孔。</td></tr>
+              <tr><td><strong><span class="quiz-term">GSE</span></strong></td><td>一般體運動</td><td>全身＋骨架＋發指令</td><td>全身骨骼肌；頭部為<strong>眼球肌</strong>（III, IV, VI）與<strong>舌肌</strong>（XII）。</td></tr>
+              <tr><td><strong><span class="quiz-term">SVE</span></strong></td><td>特殊內臟運動 <em>(鰓弓運動 BE)</em></td><td>頭部＋咽弓演化＋發指令</td><td><strong>咽弓衍生骨骼肌</strong>：咀嚼肌（V3）、表情肌（VII）、吞嚥發聲肌（IX, X）。</td></tr>
+              <tr><td><strong><span class="quiz-term">GSA</span></strong></td><td>一般體感覺</td><td>全身＋外殼＋收情報</td><td>皮膚痛溫觸壓與本體感覺（臉部 CN V；外耳局部 VII, IX, X）。</td></tr>
+              <tr><td><strong><span class="quiz-term">GVA</span></strong></td><td>一般內臟感覺</td><td>全身＋內臟＋收情報</td><td>內臟撐脹、缺氧痛、頸動脈竇血壓/血氧、中耳與咽喉黏膜感覺。</td></tr>
+              <tr><td><strong><span class="quiz-term">SSA</span></strong></td><td>特殊體感覺</td><td>頭部＋環境感測＋收情報</td><td><strong>視覺（CN II）、聽覺與平衡覺（CN VIII）</strong>。</td></tr>
+              <tr><td><strong><span class="quiz-term">SVA</span></strong></td><td>特殊內臟感覺</td><td>頭部＋化學進食＋收情報</td><td><strong>嗅覺（CN I）、味覺（CN VII, IX, X）</strong>。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 兩個歷史遺毒：</strong> (1) 腦神經出廠只帶<strong>副交感 GVE</strong>（III, VII, IX, X），頭部交感是胸髓→上頸神經節→纏內頸動脈空降搭便車（如深岩神經）；(2) 表情肌因胚胎來自咽弓（魚類鰓＝消化呼吸管壁）才硬給了 V（SVE），新版課本常改叫 <strong>BE</strong>。
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-2-2" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-2-2" onchange="updateProgress()"></span>
+          <span>2.2 神經核 vs. 神經節（黑盒子總機法、CN VII 四大核＆4 核對 4 節錯位巧合）</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <ul>
+          <li><strong>神經核（Nucleus，CNS 內）</strong>：腦幹裡「<strong>按功能分部門</strong>」的辦公室（不是按腦神經編號分！）。</li>
+          <li><strong>神經節（Ganglion，PNS 外）</strong>：頭骨外周邊路徑上的中繼站。</li>
+          <li><strong>大體「黑盒子總機」三規則</strong>：骨骼肌運動<strong>全程不換元</strong>；副交感<strong>必在副交感神經節換元</strong>；感覺經過感覺神經節只是細胞體所在、<strong>不換元</strong>。</li>
+        </ul>
+
+        <h3>以 CN VII 為例：為什麼會連到「三叉神經」的核？</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>腦幹裡的核（功能部門）</th><th>方向</th><th>處理纖維</th><th>命名由來與共用邏輯</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>顏面神經運動核</strong></td><td>發令 ▼</td><td>SVE 表情肌</td><td>CN VII 專屬運動總部（表情肌、鐙骨肌）。</td></tr>
+              <tr><td><strong><span class="quiz-term">上唾液核</span></strong></td><td>發令 ▼</td><td>GVE 副交感</td><td>位在較高（橋腦）配 CN VII；下方（延腦）為下唾液核配 CN IX。</td></tr>
+              <tr><td><strong><span class="quiz-term">孤束核</span>（Solitary nucleus）</strong></td><td>收件 ▲</td><td>SVA 味覺 <em>(與 GVA)</em></td><td><strong>共用味覺收發室</strong>：CN VII、IX、X 收來的味覺全統一送進這裡。</td></tr>
+              <tr><td><strong><span class="quiz-term">三叉神經脊髓核</span></strong></td><td>收件 ▲</td><td>GSA 外耳皮膚</td><td><strong>共用頭頸痛溫覺收發室</strong>：因 CN V 是最大宗客戶而得名；CN VII/IX/X 的外耳皮膚痛溫覺一樣送進這裡！</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 4 個副交感神經核 ≠ 1 對 1 對應 4 個頭部神經節！</strong><br>
+          <strong><span class="quiz-term">CN X</span></strong> 有核但<strong>沒有</strong>頭部具名神經節（直達臟器壁內終末神經節）；<strong><span class="quiz-term">CN VII</span></strong> 只有 <strong>1 個核</strong>（上唾液核），卻包辦 <strong>2 個神經節</strong>，剛好把名額補滿湊成 4 對 4！
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>腦神經</th><th>腦幹副交感神經核（CNS，共 4 個）</th><th>頭部副交感神經節（PNS，共 4 個）</th><th>支配目標</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>CN III</strong></td><td><span class="quiz-term">Edinger-Westphal nucleus</span></td><td><span class="quiz-term">Ciliary ganglion</span>（睫狀）</td><td>瞳孔括約肌、睫狀肌</td></tr>
+              <tr><td><strong>CN VII</strong></td><td><span class="quiz-term">Superior salivatory nucleus</span>（上唾液核）<em>(部分書另稱淚腺核)</em></td><td><span class="quiz-term">Pterygopalatine ganglion</span>（翼腭）</td><td>淚腺、鼻腔與腭部腺體</td></tr>
+              <tr><td><strong>CN VII</strong></td><td><em>（同上，共用上唾液核）</em></td><td><span class="quiz-term">Submandibular ganglion</span>（頷下）</td><td>頷下腺、舌下腺</td></tr>
+              <tr><td><strong>CN IX</strong></td><td><span class="quiz-term">Inferior salivatory nucleus</span>（下唾液核）</td><td><span class="quiz-term">Otic ganglion</span>（耳）</td><td>腮腺（耳下腺）</td></tr>
+              <tr><td><strong>CN X</strong></td><td><span class="quiz-term">Dorsal motor nucleus of vagus</span> <em>(部分心臟自疑核)</em></td><td><em>無頭部具名神經節</em>（臟器壁終末節）</td><td>胸腔與腹腔臟器（至脾曲）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>四大副交感神經節「全部位在顱腔外（Extracranial）」</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>副交感神經節</th><th>顱腔外的解剖空間</th><th>節前纖維出顱／抵達通道</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>睫狀神經節</strong> Ciliary</td><td><span class="quiz-term">眼眶</span>（視神經外側、眼球後方）</td><td>CN III 經 <strong>眶上裂</strong> 進入眼眶</td></tr>
+              <tr><td><strong>翼腭神經節</strong> Pterygopalatine</td><td><span class="quiz-term">翼腭窩</span>（上頷骨後方深處）</td><td>CN VII 大岩神經越破裂孔上方，穿 <strong>翼管</strong></td></tr>
+              <tr><td><strong>耳神經節</strong> Otic</td><td><span class="quiz-term">顳下窩</span>（卵圓孔正下方、V3 內側）</td><td>CN IX 小岩神經通常經 <strong>卵圓孔</strong> 出顱</td></tr>
+              <tr><td><strong>頷下神經節</strong> Submandibular</td><td><span class="quiz-term">口底／頷下區</span>（懸掛於舌神經下）</td><td>CN VII 鼓索神經穿鼓室，經 <strong>岩鼓裂</strong> 出顱併入舌神經</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 別和感覺神經節搞混：</strong> <strong>三叉神經節</strong>還在顱腔內（Meckel's cave），<strong>膝狀神經節</strong>埋在顳骨岩部內；只有上述四大副交感神經節全在<strong>顱腔之外</strong>。
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-2-3" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-2-3" onchange="updateProgress()"></span>
+          <span>2.3 公車總站 CN V、全方位借道（Hitchhiking）與 CN XI 腦根 vs. 脊髓根</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <h3>1. 公車總站 CN V 三大主幹樹狀圖（★＝副交感借道車次）</h3>
+<pre class="diagram">CN V 三叉神經（自三叉神經節分出三大主幹）
+ │
+ ├── V1 眼神經（經 眶上裂 Superior orbital fissure → 上臉與眼眶）[口訣: L-F-N]
+ │     ├── Lacrimal nerve（淚腺神經）★ ──→ 淚腺（接 V2 轉乘過來的副交感）
+ │     ├── Frontal nerve（額神經）──────→ 額頭
+ │     └── Nasociliary nerve（鼻睫神經）★ ─→ 掛著 [Ciliary ganglion 睫狀神經節]
+ │           └── Short ciliary nerves（短睫神經）★ ──→ 眼球
+ │
+ ├── V2 上頷神經（經 圓孔 Foramen rotundum → 翼腭窩，中臉與鼻腭）
+ │     ├── Zygomatic nerve（顴神經）★
+ │     │     ├── Zygomaticotemporal n.（顴顳神經）★ ──→ 交通支轉乘 V1 淚腺神經
+ │     │     └── Zygomaticofacial n.（顴面神經）
+ │     ├── Ganglionic branches ──→ 懸吊 [Pterygopalatine ganglion 翼腭神經節]
+ │     │     ├── Nasal / Nasopalatine nn. ★ ──→ 穿蝶腭孔進鼻腔
+ │     │     ├── Greater & Lesser palatine nn. ★ ─→ 硬腭、軟腭
+ │     │     └── Pharyngeal branch ★ ────────────→ 鼻咽
+ │     └── Infraorbital nerve（眶下神經）──→ 臉頰、上唇
+ │
+ └── V3 下頷神經（經 卵圓孔 Foramen ovale → 顳下窩，下臉與口底）
+       ├── [主幹內側緊貼 Otic ganglion 耳神經節]
+       ├── 前幹（咀嚼肌運動為主）
+       └── 後幹（感覺為主）
+             ├── Auriculotemporal nerve（耳顳神經）★ ──→ 繞經腮腺去太陽穴與外耳
+             ├── Lingual nerve（舌神經）★ ────────────→ 舌前 2/3；下方懸吊 [Submandibular ganglion]
+             └── Inferior alveolar nerve（下齒槽神經）─→ 下排牙齒</pre>
+
+        <h3>2. 四大副交感借道 ＆ CN VII 兩大特殊搭車規則</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>副交感乘客</th><th>換元神經節</th><th>借道的 CN V 公車路線</th><th>最終支配目標</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>CN III</strong></td><td><span class="quiz-term">Ciliary ganglion</span>（掛 V1）</td><td><strong>V1</strong>：<span class="quiz-term">Short ciliary nn.</span></td><td>瞳孔括約肌、睫狀肌</td></tr>
+              <tr><td><strong>CN VII</strong> <em>(大岩→翼管)</em></td><td><span class="quiz-term">Pterygopalatine ganglion</span>（掛 V2）</td><td><strong>V2</strong>：鼻/腭/咽支；另經 <span class="quiz-term">顴→顴顳 ➔ 轉乘 V1 淚腺神經</span></td><td>鼻腭咽腺體、<strong>淚腺</strong></td></tr>
+              <tr><td><strong>CN VII</strong> <em>(鼓索)</em></td><td><span class="quiz-term">Submandibular ganglion</span>（掛 V3）</td><td><strong>V3</strong>：<span class="quiz-term">Lingual nerve</span>（舌神經）</td><td>頷下腺、舌下腺</td></tr>
+              <tr><td><strong>CN IX</strong> <em>(鼓室叢→小岩)</em></td><td><span class="quiz-term">Otic ganglion</span>（貼 V3）</td><td><strong>V3</strong>：<span class="quiz-term">Auriculotemporal n.</span>（耳顳神經）</td><td><strong>腮腺</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ CN VII 兩個最愛考的「特殊搭車規則」：</strong><br>
+          1. <strong>淚腺跨線轉乘（V2 → V1）</strong>：在 V2 翼腭神經節換元後，必須搭 V2 顴神經 → 顴顳神經，再透過交通支跳槽到 <strong>V1 淚腺神經</strong>才到淚腺。<br>
+          2. <strong>鼓索神經「先上車、才換元、再上車」</strong>：節前纖維先併入 V3 舌神經 → 到口底分出至頷下神經節換元 → 去<strong>頷下腺</strong>直接下車，去<strong>舌下腺</strong>要再跳回舌神經搭最後一小段。
+        </div>
+
+        <h3>3. 頭頸部「非副交感」四大經典借道</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>纖維性質</th><th>真正來源（乘客）</th><th>借用道路（主幹道）</th><th>最終任務與視覺陷阱</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>味覺 SVA</strong></td><td><strong>CN VII</strong>（鼓索神經）</td><td><strong>CN V3</strong> 舌神經</td><td>舌前 2/3 味覺（跟副交感一起搭舌神經便車）</td></tr>
+              <tr><td><strong>脊神經運動</strong></td><td><span class="quiz-term">頸神經 C1 前支</span></td><td><strong>CN XII</strong>（舌下神經）</td><td>形成頸襻上根，並獨立支配 <span class="quiz-term">Geniohyoid & Thyrohyoid</span>（大體視覺陷阱！）</td></tr>
+              <tr><td><strong>顱神經運動</strong></td><td><span class="quiz-term">CN XI 腦根</span></td><td><strong>CN X</strong>（迷走神經）</td><td>支配咽肌、喉內肌與軟腭肌</td></tr>
+              <tr><td><strong>交感節後 GVE</strong></td><td><strong>頸上神經節 SCG</strong></td><td>頸動脈叢 → 轉乘 <strong>CN V / III</strong></td><td>深岩神經併入翼管；V1 長睫狀神經去瞳孔擴張肌；CN III 帶去上瞼板肌</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>4. 副神經（CN XI）腦根 vs. 脊髓根完整對照與臨床定位</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>比較項目</th><th>腦根（Cranial root / 內支）</th><th>脊髓根（Spinal root / 外支）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>起源核區</strong></td><td>延腦的<strong><span class="quiz-term">疑核（Nucleus ambiguus）</span></strong>尾端</td><td>頸髓 <strong><span class="quiz-term">C1–C5</span></strong> 前角的副神經脊髓核</td></tr>
+              <tr><td><strong>顱內路徑</strong></td><td>直接從延腦側面發出</td><td>往上穿過<strong><span class="quiz-term">枕骨大孔（Foramen magnum）</span></strong>進入顱腔</td></tr>
+              <tr><td><strong>短暫交會</strong></td><td>與脊髓根併行，共穿<strong>頸靜脈孔</strong></td><td>與腦根併行，共穿<strong>頸靜脈孔</strong></td></tr>
+              <tr><td><strong>出孔之後</strong></td><td><strong>立刻分離並併入<span class="quiz-term">迷走神經（CN X）</span></strong>（本質即屬迷走）</td><td>獨立往外下方走行，穿過 SCM 與<strong>頸後三角</strong></td></tr>
+              <tr><td><strong>最終支配</strong></td><td>經 CN X 支配<strong>喉內肌、咽肌、軟腭肌</strong><em>（莖突咽肌 IX、提腭帆張肌 V3 除外）</em></td><td><strong><span class="quiz-term">胸鎖乳突肌（SCM）</span></strong>、<strong><span class="quiz-term">斜方肌（Trapezius）</span></strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ CN XI 臨床定位：</strong> 傷及<strong>頸後三角</strong>只影響脊髓根（轉頭無力、聳肩無力、翼狀肩胛），<strong><span class="quiz-term">不會</span></strong>聲音沙啞或吞嚥困難；唯有傷及<strong>頸靜脈孔周邊</strong>或延腦核區時，兩組功能才會同時受損。
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-2-4" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-2-4" onchange="updateProgress()"></span>
+          <span>2.4 CN III、VII、IX、X 完整分支圖 ＆「Otic plexus」釐清</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <h3>0. 四條副交感腦神經總覽表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>腦神經</th><th>腦幹出處</th><th>副交感核團</th><th>出顱孔洞</th><th>副交感分岔點</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>CN III</strong></td><td>中腦（腳間窩）</td><td>Edinger-Westphal nucleus</td><td>眶上裂</td><td>進眼眶後，自<strong>下支（往眼下斜肌）</strong>分出</td></tr>
+              <tr><td><strong>CN VII</strong></td><td>橋延腦交界</td><td>上唾液核</td><td>內耳道 → 顏面神經管 → 莖乳突孔</td><td>全在<strong>顳骨管內</strong>提早分出（大岩、鼓索）</td></tr>
+              <tr><td><strong>CN IX</strong></td><td>延腦（橄欖後溝）</td><td>下唾液核</td><td>頸靜脈孔</td><td>出孔處立刻<strong>向上折返</strong>分出鼓室神經</td></tr>
+              <tr><td><strong>CN X</strong></td><td>延腦（橄欖後溝）</td><td>迷走背側運動核 <em>(部分心臟疑核)</em></td><td>頸靜脈孔</td><td><strong>不借道 CN V</strong>，一路直下胸腹臟器壁</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>1. CN III 動眼神經（最單純）</h3>
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 易混淆考點（Supratrochlear n. 不支配眼外肌！）：</strong> <strong><span class="quiz-term">Supratrochlear nerve（滑車上神經）</span></strong>是 <strong>CN V1 額神經</strong>的<strong>純感覺</strong>分支（額頭中央與上眼瞼內側皮膚），僅因行經滑車（trochlea）上方而得名。眼外肌口訣 <strong><span class="quiz-term">LR₆ SO₄ R₃</span></strong>：外直肌＝<strong>CN VI</strong>、上斜肌＝<strong>CN IV（Trochlear n.）</strong>、其餘（含下斜肌、提上眼瞼肌）＝<strong>CN III</strong>。
+        </div>
+<pre class="diagram">CN III（出中腦腳間窩 → 海綿竇外側壁 → 眶上裂進眼眶）
+ ├── 上支：上直肌、提上眼瞼肌
+ └── 下支：內直肌、下直肌、下斜肌 ──→ 副交感根 ★ → Ciliary ganglion 換元</pre>
+
+        <h3>2. CN VII 顏面神經（顳骨「穿牆隧道」三層圖＋5 色線細節）</h3>
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 骨頭裡 vs. 骨頭外黃金界線：</strong> 出腦幹分兩束（Motor root 藍線＝純 SVE；Nervus intermedius＝打包 GVE＋SVA＋GSA），進內耳道至<strong>膝狀神經節合體</strong>（僅 SVA/GSA 偽單極細胞體在此、不換元）。所有副交感、味覺、鐙骨肌<strong>全在顏面神經管內提早分流完畢</strong>；穿出<strong><span class="quiz-term">莖乳突孔</span></strong>只剩純表情肌運動！（故腮腺手術傷到顏面神經只會面癱，<strong>不會</strong>乾眼、口乾或喪失味覺。）
+        </div>
+<pre class="diagram">           深層 / 腦幹中樞端 (Brainstem) ⬆
+===========================================================================
+【第 1 層：顱腔內 — 兩束分開出發】
+    [橋延腦交界]
+       ├── 運動根 (Motor root) ─────────→ [運 SVE ▼] 表情肌、鐙骨肌
+       └── 中間神經 (Nervus intermedius) ─→ [運 GVE ▼] 副交感 ＋ [感 SVA ▲] 味覺 ＋ [感 GSA ▲] 外耳皮膚
+       ▼ (並排進入)
+┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 內耳道 (Internal acoustic meatus) ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+【第 2 層：顳骨內 — 顏面神經管 (Facial canal) 內完成所有分流】
+    [膝狀神經節 (Geniculate ganglion)] <-- 兩束合體；僅感覺 (SVA/GSA) 細胞體在此，不換元
+       │
+       ├──▶【第 1 站】大岩神經 (Greater petrosal n.) → 併入 翼管神經 (＋非CN VII之交感深岩神經)
+       │      ├── [運 GVE ▼] → 翼腭神經節 [換元] → 借 V2/V1 → 淚腺、鼻腔與腭部腺體
+       │      └── [感 SVA ▲] ← 直接繞過神經節不換元 ← 軟腭味覺 *(冷門精準考點！)*
+       │
+       ├──▶【順路】鐙骨肌神經 → [運 SVE ▼] 鐙骨肌 (Stapedius)
+       │
+       ├──▶【第 2 站】鼓索神經 (Chorda tympani) → 先併入 V3 舌神經
+       │      ├── [運 GVE ▼] → 頷下神經節 [換元] → 頷下腺、舌下腺
+       │      └── [感 SVA ▲] ← 舌前 2/3 味覺
+       │
+       └──◀【出口前匯入】[感 GSA ▲] ← 迷走神經耳支交通支 ← 外耳道與耳殼皮膚
+       ▼ (以下只剩純表情肌運動！)
+┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 穿出 莖乳突孔 (Stylomastoid foramen) ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
+【第 3 層：顱骨外 / 臉部表淺 — 純 [運 SVE ▼]】
+       ├── 耳後神經 → 枕肌、耳後肌
+       ├── 肌支 ────→ 二腹肌後腹、莖突舌骨肌
+       └── 穿行 腮腺 *(僅借路穿過，不支配分泌！)* → 5 大表情肌分支：
+             Temporal / Zygomatic / Buccal / Marginal mandibular / Cervical
+===========================================================================</pre>
+
+        <h3>2.5 四種 Petrosal Nerve（岩神經）完整比較表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>名稱</th><th>來源</th><th>纖維性質</th><th>走形與匯合關鍵</th><th>換元與最終目標</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong><span class="quiz-term">Greater petrosal n.</span></strong>（大岩）</td><td><strong>CN VII</strong>（膝狀節）</td><td>副交感節前（GVE）＋軟腭味覺（SVA）</td><td>經 hiatus 入中顱窩，與深岩合成 <span class="quiz-term">Vidian nerve（翼管神經）</span></td><td>於<strong>翼腭神經節</strong>換元 → 淚腺、鼻腔與腭部腺體</td></tr>
+              <tr><td><strong><span class="quiz-term">Lesser petrosal n.</span></strong>（小岩）</td><td><strong>CN IX</strong>（鼓室叢）</td><td>副交感節前（GVE）</td><td>經 hiatus 入中顱窩（大岩外側），穿<strong>卵圓孔</strong>出顱</td><td>於<strong>耳神經節</strong>換元 → 借耳顳神經去<strong>腮腺</strong></td></tr>
+              <tr><td><strong><span class="quiz-term">Deep petrosal n.</span></strong>（深岩）</td><td><span class="quiz-term">內頸動脈叢</span>（非腦神經）</td><td>交感節後（上頸神經節）</td><td>破裂孔處分出，與大岩合成<strong>翼管神經</strong></td><td><strong>直接穿過翼腭神經節不換元</strong> → 鼻腭眼眶血管腺體</td></tr>
+              <tr><td><strong>External petrosal n.</strong>（外岩）<em>變異</em></td><td>中腦膜動脈交感叢</td><td>交感節後</td><td>連接中腦膜動脈叢至 CN VII <strong>膝狀神經節</strong></td><td>協助傳遞交感纖維至顏面神經相關分支</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>3. CN IX 舌咽神經（「Otic plexus」釐清＋7 步腮腺動線＋6 分支完整總表）</h3>
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 釐清「Otic plexus」：</strong> 標準大體解剖<strong>沒有</strong> <code>otic plexus</code> 這個名詞，這是把 CN IX 腮腺路徑前後兩站混在一起了！<br>
+          <strong>7 步完整動線：</strong> <code>下唾液核</code> → <code>頸靜脈孔</code> → <code>下神經節分出鼓室神經 (Jacobson's n.)</code> → <code>鼓室小管入中耳鼓岬變鼓室神經叢 (Tympanic plexus，不換元)</code> → <code>重聚為岩小神經穿裂孔回中顱窩</code> → <code>出卵圓孔 (或無名小管)</code> → <code>耳神經節 (Otic ganglion) 換元</code> → <code>借 V3 耳顳神經</code> → <strong>腮腺</strong>。
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>比較項目</th><th><span class="quiz-term">鼓室神經叢（Tympanic plexus）</span></th><th><span class="quiz-term">耳神經節（Otic ganglion）</span></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>解剖位置</strong></td><td>中耳鼓室的<strong>鼓岬（Promontory）</strong>表面</td><td>顳下窩、<strong>卵圓孔</strong>正下方、<strong>CN V3 主幹內側</strong></td></tr>
+              <tr><td><strong>輸入端（CN IX）</strong></td><td>鼓室神經（自 CN IX 下神經節折返）</td><td>岩小神經（由鼓室神經叢延伸而來）</td></tr>
+              <tr><td><strong>輸出端</strong></td><td>岩小神經（往中顱窩）＋ 中耳感覺細枝</td><td>併入耳顳神經（V3）前往<strong>腮腺</strong></td></tr>
+              <tr><td><strong>副交感是否換元</strong></td><td><strong><span class="quiz-term">否</span></strong>（單純纖維交織的叢）</td><td><strong><span class="quiz-term">是</span></strong>（節前 → 節後突觸換元站）</td></tr>
+              <tr><td><strong>其他路過纖維（不換元）</strong></td><td>頸動脈鼓室神經（交感）、中耳黏膜感覺</td><td><strong>中腦膜動脈叢交感節後</strong>；<span class="quiz-term">CN V3 往鼓膜張肌與提腭帆張肌的運動纖維</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>CN IX 6 大分支完整表 ＆ 高度 vs. 分出順位對調表</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>分支名稱</th><th>主要纖維</th><th>神經核／神經節</th><th>支配目標與考點</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>1. 鼓室神經</strong> <em>(Jacobson's)</em></td><td>GVE / GVA</td><td>下唾液核→耳神經節；下神經節→孤束核</td><td>腮腺分泌；中耳黏膜、耳咽管、乳突氣室感覺</td></tr>
+              <tr><td><strong>2. 頸動脈竇神經</strong> <em>(Hering's)</em></td><td>GVA</td><td>下神經節 → 孤束核</td><td>頸動脈竇（血壓）、頸動脈體（血氧/CO₂）；反射傳出走 CN X</td></tr>
+              <tr><td><strong>3. 莖突咽肌支</strong></td><td>SVE</td><td><span class="quiz-term">疑核（Nucleus ambiguus）</span></td><td><span class="quiz-term">莖突咽肌</span>（第 3 咽弓，唯一骨骼肌；主幹貼其外側繞前）</td></tr>
+              <tr><td><strong>4. 咽支</strong></td><td>GVA</td><td>下神經節 → 孤束核</td><td>咽神經叢感覺主力（<strong><span class="quiz-term">作嘔反射 Gag reflex 傳入</span></strong>；傳出走 CN X）</td></tr>
+              <tr><td><strong>5. 扁桃體支</strong></td><td>GVA</td><td>下神經節 → 孤束核</td><td>腭扁桃體、軟腭、咽峽弓黏膜感覺</td></tr>
+              <tr><td><strong>6. 舌支</strong></td><td>GVA + SVA</td><td>下神經節 → 孤束核 <em>(味覺走吻端)</em></td><td>舌後 1/3 與<strong>輪廓乳頭</strong>之一般感覺與味覺</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.88rem; color:var(--text-muted);"><em>*補充：CN IX 尚有極少量 GSA 胞體位於<strong>上神經節</strong>，經迷走神經耳支交通支管外耳道局部皮膚，送回三叉神經脊髓核。</em></p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>順位</th><th>依「終點空間高度」（由上往下）</th><th>依「主幹分出順序」（近端到遠端）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>鼓室神經（中耳層）</td><td>鼓室神經（出孔立刻折返）</td></tr>
+              <tr><td>2</td><td>莖突咽肌支（莖突下）</td><td><strong><span class="quiz-term">頸動脈竇神經</span></strong> <em>（剛出孔即分出，直降 C3–C4）</em></td></tr>
+              <tr><td>3</td><td>扁桃體支（軟腭／扁桃體）</td><td>莖突咽肌支</td></tr>
+              <tr><td>4</td><td><strong><span class="quiz-term">舌支</span></strong>（舌根）</td><td>咽支</td></tr>
+              <tr><td>5</td><td>咽支（咽中縮肌層）</td><td>扁桃體支</td></tr>
+              <tr><td>6</td><td><strong><span class="quiz-term">頸動脈竇神經</span></strong>（C3–C4 最底）</td><td><strong><span class="quiz-term">舌支</span></strong> <em>（繞完咽壁後的終末支）</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>4. CN X 迷走神經（四段直達車，完全不借道 CN V）</h3>
+<pre class="diagram">[延腦] → 穿出 頸靜脈孔 (Jugular foramen) → [咽喉分工：IX 管感覺、X 管運動]
+ ├──【1. 顱底】腦膜支（後顱窩硬腦膜）、耳支 (Arnold's n.，外耳道皮膚)
+ ├──【2. 頸部：頸動脈鞘內】
+ │     ├── 咽支 ──→ 咽肌與軟腭大多數肌肉（吞嚥運動）
+ │     ├── 上喉神經：內支（聲帶以上黏膜感覺＋腺體 ★）；外支（環甲肌，拉緊聲帶）
+ │     └── 頸心支 ★
+ ├──【3. 胸腔：縱膈】
+ │     ├── 喉返神經（右繞右鎖骨下動脈、左繞主動脈弓）→ 其餘所有喉內肌＋聲帶以下黏膜 ★
+ │     ├── 心神經叢 ★、肺神經叢 ★（降心率、縮支氣管）
+ │     └── 食道神經叢 ★ → 胃旋轉重組：左迷走轉前幹、右迷走轉後幹
+ └──【4. 腹腔：經食道裂孔】
+       └── 前、後迷走神經幹 ★ → 胃、肝、膽、胰、小腸、大腸至「結腸左曲（脾曲）」
+           *(脾曲之後交棒給薦髓 S2–S4 骨盆內臟神經)*</pre>
+      </div>
+    </details>
+
+    <!-- MODULE 3 -->
+    <div class="module-header">
+      <span class="module-pill">模組三</span>
+      <h2>耳部與顳骨 3D 立體空間</h2>
+    </div>
+
+    <details class="study-card" id="sec-3-1" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-3-1" onchange="updateProgress()"></span>
+          <span>3.1 右耳俯視圖（p.75 右上）vs. 內側視圖（p.80/81 左下）：90° 視角轉換</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 攝影機切換口訣：</strong> 兩張圖<strong>全都是右耳</strong>！想像把你縮小、站在 p.75 右上的<strong>左邊（內耳）</strong>，轉身<strong>面朝右邊（中耳鼓膜）</strong>平視，原本在上方（前）的全部轉到<strong>左邊</strong>，原本在下方（後）的全部轉到<strong>右邊</strong>，就瞬間變成 p.80/81 左下！
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>解剖方位</th><th>p.75 右上（右耳俯視圖）</th><th>p.80/81 左下（右耳內側視圖）</th><th>對應地標</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>前 Anterior</strong></td><td>上方／右上</td><td><span class="quiz-term">左邊</span></td><td>耳蝸、大岩神經；耳咽管、鼓膜張肌</td></tr>
+              <tr><td><strong>後 Posterior</strong></td><td>下方／右下</td><td><span class="quiz-term">右邊</span></td><td>半規管；乳突氣室、錐隆起與鐙骨肌</td></tr>
+              <tr><td><strong>內 Medial</strong></td><td>左邊 <em>(左下方為後顱窩)</em></td><td><span class="quiz-term">螢幕外（朝向你）</span></td><td>內耳道、前庭；鐙骨足板朝你踩卵圓窗</td></tr>
+              <tr><td><strong>外 Lateral</strong></td><td>右邊</td><td><span class="quiz-term">螢幕深處（背景牆）</span></td><td>中耳鼓室；鼓膜內側面</td></tr>
+              <tr><td><strong>上 / 下</strong></td><td>垂直紙面</td><td>畫面上方／下方</td><td>上：鼓室上隱窩（錘骨頭、砧骨體）；下：頸靜脈球</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul>
+          <li><strong>聽小骨 3D 疊層</strong>：最深處背景鼓膜貼<strong>錘骨（前/左）</strong> → 往右後接<strong>砧骨（後/右）</strong> → 朝螢幕外（內側）伸出<strong>鐙骨</strong>踩上卵圓窗。</li>
+          <li><strong>CN VII 立體轉折</strong>：俯視圖看水平急轉（內耳道→膝狀節→繞前庭後垂直入紙）；內側視圖看垂直段藏在右邊乳突骨內，分出鼓索神經反向往左上方穿過<strong>砧骨長腳外側、錘骨柄內側</strong>離開。</li>
+          <li><strong>p.81 左右下圖「翻書對照」</strong>：左下 <strong>Medial view</strong> 看外側壁（鼓膜內面）→ <strong>前在左、後在右</strong>；右下 <strong>Lateral view</strong> 看內側壁（鼓岬、卵圓窗、面神經管隆起）→ <strong>前在右、後在左</strong>。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-3-2" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-3-2" onchange="updateProgress()"></span>
+          <span>3.2 中耳關鍵交會：鼓索神經 vs. 鼓膜張肌 ＆ 鼓室神經叢</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <h3>1. 槌骨（Malleus）內側面的雙重交會</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>比較項目</th><th><span class="quiz-term">Chorda tympani</span>（鼓索神經）</th><th><span class="quiz-term">Tensor tympani</span>（鼓膜張肌）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>結構本質</strong></td><td>神經分支（純粹借道）</td><td>骨骼肌肌腱（滑輪機構）</td></tr>
+              <tr><td><strong>與槌骨相對位置</strong></td><td>較<span class="quiz-term">上方</span>，貼靠 <strong>neck（槌骨頸）</strong>內側面</td><td>較<span class="quiz-term">下方</span>，附著於 <strong>handle（槌骨柄）上端</strong>內側面</td></tr>
+              <tr><td><strong>中耳內走向</strong></td><td><strong>後 → 前</strong>（砧骨長腳外側、槌骨頸內側 → 經<span class="quiz-term">岩鼓裂</span>出中耳）</td><td><strong>內 → 外</strong>（耳咽管上方半管 → 繞過<span class="quiz-term">匙突</span>急轉 90° 拉槌骨）</td></tr>
+              <tr><td><strong>來源 / 支配</strong></td><td><span class="quiz-term">CN VII</span> 分支（後併入 V3 舌神經）</td><td>受 <span class="quiz-term">CN V3</span> 支配（第 1 咽弓，咀嚼時同步減震）</td></tr>
+              <tr><td><strong>功能</strong></td><td>舌前 2/3 味覺 ＋ 頷下腺/舌下腺分泌</td><td>把槌骨往內拉、繃緊鼓膜緩衝巨響</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 臨床考點：</strong> 中耳手術或嚴重中耳炎波及槌骨內側面，除傳導性聽損外，亦易傷及借道而過的 <strong>Chorda tympani</strong>，導致同側舌前 2/3 出現<strong><span class="quiz-term">味覺異常或金屬味</span></strong>。
+        </div>
+
+        <h3>2. 中耳內側壁鼓岬（Promontory）：Tympanic plexus（鼓室神經叢）</h3>
+        <ul>
+          <li><strong>兩大來源</strong>：(1) <strong><span class="quiz-term">CN IX 鼓室神經（Jacobson's n.）</span></strong>由鼓室小管鑽入（GVA＋GVE）；(2) 內頸動脈叢的<strong>頸動脈鼓室神經（Caroticotympanic nn.）</strong>穿前壁匯入（交感節後）。</li>
+          <li><strong>三大任務</strong>：
+            <span class="tag">1. 感覺</span> 中耳黏膜、鼓膜內面、耳咽管、乳突氣房（扁桃腺發炎引發<strong>牽涉性耳痛</strong>的元兇！）；
+            <span class="tag tag-indigo">2. 副交感過境</span> <strong><span class="quiz-term">不換元</span></strong>，重聚成 <strong><span class="quiz-term">Lesser petrosal nerve</span></strong> → 卵圓孔 → 耳神經節 → 耳顳神經 → <strong>腮腺</strong>；
+            <span class="tag">3. 血管舒縮</span> 交感調控中耳黏膜微血管。
+          </li>
+        </ul>
+
+        <div class="callout callout-mnemonic">
+          <strong class="c-title">🧠 中耳雙唾液幹線對照：</strong> <strong>外側懸空</strong>跨聽小骨的是 <span class="quiz-term">Chorda tympani（CN VII → 頷下/舌下腺）</span>；<strong>內側貼牆</strong>在鼓岬上的是 <span class="quiz-term">Tympanic plexus（CN IX → 腮腺）</span>！
+        </div>
+      </div>
+    </details>
+
+    <!-- MODULE 4 -->
+    <div class="module-header">
+      <span class="module-pill">模組四</span>
+      <h2>鼻腔、副鼻竇與翼腭窩（空間命名解碼）</h2>
+    </div>
+
+    <details class="study-card" id="sec-4-1" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-4-1" onchange="updateProgress()"></span>
+          <span>4.1 副鼻竇開口位置總表（含 M108C-28 考點與圖片色點對照）</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>鼻腔外側壁（由上到下）</th><th>開口構造 / 副鼻竇</th><th>細部開口與圖片色點對照</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>蝶篩隱窩</strong> Sphenoethmoidal recess</td><td><span class="quiz-term">蝶竇</span>（Sphenoid sinus）</td><td>上鼻甲後上方（🟠 探針直通蝶竇）</td></tr>
+              <tr><td><strong>上鼻道</strong> Superior meatus</td><td><span class="quiz-term">後篩竇</span>（Posterior ethmoidal）</td><td>上鼻道內（⚪）</td></tr>
+              <tr><td><strong>中鼻道</strong> Middle meatus ⭐</td><td><span class="quiz-term">中篩竇</span>（Middle ethmoidal）</td><td><strong><span class="quiz-term">篩泡（Ethmoidal bulla）</span></strong>表面（半月裂孔上方，🔵）</td></tr>
+              <tr><td><strong>中鼻道</strong> Middle meatus ⭐</td><td><span class="quiz-term">額竇</span>（Frontal sinus）</td><td>額鼻管 → 篩漏斗 → <strong>半月裂孔前端</strong>（🟢 探針通前端）</td></tr>
+              <tr><td><strong>中鼻道</strong> Middle meatus ⭐</td><td><span class="quiz-term">前篩竇</span>（Anterior ethmoidal）</td><td>篩漏斗或半月裂孔前端（🔵 半月裂孔內點）</td></tr>
+              <tr><td><strong>中鼻道</strong> Middle meatus ⭐</td><td><span class="quiz-term">上頷竇</span>（Maxillary sinus）</td><td>直接開於<strong><span class="quiz-term">半月裂孔後端</span></strong>（🟣）</td></tr>
+              <tr><td><strong>下鼻道</strong> Inferior meatus</td><td><span class="quiz-term">鼻淚管</span>（Nasolacrimal duct）</td><td>下鼻道前部（🔴 非副鼻竇，但極常合併出題）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ M108C-28 單選題考點拆解（問半月裂孔開口怎麼選？）：</strong><br>
+          • <strong><span class="quiz-term">上頷竇（Maxillary sinus）</span></strong>直接開口在半月裂孔本體，單選題最無爭議。<br>
+          • <strong>額竇</strong>雖匯入前端，但部分課本先強調其經額鼻管與篩漏斗。<br>
+          • <strong>篩竇</strong>前/中/後三群開口完全不同，題目未指明「前篩竇」時通常不選。
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-4-2" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-4-2" onchange="updateProgress()"></span>
+          <span>4.2 鼻腔靜脈三大主幹與海綿竇血栓考點</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>對應動脈方向</th><th>鼻腔匯出靜脈</th><th>匯入主幹 / 靜脈叢</th><th>最終去向與考點</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ophthalmic a.</strong>（上）</td>
+                <td>Ant. & post. ethmoidal v.</td>
+                <td><span class="quiz-term">Ophthalmic vein</span>（主為 superior）</td>
+                <td>直接進入 <strong><span class="quiz-term">Cavernous sinus（海綿竇）</span></strong></td>
+              </tr>
+              <tr>
+                <td><strong>Maxillary a.</strong>（後）</td>
+                <td>Sphenopalatine v.、greater palatine v.</td>
+                <td><span class="quiz-term">Pterygoid venous plexus</span>（翼靜脈叢）</td>
+                <td>maxillary v. → retromandibular v. → IJV/EJV（亦可經 emissary v. 通海綿竇）</td>
+              </tr>
+              <tr>
+                <td><strong>Facial a.</strong>（前）</td>
+                <td>Superior labial v.、external nasal v.</td>
+                <td><span class="quiz-term">Facial vein</span>（顏面靜脈）</td>
+                <td>往下入 IJV；往上經 angular v. → sup. ophthalmic v. → <strong>海綿竇</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 額外考點（Foramen cecum 盲孔）：</strong> 少數人（尤其嬰幼兒）在鼻腔最前上方有一條 emissary vein，穿過篩骨與額骨間的 <strong><span class="quiz-term">foramen cecum</span></strong>，直接匯入 <strong><span class="quiz-term">Superior sagittal sinus（上矢狀竇）</span></strong>。
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-4-3" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-4-3" onchange="updateProgress()"></span>
+          <span>4.3 翼上頜裂 vs. 翼腭窩 vs. 蝶腭孔（由外而內三層命名法）</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 記憶絕招：</strong> 現代標準名稱的字首剛好相反——<strong>窩叫 <span class="quiz-term">Pterygo</span>-palatine，孔叫 <span class="quiz-term">Spheno</span>-palatine</strong>！沿著「頭骨側面 → 往鼻腔深處走」分成外、中、內三層，每一層的名字就精準等於圍成它的骨頭。
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>由外往內空間層次</th><th>標準名稱（與舊稱）</th><th>字根拆解</th><th>實際圍成邊界的骨頭</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 外層門縫</strong>（入口）</td>
+                <td><span class="quiz-term">Pterygomaxillary fissure</span><br>（翼上頜裂）</td>
+                <td>Pterygo-（翼突）＋ maxillary（上頜骨）</td>
+                <td>前：上頜骨｜後：蝶骨<strong>翼突</strong><br><em>（舊名 sphenomaxillary fissure 指上方蝶骨大翼＋上頜骨圍成的<strong>眶下裂</strong>！）</em></td>
+              </tr>
+              <tr>
+                <td><strong>2. 中層房間</strong>（倒錐）</td>
+                <td><span class="quiz-term">Pterygopalatine fossa</span><br>（翼腭窩）<br><em>舊稱 sphenopalatine / sphenomaxillary fossa</em></td>
+                <td>Pterygo-（翼突）＋ palatine（腭骨）</td>
+                <td>前：上頜骨｜後：蝶骨<strong>翼突</strong>｜內（深處底牆）：<strong>腭骨垂直板</strong></td>
+              </tr>
+              <tr>
+                <td><strong>3. 內層門洞</strong>（通鼻腔）</td>
+                <td><span class="quiz-term">Sphenopalatine foramen</span><br>（蝶腭孔）<br><em>舊稱 pterygopalatine foramen</em></td>
+                <td>Spheno-（蝶骨體）＋ palatine（腭骨）</td>
+                <td>下／前後：腭骨頂端（眶突＋蝶突圍成 U 形蝶腭切跡）｜上封頂：<strong><span class="quiz-term">蝶骨體</span></strong>（已高過翼突，故用 Spheno-）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p><span class="tag tag-indigo">同區字首規律</span> 跟翼突／窩有關用 <strong>Pterygo-</strong>（翼上頜裂、翼腭神經節、通口腔的翼腭管/大腭管）；跟蝶腭孔門戶有關用 <strong>Spheno-</strong>（如 Sphenopalatine artery）。</p>
+      </div>
+    </details>
+
+    <!-- MODULE 5 -->
+    <div class="module-header">
+      <span class="module-pill">模組五</span>
+      <h2>舌頭、舌外肌與舌骨上下肌群（力學與字根破解）</h2>
+    </div>
+
+    <details class="study-card" id="sec-5-1" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-5-1" onchange="updateProgress()"></span>
+          <span>5.1 舌外肌四角力學 ＆ 舌內肌三軸靜水骨骼</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <h3>1. 四條舌外肌（改變整體位置）：由深到淺的 3D 疊層</h3>
+        <ul>
+          <li><strong>最深層中線 — <span class="quiz-term">Genioglossus（頦舌肌）</span></strong>：由前下方下顎骨呈<strong>巨大扇子</strong>往後展開 → <strong>伸舌（吐舌、防舌根後墜）</strong>＋下壓舌背成槽。</li>
+          <li><strong>中層外側片 — <span class="quiz-term">Hyoglossus（舌骨舌肌）</span></strong>：由正下方舌骨往上貼成<strong>四邊形薄片</strong> → <strong>往下壓平</strong>兼微後縮。</li>
+          <li><strong>淺層後上 — <span class="quiz-term">Styloglossus（莖突舌肌）</span></strong>：由後上方切入後，縱行部像<strong>韁繩</strong>沿側緣直達舌尖 → 平順<strong>往後上拉</strong>。</li>
+          <li><strong>後上方懸吊 — <span class="quiz-term">Palatoglossus（腭舌肌）</span></strong>：由軟腭垂下<strong>橫向</strong>散入後舌（<em>不會大幅往前凸</em>）→ 像括約肌<strong>上提後舌、收窄咽峽</strong>。</li>
+        </ul>
+        <div class="callout callout-tip">
+          <strong class="c-title">💡 為什麼「前上方」沒有舌外肌？</strong> 若硬腭垂下肌肉會卡死口腔前段！身體改由<strong>口底吊床（Mylohyoid / Geniohyoid）電梯托高</strong> ＋ <strong>上縱肌把舌尖往上捲</strong>來完成動作。
+        </div>
+
+        <h3>2. 四條舌內肌（改變自身形狀，全歸 <span class="quiz-term">CN XII</span>）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>空間軸向</th><th>舌內肌名稱</th><th>體積守恆（靜水骨骼）形變效果</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>前後軸（上）</strong></td><td>上縱肌 Superior longitudinal</td><td>縮短舌頭、<strong>舌尖與兩側上捲</strong>（舌背變凹）</td></tr>
+              <tr><td><strong>前後軸（下）</strong></td><td>下縱肌 Inferior longitudinal</td><td>縮短舌頭、<strong>舌尖下捲</strong>（舌背變凸）</td></tr>
+              <tr><td><strong>左右軸（寬）</strong></td><td>舌橫肌 Transverse</td><td>左右夾窄 → 擠成<strong>細長</strong></td></tr>
+              <tr><td><strong>上下軸（厚）</strong></td><td>舌垂直肌 Vertical</td><td>上下壓薄 → 攤成<strong>寬扁</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-5-2" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-5-2" onchange="updateProgress()"></span>
+          <span>5.2 舌頭感覺與味覺「胚胎拼圖法」</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <div class="callout callout-mnemonic">
+          <strong class="c-title">🧠 號碼遞增律：</strong> 從舌尖一路往舌根走，支配神經編號嚴格由小排到大：<strong><span class="quiz-term">5 → 7 → 9 → 10</span></strong>，運動獨立交給 <strong><span class="quiz-term">12</span></strong>！
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>區域（由前到後）</th><th>胚胎來源</th><th>一般感覺（痛溫觸）</th><th>味覺（SVA）</th><th>記憶關鍵與考題陷阱</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>舌前 2/3</strong>（界溝前）</td>
+                <td>第 1 咽弓</td>
+                <td><span class="quiz-term">CN V3</span>（舌神經）</td>
+                <td><span class="quiz-term">CN VII</span>（鼓索神經）</td>
+                <td><strong>唯一分家區！</strong>因 V3 無味覺纖維，由 CN VII 搭便車支援。</td>
+              </tr>
+              <tr>
+                <td><strong>舌後 1/3</strong>（界溝後）</td>
+                <td>第 3 咽弓</td>
+                <td><span class="quiz-term">CN IX</span></td>
+                <td><span class="quiz-term">CN IX</span></td>
+                <td>⚠️ <strong><span class="quiz-term">輪廓乳頭（Circumvallate papillae）</span></strong>雖在界溝前，仍歸 <span class="quiz-term">CN IX</span>！</td>
+              </tr>
+              <tr>
+                <td><strong>舌根最深處＆會厭前部</strong></td>
+                <td>第 4 咽弓</td>
+                <td><span class="quiz-term">CN X</span>（上喉神經內支）</td>
+                <td><span class="quiz-term">CN X</span>（上喉神經內支）</td>
+                <td>防嗆咳與味覺合一。</td>
+              </tr>
+              <tr>
+                <td><strong>所有肌肉（運動）</strong></td>
+                <td>枕部體節</td>
+                <td>—</td>
+                <td>—</td>
+                <td><span class="quiz-term">CN XII</span>（⚠️ 唯一例外：<span class="quiz-term">Palatoglossus → CN X</span>，戶籍屬軟腭/第 4 咽弓）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="study-card" id="sec-5-3" open>
+      <summary>
+        <div class="summary-left">
+          <span class="chk-wrap" onclick="event.stopPropagation()"><input type="checkbox" data-id="sec-5-3" onchange="updateProgress()"></span>
+          <span>5.3 舌頭＋舌骨上下 16 塊肌完整中英文總表 ＆ 字根暴力破解法</span>
+        </div>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="card-body">
+        <h3>1. 四大肌群完整中英文（拆字）與支配神經總表</h3>
+        <div class="grid-2">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th colspan="3">① 舌內肌群（Intrinsic muscles）</th></tr></thead>
+              <tbody>
+                <tr><td>上縱肌</td><td><strong>Superior longitudinal</strong></td><td><span class="quiz-term">CN XII</span></td></tr>
+                <tr><td>下縱肌</td><td><strong>Inferior longitudinal</strong></td><td><span class="quiz-term">CN XII</span></td></tr>
+                <tr><td>舌橫肌</td><td><strong>Transverse</strong></td><td><span class="quiz-term">CN XII</span></td></tr>
+                <tr><td>舌垂直肌</td><td><strong>Vertical</strong></td><td><span class="quiz-term">CN XII</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th colspan="3">② 舌外肌群（Extrinsic muscles）</th></tr></thead>
+              <tbody>
+                <tr><td>頦舌肌</td><td><strong>Genio</strong>-glossus</td><td><span class="quiz-term">CN XII</span></td></tr>
+                <tr><td>舌骨舌肌</td><td><strong>Hyo</strong>-glossus</td><td><span class="quiz-term">CN XII</span></td></tr>
+                <tr><td>莖突舌肌</td><td><strong>Stylo</strong>-glossus</td><td><span class="quiz-term">CN XII</span></td></tr>
+                <tr><td>腭舌肌</td><td><strong>Palato</strong>-glossus</td><td><span class="quiz-term">CN X</span>（咽叢）</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th colspan="3">③ 舌骨上肌群（Suprahyoid muscles）</th></tr></thead>
+              <tbody>
+                <tr><td>下頷舌骨肌</td><td><strong>Mylo</strong>-hyoid</td><td><span class="quiz-term">CN V3</span></td></tr>
+                <tr><td>二腹肌前腹</td><td><strong>Anterior</strong> Digastric</td><td><span class="quiz-term">CN V3</span></td></tr>
+                <tr><td>莖突舌骨肌</td><td><strong>Stylo</strong>-hyoid</td><td><span class="quiz-term">CN VII</span></td></tr>
+                <tr><td>二腹肌後腹</td><td><strong>Posterior</strong> Digastric</td><td><span class="quiz-term">CN VII</span></td></tr>
+                <tr><td>頦舌骨肌</td><td><strong>Genio</strong>-hyoid</td><td><span class="quiz-term">C1 via CN XII</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th colspan="3">④ 舌骨下肌群（Infrahyoid muscles）</th></tr></thead>
+              <tbody>
+                <tr><td>胸骨舌骨肌</td><td><strong>Sterno</strong>-hyoid</td><td><span class="quiz-term">Ansa cervicalis</span></td></tr>
+                <tr><td>胸骨甲狀肌</td><td><strong>Sterno</strong>-thyroid</td><td><span class="quiz-term">Ansa cervicalis</span></td></tr>
+                <tr><td>肩胛舌骨肌</td><td><strong>Omo</strong>-hyoid</td><td><span class="quiz-term">Ansa cervicalis</span></td></tr>
+                <tr><td>甲狀舌骨肌</td><td><strong>Thyro</strong>-hyoid</td><td><span class="quiz-term">C1 via CN XII</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="callout callout-mnemonic">
+          <strong class="c-title">🧠 四大英文字根暴力破解規則：</strong><br>
+          1. <strong>規則一（舌肌 <code>-glossus</code> 與幾何方向）</strong>：預設全歸 <span class="quiz-term">CN XII</span>；唯一例外抓字首 <strong><span class="quiz-term">Palato-</span> → <span class="quiz-term">CN X</span></strong>。<br>
+          2. <strong>規則二（舌骨上前後切半）</strong>：前側兩人組 <strong>Mylo- ＋ Ant. Digastric</strong>（第 1 咽弓）→ <span class="quiz-term">CN V3</span>（mylohyoid n.）；後側兩人組 <strong>Stylo- ＋ Post. Digastric</strong>（第 2 咽弓）→ <span class="quiz-term">CN VII</span>。<br>
+          3. <strong>規則三（跨區雙胞胎 <code>G-T</code> 夾心餅）</strong>：緊貼舌骨上下緣的短肌 <strong><span class="quiz-term">Geniohyoid</span></strong>（舌上例外）＋ <strong><span class="quiz-term">Thyrohyoid</span></strong>（舌下例外）→ <span class="quiz-term">C1 via CN XII</span>。<br>
+          4. <strong>規則四（舌下遠端長帶子）</strong>：連到遠方大骨頭 <strong>Sterno-</strong>（2 條）與 <strong>Omo-</strong>（1 條）→ 一律 <span class="quiz-term">Ansa cervicalis (C1–C3)</span>。
+        </div>
+
+<pre class="diagram">                    [ 軟腭 Palate ]                  [ 莖突 Styloid ]
+                           │                                │
+                    Palato-glossus                   Stylo-glossus (XII)
+                        (CN X)                              │
+                           ▼                                ▼
+  [下巴 Genio] ══► ══ 舌頭本體（4條幾何方向 ＋ -glossus）══ ◄══ 全部 CN XII
+        │                  ▲                                  （唯獨 Palato- = CN X）
+        │            Hyo-glossus (XII)
+        │                  │
+  ── 口底與舌骨上區 ──────────────────────────────────────────────────────
+  [前側：CN V3]                 [舌骨核心夾心：C1 via XII]      [後側：CN VII]
+  • Mylo-hyoid (下頷)            • Genio-hyoid  (G)             • Stylo-hyoid (莖突)
+  • Ant. Digastric (前腹)               │                       • Post. Digastric (後腹)
+  ══════════════════════════════ [ 舌骨 HYOID ] ══════════════════════════
+                                        │
+                                 • Thyro-hyoid  (T)
+                                [舌骨核心夾心：C1 via XII]
+  ── 舌骨下長帶區 ────────────────────────────────────────────────────────
+  [遠端大骨頭：Ansa cervicalis (C1–C3)]
+  • Sterno-hyoid   (胸骨 → 舌骨)
+  • Sterno-thyroid (胸骨 → 甲狀軟骨)
+  • Omo-hyoid      (肩胛 → 舌骨)</pre>
+
+        <div class="callout callout-trap">
+          <strong class="c-title">⚠️ 同字首跨區防混淆對照：</strong><br>
+          • <strong><code>Genio-</code> 全跟 XII 有關</strong>：Genioglossus = <span class="quiz-term">CN XII 本人</span>；Geniohyoid = <span class="quiz-term">C1 搭 CN XII</span>。<br>
+          • <strong><code>Stylo-</code> 莖突三兄弟看字尾（7、9、12 遞增！）</strong>：Stylo<strong>hyoid</strong> = <span class="quiz-term">CN VII</span>、Stylo<strong>pharyngeus</strong> = <span class="quiz-term">CN IX</span>、Stylo<strong>glossus</strong> = <span class="quiz-term">CN XII</span>。
+        </div>
+      </div>
+    </details>
+  </main>
+</div>
+
+<script>
+  function setTheme(mode) {
+    const validMode = (mode === 'black') ? 'black' : 'white';
+    document.documentElement.setAttribute('data-theme', validMode);
+    localStorage.setItem('anatomy_bg_theme', validMode);
+    document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+      const isActive = btn.getAttribute('data-theme-btn') === validMode;
+      btn.classList.toggle('active', isActive);
+      if (!btn.classList.contains('theme-opt')) {
+        btn.style.background = isActive ? 'var(--primary)' : 'var(--surface)';
+        btn.style.color = isActive ? (validMode === 'black' ? '#000000' : '#FFFFFF') : 'var(--text)';
+        btn.style.borderColor = isActive ? 'var(--primary)' : 'var(--border)';
+      }
+    });
+  }
+
+  const savedTheme = localStorage.getItem('anatomy_bg_theme') || 'white';
+  setTheme(savedTheme);
+
+  function toggleQuizMode() {
+    const active = document.body.classList.toggle('quiz-mode');
+    const btn = document.getElementById('quizBtn');
+    btn.classList.toggle('active', active);
+    btn.textContent = active ? '👀 關閉挖空自測' : '🫣 開啟挖空自測';
+    if (!active) {
+      document.querySelectorAll('.quiz-term.revealed').forEach(el => el.classList.remove('revealed'));
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    if (document.body.classList.contains('quiz-mode') && e.target.classList.contains('quiz-term')) {
+      e.target.classList.toggle('revealed');
+    }
+  });
+
+  function toggleAllDetails(openState) {
+    document.querySelectorAll('details.study-card').forEach(d => d.open = openState);
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+  function closeMobileSidebar() {
+    if (window.innerWidth <= 920) {
+      document.getElementById('sidebar').classList.remove('open');
+    }
+  }
+
+  const checkboxes = document.querySelectorAll('input[type="checkbox"][data-id]');
+  function loadProgress() {
+    const saved = JSON.parse(localStorage.getItem('anatomy_progress_v2') || '{}');
+    checkboxes.forEach(cb => {
+      if (saved[cb.dataset.id]) cb.checked = true;
+    });
+    updateProgress();
+  }
+  function updateProgress() {
+    const state = {};
+    let done = 0;
+    checkboxes.forEach(cb => {
+      state[cb.dataset.id] = cb.checked;
+      if (cb.checked) done++;
+    });
+    localStorage.setItem('anatomy_progress_v2', JSON.stringify(state));
+    const total = checkboxes.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById('progressText').textContent = `${done} / ${total} 節 (${pct}%)`;
+    document.getElementById('progressFill').style.width = `${pct}%`;
+  }
+  loadProgress();
+
+  function filterCards(keyword) {
+    const q = keyword.trim().toLowerCase();
+    const cards = document.querySelectorAll('details.study-card');
+    const links = document.querySelectorAll('.nav-link');
+    links.forEach(l => l.classList.remove('highlight-match'));
+
+    cards.forEach(card => {
+      if (!q) {
+        card.classList.remove('card-hidden');
+        return;
+      }
+      const match = card.textContent.toLowerCase().includes(q);
+      card.classList.toggle('card-hidden', !match);
+      if (match) {
+        card.open = true;
+        const link = document.querySelector(`.nav-link[href="#${card.id}"]`);
+        if (link) link.classList.add('highlight-match');
+      }
+    });
+  }
+
+
+  // === UNIFIED ATLAS THEME SYNC BRIDGE (v13) ===
+  (function initMasterReviewThemeBridge() {
+    const ATLAS_KEY = 'atlas_theme_v1';
+    const origSetTheme = window.setTheme;
+    let syncingFromParent = false;
+
+    window.setTheme = function (mode) {
+      const validMode = (mode === 'black') ? 'black' : 'white';
+      origSetTheme(validMode);
+      if (!syncingFromParent) {
+        const atlasTheme = (validMode === 'black') ? 'dark' : 'light';
+        try { localStorage.setItem(ATLAS_KEY, atlasTheme); } catch (e) {}
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'ATLAS_THEME_CHANGED', theme: atlasTheme }, '*');
+        }
+      }
+    };
+
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ATLAS_SET_THEME') {
+        syncingFromParent = true;
+        window.setTheme(e.data.theme === 'light' ? 'white' : 'black');
+        syncingFromParent = false;
+      }
+    });
+
+    // Align initial theme with unified atlas preference (default dark/black when inside atlas)
+    try {
+      const atlasSaved = localStorage.getItem(ATLAS_KEY);
+      syncingFromParent = true;
+      if (atlasSaved === 'light') window.setTheme('white');
+      else if (atlasSaved === 'dark' || (window.parent && window.parent !== window)) window.setTheme('black');
+      syncingFromParent = false;
+    } catch (e) {}
+  })();
+
+</script>
+</body>
+</html>

@@ -675,6 +675,94 @@
       color: #ffffff !important;
     }
 
+  
+    /* === V10: SPATIAL LANDMARKS, SEGMENT CHAIN & GANGLION FEEDBACK === */
+    @keyframes detailFlashRing {
+      0%   { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.95), 0 0 22px rgba(192, 132, 252, 0.65); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .detail-flash { animation: detailFlashRing 0.85s ease-out; }
+    .seg-chain-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      padding-top: 4px;
+    }
+    .seg-pill {
+      appearance: none;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      line-height: 1.3;
+      text-align: left;
+    }
+    .seg-pill:hover { border-color: #38bdf8; color: #ffffff; background: #172540; }
+    .seg-pill.active-seg {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+    .seg-pill.active-gang {
+      background: rgba(192, 132, 252, 0.28);
+      border-color: #d8b4fe;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.48);
+    }
+    .seg-pill.active-nuc {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: #fda4af;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.48);
+    }
+    .seg-pill .seg-sub { display: block; font-size: 9.5px; font-weight: 500; opacity: 0.78; }
+    .seg-arrow { color: #64748b; font-size: 11px; font-weight: 700; }
+    .spatial-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(30, 41, 59, 0.9);
+    }
+    .sp-pill {
+      appearance: none;
+      background: #111827;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .sp-pill:hover { border-color: #38bdf8; color: #f8fafc; }
+    .sp-pill.on {
+      background: rgba(14, 165, 233, 0.20);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    html.atlas-light .seg-pill, html.atlas-light .sp-pill {
+      background: #f8fafc !important; border-color: #cbd5e1 !important; color: #334155 !important;
+    }
+    html.atlas-light .seg-pill.active-seg, html.atlas-light .sp-pill.on {
+      background: #e0f2fe !important; border-color: #0284c7 !important; color: #0369a1 !important;
+    }
+    html.atlas-light .seg-pill.active-gang {
+      background: #f3e8ff !important; border-color: #9333ea !important; color: #6b21a8 !important;
+    }
+    html.atlas-light .seg-pill.active-nuc {
+      background: #ffe4e6 !important; border-color: #e11d48 !important; color: #9f1239 !important;
+    }
+
   </style>
 
 <style id="atlas-exam-hints-css">
@@ -1094,6 +1182,7 @@
             <button type="button" id="toggle-grid" class="ui-btn rounded-lg px-2 py-1 text-[11px]">Grid 網格: OFF</button>
             <button type="button" id="toggle-pulse" class="ui-btn active-cyan rounded-lg px-2 py-1 text-[11px]">Pulse Flow 脈衝流: ON</button>
             <button type="button" id="toggle-bs-targets" class="ui-btn active rounded-lg px-2 py-1 text-[11px]">Brainstem &amp; Targets 腦幹與器官: ON</button>
+            <button type="button" id="toggle-spatial-all" class="ui-btn active rounded-lg px-2 py-1 text-[11px]" title="一鍵開關所有顱底孔洞、海綿竇、眼眶、岩部、翼腭窩與下頷骨空間參考">🏛️ Spatial Landmarks 空間結構: ON</button>
           </div>
           <!-- Inline Anatomical Axes Legend -->
           <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-400">
@@ -1101,6 +1190,16 @@
             <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-red-500"></span>+X Left 左 / -X Right 右</span>
             <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-green-500"></span>+Y Superior 上 / -Y Inferior 下</span>
             <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-blue-500"></span>+Z Anterior 前 / -Z Posterior 後</span>
+          </div>
+          <!-- V10 Toggleable 3D Spatial Structures (Individual Controls) -->
+          <div class="spatial-bar" id="spatial-landmarks-bar">
+            <span class="text-[11px] font-bold text-sky-300 mr-1">🏛️ 空間結構開關:</span>
+            <button type="button" class="sp-pill on" data-sp="foramina">🕳️ 顱底 10 孔洞環 (含岩鼓裂)</button>
+            <button type="button" class="sp-pill on" data-sp="cavernous">🌊 海綿竇 (Cavernous Sinus)</button>
+            <button type="button" class="sp-pill on" data-sp="orbit">👁️ 眼眶骨錐 (Orbit)</button>
+            <button type="button" class="sp-pill on" data-sp="petrous">🐚 顳骨岩部／中耳 (Petrous)</button>
+            <button type="button" class="sp-pill on" data-sp="ppf">📐 翼腭窩漏斗 (PPF)</button>
+            <button type="button" class="sp-pill on" data-sp="mandible">🦴 下頷骨／顳下窩 (Mandible)</button>
           </div>
         </div>
       </section>
@@ -1129,6 +1228,16 @@
           <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
             <span class="text-[10px] uppercase tracking-wider text-slate-400 block">High-Yield Exam Pearl 避坑與考點</span>
             <span id="detail-pearl" class="text-cyan-200 font-medium">記住口訣：只有 4 顆「亮紫鑽石」（Ciliary, PPG, Submandibular, Otic）會進行副交感換元；三叉、膝狀、舌咽下、迷走下神經節全是「霧灰純路過」！</span>
+          </div>
+        </div>
+      
+        <div class="bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2 space-y-1.5" id="detail-seg-box">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-sky-300" id="detail-seg-header">🧭 Selected Cranial Nerve Segment Nomenclature (每一段正式解剖命名 — 點擊任一段即亮出 3D)</span>
+            <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-amber-300" id="detail-foramen-badge">📍 出顱孔洞／所在區：點選任一神經、核或神經節</span>
+          </div>
+          <div class="seg-chain-wrap" id="detail-seg-chain">
+            <span class="text-[11px] text-slate-400">點選上方 3D 模型任一段神經、腦幹核或神經節（或任一 CN 按鈕），此處會立即列出該腦神經從腦幹到末梢的<strong>每一段中英文正式名稱</strong>，點哪段就會在 3D 亮出並聚焦！</span>
           </div>
         </div>
       </section>
@@ -1641,7 +1750,8 @@
         { id: 'cn5_root',  cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host Trunk]', en: 'CN V: Trigeminal Sensory & Motor Root', zh: '三叉神經根 (進入三叉神經節)', role: 'Exits mid-lateral pons into Meckel\'s cave.', pearl: '分出 V1、V2、V3 三條頭部借道幹道。' },
         { id: 'cn5_v1_fn', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber2, css: '#f97316', badge: '[Host V1]', en: 'V1: Frontal & Nasociliary Nerve', zh: '眼神經：額神經與鼻睫神經', role: 'Via Superior Orbital Fissure; Nasociliary co-travels with CN III Short Ciliary.', pearl: '鼻睫神經感覺纖維穿過睫狀神經節不換元。' },
         { id: 'cn5_v1_lac',cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host V1 · CN VII]', en: 'V1: Lacrimal Nerve [Host for CN VII]', zh: '淚腺神經 [CN VII 借道終點]', role: 'Lateral SOF → Lacrimal Gland; final carrier for CN VII secretomotor fibers.', pearl: '接收來自 V2 顴顳神經轉交的催淚纖維。' },
-        { id: 'cn5_v2_tr', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber2, css: '#f97316', badge: '[Host V2]', en: 'V2: Maxillary Trunk & Infraorbital', zh: '上頷神經主幹與眶下神經 (圓孔)', role: 'Foramen Rotundum → roof of PPG fossa → Infraorbital canal.', pearl: '翼腭神經節直接懸掛在 V2 主幹下方。' },
+        { id: 'cn5_v2_tr', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber2, css: '#f97316', badge: '[Host V2]', en: 'V2: Maxillary Trunk & Infraorbital', zh: '上頷神經主幹 → 眶下神經 (經圓孔入翼腭窩上部，橫越 PPG 正上方！)', role: 'Foramen Rotundum → roof of PPG fossa → Infraorbital canal.', pearl: '翼腭神經節直接懸掛在 V2 主幹下方。' },
+        { id: 'cn5_v2_roots', cn: 'CN5', layer: 'cn_v', colorHex: COL.amber2, css: '#f97316', badge: '[V2 → PPG Roots]', en: 'V2: Sensory (Ganglionic) Roots of PPG', zh: '翼腭神經節感覺根（2 條短橋從 V2 主幹垂掛至 PPG）', role: 'Maxillary trunk (V2) passes ABOVE PPG without entering it; these 2 short hanging roots suspend PPG beneath V2, carrying V2 GSA fibers UP and CN VII postganglionic fibers UP into Zygomatic nerve.', pearl: '關鍵釐清：Maxillary trunk 進入的是「翼腭窩 (PPF)」上部，從 PPG「正上方」橫越！僅靠這兩條短感覺根往下垂掛連到 PPG。' },
         { id: 'cn5_v2_zyg',cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host V2 · CN VII]', en: 'V2: Zygomatic → Zygomaticotemporal [Host for CN VII]', zh: '顴神經→顴顳神經 [CN VII 借道橋樑]', role: 'Inferior orbital fissure → lateral orbit → communicating branch to V1 Lacrimal.', pearl: '負責將 CN VII 節後纖維由 V2 轉乘至 V1 的關鍵橋樑。' },
         { id: 'cn5_v2_pal',cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber1, css: '#fb923c', badge: '[Host V2 · CN VII]', en: 'V2: Palatine & Nasal Branches [Host for CN VII]', zh: '腭與鼻神經分支 [CN VII 借道]', role: 'Greater/Lesser palatine canals & sphenopalatine foramen.', pearl: '搭載 CN VII PPG 節後纖維至鼻腔與硬／軟腭腺體。' },
         { id: 'cn5_v3_tr', cn: 'CN5',  layer: 'cn_v', colorHex: COL.amber2, css: '#f97316', badge: '[Host V3]', en: 'V3: Mandibular Trunk (Foramen Ovale)', zh: '下頷神經主幹 (經卵圓孔)', role: 'Drops through Foramen Ovale into infratemporal fossa.', pearl: '耳神經節（Otic）緊貼在 V3 主幹的內側面。' },
@@ -1699,7 +1809,7 @@
             { ids: ['nuc_ssn'], cam: 'brainstem', title: '1. Nucleus: Superior Salivatory Nucleus (Pons)', en: 'Signals launch from the Neon Magenta Superior Salivatory Nucleus in the caudal pons.', zh: '第 1 站：訊號從橋腦的「上唾液核（洋紅）」發車。' },
             { ids: ['pre_cn7_up', 'cn7_trunk', 'sens_gen'], cam: 'ppg', title: '2. Preganglionic: Greater Petrosal → Vidian Nerve', pitfallType: 'passthrough', pitfallMsg: '⚠️ Pass-Through ONLY (No Synapse) — 路過不換元：Geniculate Ganglion (膝狀神經節，⚪ 霧灰扁橢球) 僅含味覺感覺細胞體，電光青節前脈衝直接穿過不換元！', en: 'Cyan fibers stream straight through the muted frosted gray Geniculate Ganglion WITHOUT synapsing, exiting as Greater Petrosal → Vidian nerve into the pterygopalatine fossa.', zh: '第 2 站：注意看 3D 畫面！電光青大岩神經直接穿過霧灰色的「膝狀神經節」不停留不換元，經翼管直奔翼腭窩。' },
             { ids: ['gang_ppg'], cam: 'ppg', title: '3. Synapse Station: 💎 Pterygopalatine Ganglion / PPG', pitfallType: 'synapse', pitfallMsg: '💎 SYNAPSE HERE (真正換元點)：Pterygopalatine Ganglion (翼腭神經節) — 懸掛於 V2 下方，功能專屬 CN VII 副交感換元！', en: 'First neuron finally synapses inside the glowing Electric Violet PPG diamond hanging beneath V2.', zh: '第 3 站：抵達電光紫鑽石「翼腭神經節（PPG）」才真正換元交棒！' },
-            { ids: ['post_cn7_up', 'cn5_v2_tr', 'cn5_v2_zyg', 'cn5_v2_pal', 'cn5_v1_lac'], cam: 'ppg', title: '4. Double-Transfer Hitchhike: V2 Zygomaticotemporal → V1 Lacrimal', en: 'Emerald postganglionic fibers board Amber V2 Zygomaticotemporal and jump onto V1 Lacrimal Nerve; others ride V2 Palatine/Nasal branches.', zh: '第 4 站：經典雙重轉乘！翡翠綠節後先搭 V2 顴顳神經，再跳槽上 V1 淚腺神經；另一路搭 V2 腭／鼻分支。' },
+            { ids: ['post_cn7_up', 'cn5_v2_tr', 'cn5_v2_roots', 'cn5_v2_zyg', 'cn5_v2_pal', 'cn5_v1_lac'], cam: 'ppg', title: '4. Double-Transfer Hitchhike: V2 Zygomaticotemporal → V1 Lacrimal', en: 'Emerald postganglionic fibers board Amber V2 Zygomaticotemporal and jump onto V1 Lacrimal Nerve; others ride V2 Palatine/Nasal branches.', zh: '第 4 站：經典雙重轉乘！翡翠綠節後先搭 V2 顴顳神經，再跳槽上 V1 淚腺神經；另一路搭 V2 腭／鼻分支。' },
             { ids: ['tgt_lac', 'tgt_nasal'], cam: 'orbit', title: '5. Target: Lacrimal, Nasal & Palatal Glands', en: 'Stimulates tear production and nasal/palatal mucosal gland secretion.', zh: '第 5 站：抵達淚腺與鼻腭黏膜腺體終點。' }
           ],
           crumbs: ['Sup. Salivatory', 'Greater Petrosal (⚪過膝狀不換元)', '💎 PPG', 'V2→V1 Lacrimal / V2 Palatine', 'Lacrimal / Nasal']
@@ -1744,7 +1854,7 @@
 
       var PARTNER_MAP = {
         CN3: ['cn5_v1_fn'],
-        CN7: ['cn5_v1_lac', 'cn5_v2_zyg', 'cn5_v2_pal', 'cn5_v3_lin'],
+        CN7: ['cn5_v1_lac', 'cn5_v2_roots', 'cn5_v2_zyg', 'cn5_v2_pal', 'cn5_v3_lin'],
         CN9: ['cn5_v3_at'],
         CN5: ['post_cn3', 'post_cn7_up', 'post_cn7_low', 'post_cn9']
       };
@@ -1774,6 +1884,207 @@
       var cnMixMode = false;
       var selectedCNSet = new Set();
       var searchForceAllCNs = false;
+      var showSpatialAll = true;
+      var spatialLayerState = { foramina: true, cavernous: true, orbit: true, petrous: true, ppf: true, mandible: true };
+      var spatialMeshes = [];
+      var selectedGanglionId = null;
+      var lastClickedItemId = null;
+      var selectionBeacons = [];
+
+      var CN_SEGMENTS = {
+        CN1: {
+          title: 'CN I · Olfactory Nerve (嗅神經)',
+          foramen: 'Cribriform Plate of Ethmoid (篩骨篩板)',
+          steps: [
+            { id: 'cn1_main', en: '1. Olfactory Filaments → Olfactory Bulb → Olfactory Tract', zh: '嗅絲(穿篩板) → 嗅球 → 嗅束' }
+          ]
+        },
+        CN2: {
+          title: 'CN II · Optic Nerve (視神經)',
+          foramen: 'Optic Canal (蝶骨視神經管)',
+          steps: [
+            { id: 'cn2_nerve', en: '1. Optic Nerve (Orbital → Optic Canal)', zh: '視神經（眼眶段 → 視神經管）' },
+            { id: 'cn2_tract', en: '2. Optic Chiasm → Optic Tract', zh: '視交叉 → 視徑（往外側膝狀核）' }
+          ]
+        },
+        CN3: {
+          title: 'CN III · Oculomotor Nerve (動眼神經)',
+          foramen: 'Cavernous Sinus Lateral Wall → Superior Orbital Fissure (Annulus of Zinn 環內)',
+          steps: [
+            { id: 'nuc_ew',    en: '1. 🔴 Edinger-Westphal Nucleus (Midbrain — CNS 核非節!)', zh: 'EW 副交感核（中腦起點）' },
+            { id: 'cn3_trunk', en: '2. Oculomotor Trunk (Interpeduncular → Cavernous Wall → SOF)', zh: '動眼神經主幹（PCA/SCA夾擊→海綿竇壁→眶上裂）' },
+            { id: 'cn3_divs',  en: '3. Superior Division (SR/LPS) & Inferior Division (MR/IR/IO)', zh: '上支（上直/提上瞼）＆ 下支（內直/下直/下斜）' },
+            { id: 'pre_cn3',   en: '4. Parasympathetic Root (from Inferior Division)', zh: '副交感節前根（由下斜肌支分出）' },
+            { id: 'gang_cil',  en: '5. 💎 Ciliary Ganglion (PNS SYNAPSE)', zh: '睫狀神經節（周邊換元站！）' },
+            { id: 'post_cn3',  en: '6. Short Ciliary Nerves → Sphincter Pupillae & Ciliary m.', zh: '短睫狀神經 → 瞳孔括約肌＆睫狀肌' }
+          ]
+        },
+        CN4: {
+          title: 'CN IV · Trochlear Nerve (滑車神經)',
+          foramen: 'Dorsal Midbrain (唯一背側出且交叉) → Cavernous Wall → SOF (環外 L-F-T)',
+          steps: [
+            { id: 'cn4_main', en: '1. Dorsal Exit → Ambient Cistern → Cavernous Wall → SOF Outside Ring → Superior Oblique', zh: '中腦背側交叉出 → 小腦天幕緣 → 海綿竇壁 → 眶上裂環外 → 上斜肌' }
+          ]
+        },
+        CN5: {
+          title: 'CN V · Trigeminal Nerve (三叉神經 — V1 / V2 / V3 公路網)',
+          foramen: 'Standing Room Only: V1 SOF / V2 Foramen Rotundum / V3 Foramen Ovale',
+          steps: [
+            { id: 'cn5_root',     en: '1. Trigeminal Sensory & Motor Roots (Pons)', zh: '三叉神經感覺根＆運動根（橋腦）' },
+            { id: 'sens_trig',    en: '2. ⚪ Trigeminal Ganglion (Meckel\'s Cave — NO Synapse)', zh: '三叉神經節（純感覺不換元）' },
+            { id: 'cn5_v1_fn',    en: '3a. V1 Ophthalmic → Frontal & Nasociliary Nerves (SOF)', zh: 'V1 額神經＆鼻睫神經（眶上裂）' },
+            { id: 'cn5_v1_lac',   en: '3b. V1 Lacrimal Nerve [Receives CN VII Hitchhike]', zh: 'V1 淚腺神經（接 CN VII 末班車）' },
+            { id: 'cn5_v2_tr',    en: '4a. V2 Maxillary Trunk → Infraorbital Nerve (Rotundum → Above PPG!)', zh: 'V2 上頷主幹→眶下神經（圓孔→橫越 PPG 正上方！）' },
+            { id: 'cn5_v2_roots', en: '4b. V2 Sensory / Ganglionic Roots (Hanging down to PPG)', zh: 'V2 翼腭神經節感覺根（2 條垂掛短橋）' },
+            { id: 'cn5_v2_zyg',   en: '4c. V2 Zygomatic → Zygomaticotemporal → Communicating Br.', zh: 'V2 顴神經→顴顳神經→交通支' },
+            { id: 'cn5_v2_pal',   en: '4d. V2 Greater/Lesser Palatine & Nasopalatine Nerves', zh: 'V2 大小腭＆鼻腭神經' },
+            { id: 'cn5_v3_tr',    en: '5a. V3 Mandibular Trunk (Foramen Ovale — GSA + SVE)', zh: 'V3 下頷神經主幹（卵圓孔・唯一混合支）' },
+            { id: 'cn5_v3_at',    en: '5b. V3 Auriculotemporal Nerve (Splits around MMA → Parotid)', zh: 'V3 耳顳神經（夾 MMA・載 CN IX 去腮腺）' },
+            { id: 'cn5_v3_lin',   en: '5c. V3 Lingual Nerve (Ant. 2/3 Tongue GSA + Chorda Hitchhike)', zh: 'V3 舌神經（載鼓索味覺與副交感）' },
+            { id: 'cn5_v3_ia',    en: '5d. V3 Inferior Alveolar → Mental Nerve (Lower Teeth/Chin)', zh: 'V3 下齒槽神經→頦神經' }
+          ]
+        },
+        CN6: {
+          title: 'CN VI · Abducent Nerve (外旋神經)',
+          foramen: 'Pontomedullary Junction → Dorello\'s Canal → Inside Cavernous Sinus → SOF (環內)',
+          steps: [
+            { id: 'cn6_main', en: '1. Pontomedullary Exit → Dorello\'s Canal → Inside Cavernous Sinus (with ICA) → SOF → Lateral Rectus', zh: '橋延溝出 → Dorello管 → 海綿竇腔內貼ICA → 眶上裂環內 → 外直肌' }
+          ]
+        },
+        CN7: {
+          title: 'CN VII · Facial Nerve (顏面神經 — 上下兩條副交感借道＋表情肌)',
+          foramen: 'Internal Acoustic Meatus → Facial Canal (2 Genua) → Stylomastoid (Motor) / Hiatus (GPN) / Petrotympanic Fissure (Chorda)',
+          steps: [
+            { id: 'nuc_ssn',      en: '1. 🔴 Superior Salivatory Nucleus (Pons)', zh: '上唾液核（橋腦副交感起點）' },
+            { id: 'cn7_trunk',    en: '2. IAM → Labyrinthine → Tympanic → Vertical Mastoid Segments', zh: '內聽道→迷路段→鼓室段→垂直乳突段' },
+            { id: 'sens_gen',     en: '3. ⚪ Geniculate Ganglion (1st Genu — NO Synapse!)', zh: '膝狀神經節（感覺節純路過）' },
+            { id: 'pre_cn7_up',   en: '4a. [上路] Greater Petrosal n. → Nerve of Pterygoid Canal', zh: '大岩神經→翼管神經（節前）' },
+            { id: 'gang_ppg',     en: '4b. [上路] 💎 Pterygopalatine Ganglion (SYNAPSE)', zh: '翼腭神經節（換元站！）' },
+            { id: 'post_cn7_up',  en: '4c. [上路] Climbs V2 Roots → Zygomatic → V1 Lacrimal / Palatine', zh: '節後爬短根搭 V2→V1 淚腺 ＆ 鼻腭腺' },
+            { id: 'pre_cn7_low',  en: '5a. [下路] Chorda Tympani (Mastoid → Middle Ear Arch → PT Fissure → V3 Lingual)', zh: '鼓索神經（乳突段上拱穿中耳→岩鼓裂→併入舌神經）' },
+            { id: 'gang_subm',    en: '5b. [下路] 💎 Submandibular Ganglion (SYNAPSE)', zh: '下頷下神經節（換元站！）' },
+            { id: 'post_cn7_low', en: '5c. [下路] Postganglionic to Submandibular & Sublingual Glands', zh: '節後支配下頷下腺＆舌下腺' },
+            { id: 'cn7_motor',    en: '6. [運動] Stylomastoid Foramen → 5 Facial Branches (T-Z-B-M-C)', zh: '出莖乳孔→腮腺內表情肌五大支' }
+          ]
+        },
+        CN8: {
+          title: 'CN VIII · Vestibulocochlear Nerve (前庭耳蝸神經)',
+          foramen: 'Cerebellopontine Angle (CPA) → Internal Acoustic Meatus (IAM)',
+          steps: [
+            { id: 'cn8_main', en: '1. CPA Root → IAM (Anterior-Inf Cochlear + Posterior Sup/Inf Vestibular)', zh: '橋腦小腦角 → 內聽道（前下耳蝸 Coke-Down ＋ 後上下前庭）' }
+          ]
+        },
+        CN9: {
+          title: 'CN IX · Glossopharyngeal Nerve (舌咽神經)',
+          foramen: 'Jugular Foramen → Inferior Tympanic Canaliculus (Tympanic n.) → Foramen Ovale (Lesser Petrosal n.)',
+          steps: [
+            { id: 'nuc_isn',     en: '1. 🔴 Inferior Salivatory Nucleus (Medulla)', zh: '下唾液核（延腦起點）' },
+            { id: 'cn9_trunk',   en: '2. Glossopharyngeal Trunk (Jugular Foramen)', zh: '舌咽神經主幹（經頸靜脈孔）' },
+            { id: 'sens_ix_inf', en: '3. ⚪ Inferior (Petrosal) Ganglion of IX (NO Synapse)', zh: '舌咽下神經節（純路過）' },
+            { id: 'pre_cn9',     en: '4. Tympanic Nerve → Tympanic Plexus → Lesser Petrosal Nerve', zh: '鼓室神經→鼓室叢→小岩神經' },
+            { id: 'gang_otic',   en: '5. 💎 Otic Ganglion (Below Foramen Ovale — SYNAPSE)', zh: '耳神經節（卵圓孔下換元站！）' },
+            { id: 'post_cn9',    en: '6. Postganglionic via V3 Auriculotemporal n. → Parotid Gland', zh: '節後搭 V3 耳顳神經 → 腮腺' },
+            { id: 'cn9_dist',    en: '7. Pharyngeal, Stylopharyngeus & Posterior 1/3 Tongue Branches', zh: '咽支、莖突咽肌支、舌後 1/3 感覺與味覺' }
+          ]
+        },
+        CN10: {
+          title: 'CN X · Vagus Nerve (迷走神經)',
+          foramen: 'Jugular Foramen → Carotid Sheath → Thorax & Abdomen (不借道 CN V!)',
+          steps: [
+            { id: 'nuc_dmnx',   en: '1. 🔴 Dorsal Motor Nucleus of Vagus (Medulla)', zh: '迷走神經背側運動核（延腦）' },
+            { id: 'cn10_trunk', en: '2. Vagus Trunk (Jugular Foramen → Carotid Sheath)', zh: '迷走主幹（頸靜脈孔→頸動脈鞘後方）' },
+            { id: 'sens_x_nod', en: '3. ⚪ Inferior (Nodose) Ganglion of X (NO Synapse)', zh: '迷走下(結狀)神經節（純路過）' },
+            { id: 'cn10_rln',   en: '4. Superior Laryngeal (Int/Ext) & Recurrent Laryngeal Nerves', zh: '上下喉神經與喉返神經（右鎖骨下/左主動脈弓）' },
+            { id: 'pre_cn10',   en: '5. Long Preganglionic Thoracic & Abdominal Visceral Fibers', zh: '長距胸腹內臟節前纖維（直達不借道）' },
+            { id: 'gang_x',     en: '6. 💎 Intramural Terminal Ganglia (SYNAPSE inside Organ Wall)', zh: '器官壁內終末神經節（壁內換元）' },
+            { id: 'post_cn10',  en: '7. Ultra-Short Postganglionic Fibers → Heart, Lungs, Foregut/Midgut', zh: '極短節後纖維 → 心、肺、前中腸' }
+          ]
+        },
+        CN11: {
+          title: 'CN XI · Spinal Accessory Nerve (副神經)',
+          foramen: 'Foramen Magnum (上行入顱) → Jugular Foramen (出顱)',
+          steps: [
+            { id: 'cn11_main', en: '1. Spinal Roots (C1–C5) → Foramen Magnum → Jugular Foramen → SCM & Trapezius', zh: '脊髓根入枕骨大孔 → 頸靜脈孔出顱 → 胸鎖乳突肌＆斜方肌' }
+          ]
+        },
+        CN12: {
+          title: 'CN XII · Hypoglossal Nerve (舌下神經)',
+          foramen: 'Hypoglossal Canal (枕骨舌下神經管)',
+          steps: [
+            { id: 'cn12_main', en: '1. Preolivary Sulcus → Hypoglossal Canal → Lateral to Hyoglossus → Tongue Muscles', zh: '橄欖前溝 → 舌下神經管 → 舌骨舌肌淺面 → 舌肌(除腭舌肌)' }
+          ]
+        }
+      };
+
+      // Circuit & Beacon Map covering ALL 4 Nuclei + 5 Parasympathetic Ganglia + 4 Sensory Ganglia!
+      var GANGLION_CIRCUITS = {
+        nuc_ew:      { ids: ['nuc_ew', 'pre_cn3', 'gang_cil', 'post_cn3', 'tgt_eye'], cam: 'brainstem', pos: [0.48, 4.25, -2.75] },
+        nuc_ssn:     { ids: ['nuc_ssn', 'sens_gen', 'pre_cn7_up', 'gang_ppg', 'post_cn7_up', 'pre_cn7_low', 'gang_subm', 'post_cn7_low'], cam: 'brainstem', pos: [0.56, 1.1, -2.9] },
+        nuc_isn:     { ids: ['nuc_isn', 'sens_ix_inf', 'pre_cn9', 'gang_otic', 'post_cn9', 'tgt_parotid'], cam: 'brainstem', pos: [0.56, 0.1, -3.1] },
+        nuc_dmnx:    { ids: ['nuc_dmnx', 'sens_x_nod', 'pre_cn10', 'gang_x', 'post_cn10', 'tgt_viscera'], cam: 'brainstem', pos: [0.52, -1.5, -3.4] },
+        gang_cil:    { ids: ['nuc_ew', 'pre_cn3', 'gang_cil', 'post_cn3', 'cn5_v1_fn', 'tgt_eye'], cam: 'orbit', pos: [2.4, 4.0, 2.9] },
+        gang_ppg:    { ids: ['nuc_ssn', 'sens_gen', 'pre_cn7_up', 'gang_ppg', 'post_cn7_up', 'cn5_v2_tr', 'cn5_v2_roots', 'cn5_v2_zyg', 'cn5_v2_pal', 'cn5_v1_lac', 'tgt_lac', 'tgt_nasal'], cam: 'ppg', pos: [2.0, 2.16, 2.6] },
+        gang_subm:   { ids: ['nuc_ssn', 'sens_gen', 'pre_cn7_low', 'gang_subm', 'post_cn7_low', 'cn5_v3_lin', 'tgt_subm'], cam: 'itf', pos: [2.5, -1.6, 3.0] },
+        gang_otic:   { ids: ['nuc_isn', 'sens_ix_inf', 'pre_cn9', 'gang_otic', 'post_cn9', 'cn5_v3_tr', 'cn5_v3_at', 'tgt_parotid'], cam: 'itf', pos: [2.85, 1.0, 0.8] },
+        gang_x:      { ids: ['nuc_dmnx', 'sens_x_nod', 'pre_cn10', 'gang_x', 'post_cn10', 'tgt_viscera'], cam: 'anterolateral', pos: [1.75, -7.1, -1.05] },
+        sens_trig:   { ids: ['cn5_root', 'sens_trig', 'cn5_v1_fn', 'cn5_v1_lac', 'cn5_v2_tr', 'cn5_v2_roots', 'cn5_v3_tr'], cam: 'anterolateral', pos: [2.1, 2.4, 0.2] },
+        sens_gen:    { ids: ['cn7_trunk', 'sens_gen', 'pre_cn7_up', 'pre_cn7_low'], cam: 'itf', pos: [2.55, 1.15, -1.1] },
+        sens_ix_inf: { ids: ['cn9_trunk', 'sens_ix_inf', 'pre_cn9', 'cn9_dist'], cam: 'itf', pos: [2.25, -0.65, -1.25] },
+        sens_x_nod:  { ids: ['cn10_trunk', 'sens_x_nod', 'pre_cn10', 'cn10_rln'], cam: 'brainstem', pos: [2.08, -2.15, -1.95] }
+      };
+
+      var ITEM_FORAMEN_MAP = {
+        cn1_main: 'Cribriform Plate (篩骨篩板)',
+        cn2_nerve: 'Optic Canal (蝶骨視神經管)',
+        cn2_tract: 'Suprasellar Cistern (蝶鞍上方視交叉)',
+        cn3_trunk: 'Cavernous Sinus Wall → SOF (眶上裂環內)',
+        cn3_divs: 'Orbit Inside Annulus of Zinn (總腱環內)',
+        cn4_main: 'Dorsal Midbrain → SOF Outside Ring (眶上裂環外 LFT)',
+        cn5_root: 'Lateral Pons → Meckel\'s Cave',
+        sens_trig: 'Trigeminal Impression / Meckel\'s Cave (中顱窩・不換元)',
+        cn5_v1_fn: 'Cavernous Wall → Superior Orbital Fissure (眶上裂)',
+        cn5_v1_lac: 'SOF Outside Ring (LFT) → Superolateral Orbit',
+        cn5_v2_tr: 'Foramen Rotundum → Upper PPF (橫越 PPG 正上方!) → Infraorbital Canal',
+        cn5_v2_roots: 'Pterygopalatine Fossa (2 條短感覺根垂掛連接 V2 主幹與下方 PPG)',
+        cn5_v2_zyg: 'Inferior Orbital Fissure → Lateral Orbital Wall',
+        cn5_v2_pal: 'Greater & Lesser Palatine Canals / Sphenopalatine Foramen',
+        cn5_v3_tr: 'Foramen Ovale (蝶骨卵圓孔 → 顳下窩)',
+        cn5_v3_at: 'Infratemporal Fossa (雙根夾 MMA) → Parotid Region',
+        cn5_v3_lin: 'Infratemporal Fossa → Floor of Mouth (載鼓索＋懸掛下頷下神經節)',
+        cn5_v3_ia: 'Mandibular Foramen → Mandibular Canal → Mental Foramen',
+        cn6_main: 'Pontomedullary → Dorello\'s Canal → Inside Cavernous Sinus → SOF',
+        cn7_trunk: 'IAM → 1st Genu (Geniculate) → Tympanic → 2nd Genu → Mastoid Segment',
+        sens_gen: 'Facial Canal 1st Genu (膝狀神經節・副交感純路過)',
+        cn7_motor: 'Stylomastoid Foramen (莖乳孔) → Parotid Gland 5 Branches',
+        cn8_main: 'Cerebellopontine Angle → Internal Acoustic Meatus (內聽道)',
+        cn9_trunk: 'Jugular Foramen (頸靜脈孔)',
+        sens_ix_inf: 'Inferior to Jugular Foramen (純路過)',
+        cn9_dist: 'Between Superior & Middle Pharyngeal Constrictors',
+        cn10_trunk: 'Jugular Foramen → Carotid Sheath (頸動脈鞘後方)',
+        sens_x_nod: 'Inferior to Jugular Foramen (純路過)',
+        cn10_rln: 'Loops R Subclavian a. / L Aortic Arch → Tracheoesophageal Groove',
+        cn11_main: 'Foramen Magnum → Jugular Foramen → Posterior Triangle',
+        cn12_main: 'Hypoglossal Canal (枕骨舌下神經管)',
+        gang_cil: 'Posterior Orbit (眼球後方・CN III 周邊換元站)',
+        gang_ppg: 'Pterygopalatine Fossa (V2 主幹正下方・CN VII 上路換元站)',
+        gang_subm: 'Floor of Mouth (懸掛於 V3 舌神經下方・CN VII 下路換元站)',
+        gang_otic: 'Inferior to Foramen Ovale (V3 內側・CN IX 換元站)',
+        gang_x: 'Intramural Organ Wall (胸腹臟器壁內・CN X 換元站)',
+        pre_cn3: 'SOF (環內) → Inferior Division of CN III → Ciliary Ganglion',
+        post_cn3: 'Short Ciliary Nerves (伴 V1 鼻睫入眼球)',
+        pre_cn7_up: 'Hiatus of GPN → Pterygoid Canal (翼管神經) → PPG',
+        post_cn7_up: 'PPG → 爬 V2 短根 → Zygomatic → V1 Lacrimal / Palatine',
+        pre_cn7_low: 'Mastoid CN VII → 上拱穿中耳 → Petrotympanic Fissure → 併入 V3 舌神經',
+        post_cn7_low: 'Submandibular Ganglion → Submandibular & Sublingual Glands',
+        pre_cn9: 'Inferior Tympanic Canaliculus → Middle Ear Promontory → Foramen Ovale',
+        post_cn9: 'Otic Ganglion → V3 Auriculotemporal Nerve → Parotid Gland',
+        pre_cn10: 'Jugular Foramen → Thorax & Abdomen (Direct, No Hitchhiking)',
+        post_cn10: 'Intramural Ganglia → Cardiac, Pulmonary & Enteric Plexuses',
+        nuc_ew: 'Midbrain CNS Nucleus (中腦 Edinger-Westphal 核・非神經節!)',
+        nuc_ssn: 'Lower Pons CNS Nucleus (下橋腦上唾液核)',
+        nuc_isn: 'Upper Medulla CNS Nucleus (上延腦下唾液核)',
+        nuc_dmnx: 'Medulla Oblongata CNS Nucleus (延腦迷走背核)'
+      };
 
       var gangliaCompareMode = 'both';
       var activeTab3FocusId = null;
@@ -1797,7 +2108,7 @@
         orbit:         { pos: [5.5, 4.7, 8.5],   target: [1.8, 4.1, 3.2] },
         ppg:           { pos: [6.4, 2.7, 8.2],   target: [1.7, 2.3, 2.6] },
         itf:           { pos: [7.6, 0.7, 6.8],   target: [2.4, 0.0, 1.6] },
-        brainstem:     { pos: [5.0, 2.2, -9.2],  target: [0, 1.1, -2.8] }
+        brainstem:     { pos: [7.4, 2.5, -14.2], target: [0, 1.35, -2.8] }
       };
 
       function showError(msg) {
@@ -1861,7 +2172,7 @@
 
       function makeNucleus(id, pos, r, len, side) {
         var mat = new THREE.MeshStandardMaterial({
-          color: COL.magenta, emissive: COL.magenta, emissiveIntensity: 0.80, roughness: 0.2, metalness: 0.1
+          color: COL.magenta, emissive: COL.magenta, emissiveIntensity: 0.92, roughness: 0.18, metalness: 0.1
         });
         var cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), mat);
         var topS = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
@@ -2007,14 +2318,14 @@
           makeTargetOrgan('tgt_viscera', new THREE.SphereGeometry(0.90, 14, 12), [s * 1.9, -7.2, -1.1],[0.85, 1.25, 0.85], side);
 
           // 4 BRAINSTEM PARASYMPATHETIC NUCLEI
-          makeNucleus('nuc_ew',   [s * 0.48,  4.2, -2.7], 0.21, 0.44, side);
+          makeNucleus('nuc_ew',   [s * 0.48,  4.25, -2.75], 0.24, 0.50, side);
           makeNucleus('nuc_ssn',  [s * 0.56,  1.1, -2.9], 0.21, 0.48, side);
           makeNucleus('nuc_isn',  [s * 0.56,  0.1, -3.1], 0.20, 0.42, side);
           makeNucleus('nuc_dmnx', [s * 0.52, -1.5, -3.4], 0.22, 1.45, side);
 
           // 4 PARASYMPATHETIC RELAY GANGLIA (Electric Violet Diamonds + Pulsing Halos)
           makeSynapseDiamond('gang_cil',  [s * 2.4,  4.0,  2.9], 0.26, side, false);
-          makeSynapseDiamond('gang_ppg',  [s * 2.0,  2.3,  2.6], 0.28, side, false);
+          makeSynapseDiamond('gang_ppg',  [s * 2.0,  2.16, 2.6], 0.28, side, false);
           makeSynapseDiamond('gang_subm', [s * 2.5, -1.6,  3.0], 0.26, side, false);
           makeSynapseDiamond('gang_otic', [s * 2.85, 1.0,  0.8], 0.26, side, false);
           makeSynapseDiamond('gang_x',    [s * 1.75, -7.1, -1.05], 0.14, side, true);
@@ -2040,20 +2351,27 @@
           makeTube('cn5_v1_fn', [[s * 2.35, 3.5, 1.8], [s * 2.8, 4.7, 3.5], [s * 2.7, 5.1, 5.1]], 0.058, side);
           makeTube('cn5_v1_lac',[[s * 2.35, 3.5, 1.8], [s * 3.25, 4.5, 3.6], [s * 3.7, 5.0, 4.85]], 0.068, side);
 
-          makeTube('cn5_v2_tr', [[s * 2.1, 2.4, 0.35], [s * 2.05, 2.55, 2.55], [s * 2.2, 2.75, 4.9]], 0.082, side);
-          makeTube('cn5_v2_zyg',[[s * 2.05, 2.55, 2.55], [s * 3.15, 3.45, 3.75], [s * 3.5, 4.65, 4.45]], 0.062, side);
-          makeTube('cn5_v2_pal',[[s * 2.0, 2.45, 2.55], [s * 1.45, 2.1, 3.4], [s * 0.95, 1.9, 4.15]], 0.060, side);
+          // CN V2 Maxillary Trunk passes strictly ABOVE PPG (y=2.80 vs PPG y=2.16), suspended by 2 short Sensory/Ganglionic Roots!
+          makeTube('cn5_v2_tr',    [[s * 2.1, 2.45, 0.35], [s * 2.08, 2.68, 1.55], [s * 2.05, 2.80, 2.58], [s * 2.2, 2.94, 4.9]], 0.084, side, { jointEnd: true });
+          makeTube('cn5_v2_roots', [[s * 2.05, 2.79, 2.48], [s * 2.01, 2.48, 2.52], [s * 2.00, 2.16, 2.56]], 0.044, side);
+          makeTube('cn5_v2_roots', [[s * 2.05, 2.80, 2.68], [s * 2.02, 2.48, 2.66], [s * 2.00, 2.16, 2.64]], 0.044, side);
+          makeTube('cn5_v2_zyg',   [[s * 2.06, 2.80, 2.70], [s * 3.15, 3.55, 3.75], [s * 3.5, 4.65, 4.45]], 0.062, side);
+          makeTube('cn5_v2_pal',   [[s * 2.00, 2.16, 2.60], [s * 1.45, 2.02, 3.4], [s * 0.95, 1.9, 4.15]], 0.060, side);
 
           makeTube('cn5_v3_tr', [[s * 2.15, 2.25, 0.25], [s * 3.18, 1.0, 0.8], [s * 3.2, -0.5, 1.2]], 0.092, side, { jointEnd: true });
           makeTube('cn5_v3_at', [[s * 3.18, 1.0, 0.8], [s * 4.35, 0.65, 1.05], [s * 5.25, 0.25, 1.55]], 0.068, side);
-          makeTube('cn5_v3_lin',[[s * 3.2, -0.5, 1.2], [s * 2.65, -1.35, 2.9], [s * 1.65, -1.5, 4.6]], 0.072, side);
+          makeTube('cn5_v3_lin',[[s * 3.2, -0.5, 1.2], [s * 2.95, -0.88, 2.05], [s * 2.55, -1.16, 2.95], [s * 1.65, -1.45, 4.6]], 0.074, side);
+          // 2 short suspending roots hanging Submandibular Ganglion beneath V3 Lingual Nerve
+          makeTube('cn5_v3_lin',[[s * 2.58, -1.16, 2.88], [s * 2.52, -1.60, 2.94]], 0.036, side);
+          makeTube('cn5_v3_lin',[[s * 2.48, -1.20, 3.06], [s * 2.48, -1.60, 3.04]], 0.036, side);
           makeTube('cn5_v3_ia', [[s * 3.2, -0.5, 1.2], [s * 3.5, -2.0, 2.4], [s * 2.8, -3.1, 4.2]], 0.060, side);
 
           makeTube('cn6_main',  [[s * 0.45, 0.6, -2.0], [s * 1.45, 2.2, 0.4], [s * 2.95, 4.05, 4.2]], 0.064, side);
-          makeTube('cn7_trunk', [[s * 1.4, 0.7, -2.3], [s * 2.55, 1.15, -1.1], [s * 3.6, 0.65, -0.9], [s * 4.4, 0.4, -0.4]], 0.076, side, { jointEnd: true });
-          makeTube('cn7_motor', [[s * 4.4, 0.4, -0.4], [s * 5.2, 0.9, 1.4], [s * 5.7, 1.8, 3.1]], 0.052, side);
-          makeTube('cn7_motor', [[s * 4.4, 0.4, -0.4], [s * 5.5, 0.3, 1.8], [s * 5.8, 0.4, 3.5]], 0.052, side);
-          makeTube('cn7_motor', [[s * 4.4, 0.4, -0.4], [s * 5.3, -0.6, 1.7], [s * 5.2, -1.5, 3.4]], 0.048, side);
+          // CN VII Realistic Facial Canal: Pons/IAM -> 1st Genu (Geniculate) -> Tympanic (Post-Lat) -> 2nd Genu -> Vertical Mastoid Drop -> Stylomastoid Foramen!
+          makeTube('cn7_trunk', [[s * 1.4, 0.7, -2.3], [s * 2.15, 0.98, -1.65], [s * 2.55, 1.15, -1.10], [s * 3.55, 1.02, -1.35], [s * 3.92, 0.65, -1.42], [s * 4.02, -0.18, -1.25], [s * 4.35, -0.25, -0.55]], 0.078, side, { jointEnd: true });
+          makeTube('cn7_motor', [[s * 4.35, -0.25, -0.55], [s * 5.2, 0.75, 1.4], [s * 5.7, 1.8, 3.1]], 0.052, side);
+          makeTube('cn7_motor', [[s * 4.35, -0.25, -0.55], [s * 5.5, 0.25, 1.8], [s * 5.8, 0.4, 3.5]], 0.052, side);
+          makeTube('cn7_motor', [[s * 4.35, -0.25, -0.55], [s * 5.3, -0.75, 1.7], [s * 5.2, -1.5, 3.4]], 0.048, side);
           makeTube('cn8_main',  [[s * 1.65, 0.65, -2.45], [s * 3.2, 0.65, -2.1], [s * 3.9, 0.9, -2.0]], 0.068, side);
           makeTube('cn9_trunk', [[s * 1.35, -0.3, -2.6], [s * 2.25, -0.65, -1.25]], 0.075, side);
           makeTube('cn9_dist',  [[s * 2.25, -0.65, -1.25], [s * 2.05, -1.2, 1.3], [s * 1.2, -1.4, 3.0]], 0.065, side);
@@ -2068,14 +2386,39 @@
           addPulse('pre_cn3', c3Pre.curve, COL.cyan, side, 0.30, 0.0);
           addPulse('post_cn3', c3Post.curve, COL.emerald, side, 0.45, 0.5);
 
-          var c7uPre = makeTube('pre_cn7_up', [[s * 0.56, 1.1, -2.9], [s * 1.7, 1.12, -2.0], [s * 2.55, 1.15, -1.1], [s * 2.25, 1.75, 0.4], [s * 2.0, 2.3, 2.6]], 0.054, side, { emissive: 0.55 });
-          var c7uLac = makeTube('post_cn7_up', [[s * 2.0, 2.3, 2.6], [s * 3.25, 3.35, 3.85], [s * 3.62, 4.6, 4.55], [s * 3.7, 5.0, 4.95]], 0.055, side, { emissive: 0.62 });
-          var c7uPal = makeTube('post_cn7_up', [[s * 2.0, 2.3, 2.6], [s * 1.4, 1.95, 3.45], [s * 0.9, 1.85, 4.2]], 0.052, side, { emissive: 0.62 });
+          // CN VII Upper Path: SSN -> inside CN VII IAM -> Geniculate -> Greater Petrosal/Vidian -> PPG -> climbs roots to V2 Zygomatic -> V1 Lacrimal
+          var c7uPre = makeTube('pre_cn7_up', [[s * 0.56, 1.1, -2.9], [s * 1.45, 0.78, -2.28], [s * 2.55, 1.15, -1.10], [s * 2.25, 1.68, 0.45], [s * 2.0, 2.16, 2.6]], 0.054, side, { emissive: 0.55 });
+          var c7uLac = makeTube('post_cn7_up', [[s * 2.0, 2.16, 2.6], [s * 2.06, 2.78, 2.70], [s * 3.22, 3.55, 3.82], [s * 3.62, 4.65, 4.55], [s * 3.7, 5.0, 4.95]], 0.055, side, { emissive: 0.62 });
+          var c7uPal = makeTube('post_cn7_up', [[s * 2.0, 2.16, 2.6], [s * 1.4, 1.95, 3.45], [s * 0.9, 1.85, 4.2]], 0.052, side, { emissive: 0.62 });
           addPulse('pre_cn7_up', c7uPre.curve, COL.cyan, side, 0.24, 0.0);
-          addPulse('post_cn7_up', c7uLac.curve, COL.emerald, side, 0.34, 0.3);
+          // Add 2 emerald pulses + a glowing V2->V1 Communicating Branch transfer ring so the double-hitchhike jump is unmistakable!
+          addPulse('post_cn7_up', c7uLac.curve, COL.emerald, side, 0.32, 0.05);
+          addPulse('post_cn7_up', c7uLac.curve, COL.emerald, side, 0.32, 0.55);
+          var jumpRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.16, 0.032, 10, 24),
+            new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.92 })
+          );
+          jumpRing.position.set(s * 3.55, 4.65, 4.48);
+          jumpRing.rotation.y = s * 0.45;
+          regMesh('post_cn7_up', jumpRing, side);
           addPulse('post_cn7_up', c7uPal.curve, COL.emerald, side, 0.36, 0.6);
 
-          var c7lPre = makeTube('pre_cn7_low', [[s * 0.56, 1.1, -2.9], [s * 2.55, 1.15, -1.1], [s * 3.6, 0.65, -0.9], [s * 3.6, 0.15, 0.3], [s * 3.05, -0.75, 1.6], [s * 2.5, -1.6, 3.0]], 0.054, side, { emissive: 0.55 });
+          // CN VII Lower Path (Chorda Tympani FIXED!):
+          // SSN -> inside CN VII IAM -> Geniculate -> Tympanic -> Vertical Mastoid Segment ->
+          // ARCHES UP-AND-FORWARD through Middle Ear -> Exits Petrotympanic Fissure ->
+          // MERGES into posterior border of V3 Lingual Nerve -> Rides WITH Lingual Nerve -> Dips down root into Submandibular Ganglion!
+          var c7lPre = makeTube('pre_cn7_low', [
+            [s * 0.56,  1.10, -2.90], // Superior Salivatory Nucleus (Pons)
+            [s * 1.45,  0.74, -2.28], // Travels INSIDE CN VII IAM trunk
+            [s * 2.55,  1.15, -1.10], // Passes through Geniculate Ganglion (NO synapse!)
+            [s * 3.55,  1.00, -1.35], // Tympanic segment
+            [s * 3.96,  0.10, -1.30], // Branches off Vertical Mastoid Segment (just above Stylomastoid Foramen!)
+            [s * 3.62,  0.62, -0.78], // Arches UP-AND-FORWARD across inner Tympanic Membrane (Middle Ear!)
+            [s * 3.38,  0.22,  0.15], // Exits Petrotympanic Fissure into Infratemporal Fossa!
+            [s * 3.06, -0.68,  1.65], // MERGES into posterior border of V3 Lingual Nerve!
+            [s * 2.58, -1.18,  2.88], // Rides directly WITH V3 Lingual Nerve!
+            [s * 2.50, -1.60,  3.00]  // Dips down suspending root into Submandibular Ganglion!
+          ], 0.054, side, { emissive: 0.55, segs: 64 });
           var c7lPost1 = makeTube('post_cn7_low', [[s * 2.5, -1.6, 3.0], [s * 2.58, -2.05, 3.25], [s * 2.6, -2.4, 3.4]], 0.052, side, { emissive: 0.62 });
           var c7lPost2 = makeTube('post_cn7_low', [[s * 2.5, -1.6, 3.0], [s * 2.05, -1.65, 3.95], [s * 1.5, -1.6, 4.75]], 0.052, side, { emissive: 0.62 });
           addPulse('pre_cn7_low', c7lPre.curve, COL.cyan, side, 0.22, 0.1);
@@ -2093,6 +2436,102 @@
           makeTube('post_cn10', [[s * 0.65, -8.55, -0.8], [s * 0.35, -8.65, -0.8]], 0.048, side, { emissive: 0.65 });
           addPulse('pre_cn10', c10Pre1.curve, COL.cyan, side, 0.20, 0.0);
           addPulse('pre_cn10', c10Pre2.curve, COL.cyan, side, 0.26, 0.45);
+
+          // V10 TOGGLEABLE 3D SPATIAL LANDMARKS
+          function addSpatial(key, mesh) {
+            spatialMeshes.push({ mesh: mesh, key: key, side: side });
+            scene.add(mesh);
+            return mesh;
+          }
+          function addForamenRing(pos, r, rotX, rotY, col) {
+            var rm = new THREE.Mesh(
+              new THREE.TorusGeometry(r, 0.045, 10, 28),
+              new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, depthWrite: false })
+            );
+            rm.position.set(pos[0], pos[1], pos[2]);
+            rm.rotation.set(rotX || 0, rotY || 0, 0);
+            addSpatial('foramina', rm);
+          }
+
+          // 1. 10 Skull Base Foramina Rings (including Petrotympanic Fissure!)
+          addForamenRing([s * 0.65, 5.42, 3.35], 0.24, Math.PI / 2, 0, 0xa3e635);      // Cribriform Plate
+          addForamenRing([s * 1.50, 4.20, 3.10], 0.28, 0, s * 0.35, 0xfbbf24);         // Optic Canal
+          addForamenRing([s * 2.15, 4.00, 2.15], 0.52, 0, s * 0.25, 0xf97316);         // Superior Orbital Fissure
+          addForamenRing([s * 2.08, 2.68, 1.55], 0.26, 0, 0, 0xfb923c);                // Foramen Rotundum (V2)
+          addForamenRing([s * 2.85, 1.55, 0.58], 0.34, Math.PI / 2, 0, 0xf59e0b);      // Foramen Ovale (V3)
+          addForamenRing([s * 2.05, 0.92, -1.72], 0.32, 0, s * 0.75, 0x10b981);        // Internal Acoustic Meatus
+          addForamenRing([s * 3.38, 0.22, 0.15], 0.18, 0, s * 0.35, 0x22d3ee);         // Petrotympanic Fissure (Chorda Tympani!)
+          addForamenRing([s * 4.22, -0.22, -0.82], 0.22, Math.PI / 2, 0, 0xec4899);    // Stylomastoid Foramen (CN VII motor)
+          addForamenRing([s * 2.15, -1.25, -1.65], 0.40, Math.PI / 2, 0, 0x60a5fa);    // Jugular Foramen
+          addForamenRing([s * 1.05, -2.00, -1.10], 0.24, 0, s * 0.65, 0xc084fc);       // Hypoglossal Canal
+
+          // 2. Cavernous Sinus Chamber
+          var csGeo = new THREE.BoxGeometry(1.15, 1.65, 1.95);
+          var csMesh = new THREE.Mesh(csGeo, new THREE.MeshPhysicalMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }));
+          csMesh.position.set(s * 1.75, 3.40, 0.75);
+          addSpatial('cavernous', csMesh);
+          var csEdge = new THREE.LineSegments(new THREE.EdgesGeometry(csGeo), new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.45 }));
+          csEdge.position.copy(csMesh.position);
+          addSpatial('cavernous', csEdge);
+
+          // 3. Bony Orbit Cone + Anterior Rim
+          var orbGeo = new THREE.CylinderGeometry(1.65, 0.65, 3.4, 24, 1, true);
+          var orbMesh = new THREE.Mesh(orbGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false }));
+          orbMesh.rotation.x = Math.PI / 2; orbMesh.rotation.z = -s * 0.18;
+          orbMesh.position.set(s * 2.85, 4.30, 3.65);
+          addSpatial('orbit', orbMesh);
+          var orbRim = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.055, 10, 32), new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.36 }));
+          orbRim.position.set(s * 3.12, 4.32, 5.25); orbRim.rotation.y = s * 0.18;
+          addSpatial('orbit', orbRim);
+
+          // 4. Petrous Temporal Bone & Middle Ear Chamber
+          var petGeo = new THREE.BoxGeometry(2.55, 1.65, 1.55);
+          var petMesh = new THREE.Mesh(petGeo, new THREE.MeshStandardMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
+          petMesh.position.set(s * 3.25, 0.62, -1.05);
+          petMesh.rotation.y = -s * 0.55;
+          addSpatial('petrous', petMesh);
+          var petEdge = new THREE.LineSegments(new THREE.EdgesGeometry(petGeo), new THREE.LineBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.38 }));
+          petEdge.position.copy(petMesh.position); petEdge.rotation.copy(petMesh.rotation);
+          addSpatial('petrous', petEdge);
+
+          // 5. Pterygopalatine Fossa Funnel Frame (encloses V2 trunk ABOVE + 2 hanging roots + PPG BELOW!)
+          var ppfGeo = new THREE.CylinderGeometry(0.62, 0.32, 1.38, 18, 1, true);
+          var ppfMesh = new THREE.Mesh(ppfGeo, new THREE.MeshStandardMaterial({ color: 0x10b981, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false }));
+          ppfMesh.position.set(s * 2.02, 2.48, 2.60);
+          addSpatial('ppf', ppfMesh);
+          var ppfEdge = new THREE.LineSegments(new THREE.EdgesGeometry(ppfGeo), new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.55 }));
+          ppfEdge.position.copy(ppfMesh.position);
+          addSpatial('ppf', ppfEdge);
+
+          // 6. Mandible & Infratemporal Fossa Half-Jaw Contour
+          var jawCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(s * 4.15,  0.45, 0.45),
+            new THREE.Vector3(s * 4.05, -1.35, 0.95),
+            new THREE.Vector3(s * 3.80, -2.35, 1.55),
+            new THREE.Vector3(s * 2.75, -2.95, 3.65),
+            new THREE.Vector3(0.0,      -3.05, 4.95)
+          ]);
+          var jawMesh = new THREE.Mesh(new THREE.TubeGeometry(jawCurve, 28, 0.24, 10, false), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.20, depthWrite: false }));
+          addSpatial('mandible', jawMesh);
+        });
+
+        // V10 Dual-Ring Pulsing Selection Beacon
+        [-1, 1].forEach(function (s) {
+          var side = s > 0 ? 'L' : 'R';
+          var bGroup = new THREE.Group();
+          var r1 = new THREE.Mesh(
+            new THREE.TorusGeometry(0.54, 0.048, 10, 36),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.96 })
+          );
+          var r2 = new THREE.Mesh(
+            new THREE.TorusGeometry(0.72, 0.032, 8, 36),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+          );
+          r2.rotation.x = Math.PI / 2;
+          bGroup.add(r1, r2);
+          bGroup.visible = false;
+          scene.add(bGroup);
+          selectionBeacons.push({ group: bGroup, r1: r1, r2: r2, side: side, s: s });
         });
       }
 
@@ -2132,22 +2571,39 @@
           return { show: true, op: meta.layer === 'sensory' ? 0.42 : 1.0, boost: 0, activeTarget: false, highlightSensory: false };
         }
 
+        var gCircuit = selectedGanglionId ? GANGLION_CIRCUITS[selectedGanglionId] : null;
         if (activeTab === 'ganglia') {
-          if (meta.layer === 'sensory' && gangliaCompareMode === 'synapse_only') {
+          if (meta.layer === 'sensory' && gangliaCompareMode === 'synapse_only' && meta.id !== activeTab3FocusId) {
             return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
           }
-          if (meta.layer === 'nuclei' || meta.layer === 'synapse' || meta.layer === 'sensory') {
-            if (!activeTab3FocusId) {
-              return { show: true, op: meta.layer === 'sensory' ? 0.48 : 1.0, boost: meta.layer === 'synapse' ? 0.35 : 0.1, activeTarget: false, highlightSensory: false };
-            }
+          if (activeTab3FocusId) {
+            var t3c = GANGLION_CIRCUITS[activeTab3FocusId];
             if (meta.id === activeTab3FocusId) {
-              return { show: true, op: meta.layer === 'sensory' ? 0.65 : 1.0, boost: meta.layer === 'sensory' ? 0 : 0.6, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+              return { show: true, op: 1.0, boost: 0.95, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
             }
-            return { show: true, op: 0.14, boost: -0.2, activeTarget: false, highlightSensory: false };
+            if (t3c && t3c.ids.indexOf(meta.id) !== -1) {
+              if (meta.layer === 'targets') return { show: showBSTargets, op: 0.62, boost: 0.45, activeTarget: true, highlightSensory: false };
+              return { show: true, op: meta.layer === 'sensory' ? 0.58 : 0.95, boost: 0.35, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+            }
+            return { show: true, op: 0.06, boost: -0.24, activeTarget: false, highlightSensory: false };
+          }
+          if (meta.layer === 'nuclei' || meta.layer === 'synapse' || meta.layer === 'sensory') {
+            return { show: true, op: meta.layer === 'sensory' ? 0.48 : 1.0, boost: meta.layer === 'synapse' ? 0.35 : 0.1, activeTarget: false, highlightSensory: false };
           }
           if (meta.layer === 'cn_v') return { show: true, op: 0.16, boost: -0.18, activeTarget: false, highlightSensory: false };
           if (meta.layer === 'pre' || meta.layer === 'post') return { show: true, op: 0.14, boost: -0.18, activeTarget: false, highlightSensory: false };
           return { show: true, op: 0.05, boost: -0.25, activeTarget: false, highlightSensory: false };
+        }
+        if (gCircuit && (activeTab === 'cn12' || activeTab === 'layers')) {
+          if (meta.id === selectedGanglionId) {
+            return { show: true, op: 1.0, boost: 0.95, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+          }
+          if (gCircuit.ids.indexOf(meta.id) !== -1) {
+            if (meta.layer === 'targets') return { show: showBSTargets, op: 0.58, boost: 0.42, activeTarget: true, highlightSensory: false };
+            return { show: true, op: 0.92, boost: 0.32, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+          }
+          if (cnSoloMode) return { show: false, op: 0, boost: 0, activeTarget: false, highlightSensory: false };
+          return { show: true, op: 0.07, boost: -0.22, activeTarget: false, highlightSensory: false };
         }
 
         if (activeTab === 'cn12') {
@@ -2235,6 +2691,19 @@
       function applyVisualState() {
         var bsShow = (activeTab === 'layers') ? layerState.brainstem : showBSTargets;
         brainstemMeshes.forEach(function (b) { b.mesh.visible = bsShow && sideOk(b.side); });
+        spatialMeshes.forEach(function (sp) {
+          sp.mesh.visible = showSpatialAll && !!spatialLayerState[sp.key] && sideOk(sp.side);
+        });
+        var activeBeaconId = (activeTab === 'ganglia' ? activeTab3FocusId : (selectedGanglionId || activeSingleId));
+        var beaconInfo = activeBeaconId ? GANGLION_CIRCUITS[activeBeaconId] : null;
+        selectionBeacons.forEach(function (b) {
+          if (beaconInfo && sideOk(b.side)) {
+            b.group.visible = true;
+            b.group.position.set(b.s * beaconInfo.pos[0], beaconInfo.pos[1], beaconInfo.pos[2]);
+          } else {
+            b.group.visible = false;
+          }
+        });
 
         ITEMS.forEach(function (meta) {
           var reg = registry[meta.id];
@@ -2255,10 +2724,12 @@
               mat.opacity = vis.op;
             } else if (item.isSensory) {
               mat.transparent = true;
-              mat.opacity = vis.op;
+              mat.opacity = vis.highlightSensory ? 0.82 : vis.op;
               if (mat.wireframe) {
-                mat.color.setHex(vis.highlightSensory ? 0xfbbf24 : 0xcbd5e1);
-                mat.opacity = vis.highlightSensory ? 0.85 : Math.min(0.45, vis.op);
+                mat.color.setHex(vis.highlightSensory ? 0xfef08a : 0xcbd5e1);
+                mat.opacity = vis.highlightSensory ? 0.96 : Math.min(0.45, vis.op);
+              } else if (mat.color) {
+                mat.color.setHex(vis.highlightSensory ? 0xf59e0b : COL.sensorySlate);
               }
             } else {
               if (vis.op < 0.99) {
@@ -2304,6 +2775,34 @@
           badgeEl.className += 'bg-rose-950/90 border-rose-400 text-rose-200';
         } else {
           badgeEl.className += 'bg-slate-900 border-sky-500/60 text-sky-200';
+        }
+
+        var detCard = document.getElementById('detail-card');
+        if (detCard) {
+          detCard.classList.remove('detail-flash');
+          void detCard.offsetWidth;
+          detCard.classList.add('detail-flash');
+        }
+        var fBadge = document.getElementById('detail-foramen-badge');
+        var segHdr = document.getElementById('detail-seg-header');
+        var segChain = document.getElementById('detail-seg-chain');
+        var cnKey = meta.cn;
+        var cnSpec = cnKey ? CN_SEGMENTS[cnKey] : null;
+        if (fBadge) {
+          var fTxt = ITEM_FORAMEN_MAP[meta.id] || (cnSpec ? cnSpec.foramen : '顱底與頭頸空間');
+          fBadge.textContent = '📍 ' + fTxt;
+        }
+        if (segHdr && segChain && cnSpec) {
+          segHdr.textContent = '🧭 ' + cnSpec.title + ' — 完整分段正式命名（點任一段即高亮 3D）';
+          segChain.innerHTML = cnSpec.steps.map(function (st, idx) {
+            var isCur = (st.id === meta.id);
+            var isGang = st.id.indexOf('gang_') === 0 || st.id.indexOf('sens_') === 0;
+            var isNuc = st.id.indexOf('nuc_') === 0;
+            var cls = 'seg-pill' + (isCur ? (isNuc ? ' active-nuc' : (isGang ? ' active-gang' : ' active-seg')) : '');
+            return '<button type="button" class="' + cls + '" data-seg-id="' + st.id + '">' +
+              '<span>' + st.en + '</span><span class="seg-sub">' + st.zh + '</span></button>' +
+              (idx < cnSpec.steps.length - 1 ? '<span class="seg-arrow">→</span>' : '');
+          }).join('');
         }
       }
 
@@ -2468,7 +2967,9 @@
             isolate4SynapseOnly = false;
             syncGlobalGangliaButtons();
             activeSingleId = (activeSingleId === it.id) ? null : it.id;
-            updateDetailCard(it, 'Segment Focus');
+            selectedGanglionId = (activeSingleId && GANGLION_CIRCUITS[it.id]) ? it.id : null;
+            if (selectedGanglionId && GANGLION_CIRCUITS[it.id].cam) moveCameraTo(GANGLION_CIRCUITS[it.id].cam);
+            updateDetailCard(it, selectedGanglionId ? '💎 Active 已鎖定核/節迴路' : 'Segment Focus');
             renderTab2Chips();
             applyVisualState();
           });
@@ -2524,6 +3025,7 @@
         isolate4SynapseOnly = false;
         syncGlobalGangliaButtons();
         activeTab3FocusId = (activeTab3FocusId === id) ? null : id;
+        selectedGanglionId = activeTab3FocusId;
         var it = ITEM_MAP[id];
         if (it) {
           if (it.layer === 'sensory') {
@@ -2773,6 +3275,9 @@
             syncGlobalGangliaButtons();
             var key = b.getAttribute('data-cn');
             activeSingleId = null;
+            selectedGanglionId = null;
+            if (key === 'NUCLEI') { moveCameraTo('brainstem'); if (ITEM_MAP['nuc_ew']) updateDetailCard(ITEM_MAP['nuc_ew'], '4 Brainstem Nuclei (已拉遠全景含 E-W 核)'); }
+            else if (CN_SEGMENTS[key]) { var firstId = CN_SEGMENTS[key].steps[0].id; if (ITEM_MAP[firstId]) updateDetailCard(ITEM_MAP[firstId], key + ' Overview'); }
             if (cnMixMode) {
               if (key === 'ALL') {
                 selectedCNSet.clear();
@@ -2899,6 +3404,66 @@
             applyVisualState();
           });
         });
+        var segChainEl = document.getElementById('detail-seg-chain');
+        if (segChainEl) {
+          segChainEl.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-seg-id]');
+            if (!btn) return;
+            var sid = btn.getAttribute('data-seg-id');
+            var meta = ITEM_MAP[sid];
+            if (!meta) return;
+            isolate4SynapseOnly = false;
+            syncGlobalGangliaButtons();
+            itemVisibleMap[sid] = true;
+            lastClickedItemId = sid;
+            if (GANGLION_CIRCUITS[sid]) {
+              selectedGanglionId = sid;
+              if (activeTab === 'ganglia') {
+                activeTab3FocusId = sid;
+                renderTab3Chips();
+              } else {
+                activeSingleId = sid;
+              }
+              if (GANGLION_CIRCUITS[sid].cam) moveCameraTo(GANGLION_CIRCUITS[sid].cam);
+            } else {
+              selectedGanglionId = null;
+              if (activeTab !== 'cn12') switchTab('cn12');
+              activeCN12 = meta.cn;
+              activeSingleId = sid;
+              syncCN14Buttons();
+              renderTab2Chips();
+            }
+            updateDetailCard(meta, 'Segment Selected 已選此段');
+            applyVisualState();
+          });
+        }
+
+        var spAllBtn = document.getElementById('toggle-spatial-all');
+        if (spAllBtn) {
+          spAllBtn.addEventListener('click', function () {
+            showSpatialAll = !showSpatialAll;
+            spAllBtn.classList.toggle('active', showSpatialAll);
+            spAllBtn.textContent = '🏛️ Spatial Landmarks 空間結構: ' + (showSpatialAll ? 'ON' : 'OFF');
+            var bar = document.getElementById('spatial-landmarks-bar');
+            if (bar) bar.style.opacity = showSpatialAll ? '1' : '0.45';
+            applyVisualState();
+          });
+        }
+        document.querySelectorAll('#spatial-landmarks-bar .sp-pill').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var k = b.getAttribute('data-sp');
+            if (!showSpatialAll) {
+              showSpatialAll = true;
+              if (spAllBtn) { spAllBtn.classList.add('active'); spAllBtn.textContent = '🏛️ Spatial Landmarks 空間結構: ON'; }
+              var bar = document.getElementById('spatial-landmarks-bar');
+              if (bar) bar.style.opacity = '1';
+            }
+            spatialLayerState[k] = !spatialLayerState[k];
+            b.classList.toggle('on', spatialLayerState[k]);
+            applyVisualState();
+          });
+        });
+
         document.getElementById('layers-reset-btn').addEventListener('click', function () {
           Object.keys(layerState).forEach(function (k) { layerState[k] = true; });
           ITEMS.forEach(function (it) { itemVisibleMap[it.id] = true; });
@@ -2965,7 +3530,28 @@
             var meta = ITEM_MAP[hit.userData.itemId];
             if (!meta) return;
             var sideStr = hit.userData.side === 'L' ? 'Left 左側' : (hit.userData.side === 'R' ? 'Right 右側' : 'Midline 中線');
-            updateDetailCard(meta, sideStr);
+            lastClickedItemId = meta.id;
+
+            if (GANGLION_CIRCUITS[meta.id]) {
+              isolate4SynapseOnly = false;
+              syncGlobalGangliaButtons();
+              var isToggleOff = (selectedGanglionId === meta.id && (activeTab !== 'ganglia' || activeTab3FocusId === meta.id));
+              selectedGanglionId = isToggleOff ? null : meta.id;
+              if (activeTab === 'ganglia') {
+                activeTab3FocusId = selectedGanglionId;
+                renderTab3Chips();
+              } else {
+                activeSingleId = selectedGanglionId;
+                if (activeTab === 'cn12') renderTab2Chips();
+              }
+              if (selectedGanglionId && GANGLION_CIRCUITS[meta.id].cam) moveCameraTo(GANGLION_CIRCUITS[meta.id].cam);
+              updateDetailCard(meta, sideStr + (selectedGanglionId ? ' • 💎 已鎖定迴路' : ' • 已取消鎖定'));
+              applyVisualState();
+              return;
+            }
+
+            selectedGanglionId = null;
+            updateDetailCard(meta, sideStr + ' • ' + meta.cn);
 
             if (activeTab === 'cn12' && !isolate4SynapseOnly) {
               if (clickMode === 'whole') {
@@ -3087,16 +3673,32 @@
             if (t >= 1) camAnim.active = false;
           }
 
+          var curFocusGang = (activeTab === 'ganglia' ? activeTab3FocusId : (selectedGanglionId || activeSingleId));
           for (var h = 0; h < violetHalos.length; h++) {
             var vh = violetHalos[h];
             if (!vh.mesh.visible) continue;
+            var isSelGang = (curFocusGang && vh.id === curFocusGang);
             var isStep3Focus = (activeTab === 'walkthrough' && activeRoute !== 'all5' && activeStation === 3);
-            var amp = isStep3Focus ? 0.22 : 0.11;
-            var freq = isStep3Focus ? 4.8 : 2.6;
-            var sc = 1.0 + Math.sin(elapsed * freq + h) * amp;
+            var amp = isSelGang ? 0.34 : (isStep3Focus ? 0.22 : 0.11);
+            var freq = isSelGang ? 7.2 : (isStep3Focus ? 4.8 : 2.6);
+            var baseSc = isSelGang ? 1.38 : 1.0;
+            var sc = baseSc + Math.sin(elapsed * freq + h) * amp;
             vh.mesh.scale.set(sc, sc, sc);
-            vh.mesh.rotation.z += dt * (isStep3Focus ? 1.4 : 0.6);
-            vh.gem.rotation.y += dt * 0.45;
+            vh.mesh.rotation.z += dt * (isSelGang ? 3.2 : (isStep3Focus ? 1.4 : 0.6));
+            var gSc = isSelGang ? (1.35 + Math.sin(elapsed * 7.2) * 0.16) : 1.0;
+            vh.gem.scale.set(gSc, gSc * 1.22, gSc);
+            vh.gem.rotation.y += dt * (isSelGang ? 2.4 : 0.45);
+          }
+
+          for (var bi = 0; bi < selectionBeacons.length; bi++) {
+            var sb = selectionBeacons[bi];
+            if (!sb.group.visible) continue;
+            var bSc = 1.0 + 0.28 * Math.sin(elapsed * 6.5);
+            sb.r1.scale.set(bSc, bSc, bSc);
+            sb.r1.rotation.z += dt * 2.2;
+            var bSc2 = 1.25 - 0.22 * Math.sin(elapsed * 6.5);
+            sb.r2.scale.set(bSc2, bSc2, 1);
+            sb.r2.rotation.y -= dt * 2.6;
           }
 
           if (showPulse && !isolate4SynapseOnly) {
@@ -3365,7 +3967,7 @@
 
 <script id="atlas-exam-hints-script">
 (function mountAtlasExamHints() {
-  const EXAM_CFG = {"badge": "Ch 1-1~1-3 & 3-1｜7 Fibers, Foramina & Hitchhiking", "title": "📝 12 對腦神經與副交感借道｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105–M114 連年必考)</h4>\n              <ul>\n                <li><strong>7 種功能成分 (Functional Components)</strong>：\n                  <strong>General Somatic Efferent (GSE, 一般體運動)</strong>＝CN III, IV, VI, XII（眼球、舌肌）；\n                  <strong>Special Visceral Efferent (SVE, 特殊臟器／鰓弓運動)</strong>＝CN V3 (咀嚼)、VII (表情／閉眼)、IX (莖突咽肌)、X (咽喉軟腭)、XI；\n                  <strong>General Visceral Efferent (GVE, 副交感)</strong>＝CN III, VII, IX, X；\n                  <strong>Special Somatic Afferent (SSA, 視聽平衡)</strong>＝CN II, VIII；\n                  <strong>Special Visceral Afferent (SVA, 味覺)</strong>＝CN VII, IX, X（<strong>絕無 CN V！</strong>）。</li>\n                <li><strong>SVE 臨床症狀兩步速判</strong>：<strong>SVE 壞掉＝咬不動、閉不了眼 (Orbicularis Oculi)、表情僵硬、吞嚥困難 (Dysphagia)、說話沙啞 (Dysphonia)</strong>。凡是 <strong>Photophobia (畏光, GVE III)</strong>、<strong>Dry Eye (乾眼, GVE VII)</strong>、<strong>Horizontal Diplopia (水平複視, GSE VI)</strong>、<strong>Ptosis (眼瞼下垂, GSE III/交感)</strong>、<strong>Aphasia (失語症, 大腦語言中樞)</strong> 皆<strong>非 SVE</strong>！</li>\n                <li><strong>顱底出顱孔洞 (Skull Base Foramina)</strong>：<strong>Ophthalmic Nerve (CN V1)</strong>→<strong>Superior Orbital Fissure (SOF, 眶上裂)</strong>；<strong>Maxillary Nerve (CN V2)</strong>→<strong>Foramen Rotundum (圓孔)</strong>；<strong>Mandibular Nerve (CN V3)</strong>→<strong>Foramen Ovale (卵圓孔)</strong>（三者皆在 <strong>Sphenoid Bone 蝶骨</strong>）。</li>\n                <li><strong>顏面三區感覺＆外耳道疱疹</strong>：眼以上＝<strong>CN V1</strong>（含鼻尖 <strong>External Nasal Nerve 外鼻神經</strong>）；眼到口＝<strong>CN V2</strong>（<strong>Lower Eyelid 下眼瞼、Upper Lip 上唇</strong> 皆歸 <strong>Infraorbital Nerve 眶下神經</strong>）；口以下＝<strong>CN V3</strong>（<strong>Lower Lip 下唇</strong> 歸 <strong>Mental Nerve 頦神經</strong>）。<strong>External Acoustic Meatus (外耳道)</strong> 帶狀疱疹可屬 <strong>CN V3 (Auriculotemporal)、CN VII (Ramsay Hunt Syndrome)、CN X (Auricular Branch)</strong>，絕非 <strong>Vestibulocochlear Nerve (CN VIII)</strong>。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>Foramen Lacerum (破裂孔) 空洞陷阱（M108C-5）</strong>：活體被軟骨（Cartilage）填住，<strong>沒有任何 Trigeminal Nerve 分支或腦神經真正穿過</strong>（大岩與深岩只是在上方會合）。</li>\n                <li><strong>Mental Nerve vs. Mandibular Foramen（BM114-27）</strong>：<strong>Mental Nerve (頦神經)</strong> 出自 <strong>Mental Foramen (頦孔)</strong>；<strong>Mandibular Foramen (下頷孔)</strong> 走的是 <strong>Inferior Alveolar Nerve (下齒槽神經)</strong>。</li>\n                <li><strong>唾液分泌影響最輕微（BM114-29）</strong>：選 <strong>Glossopharyngeal Nerve (CN IX, 舌咽神經)</strong>！休息時約 70% 口水由 <strong>Submandibular &amp; Sublingual Glands (下頷下／舌下腺, CN VII→Chorda Tympani→Lingual Nerve)</strong> 供應，腮腺僅佔 20–30%。</li>\n                <li><strong>CN VII 副交感腺體偷換陷阱（M111C-26）</strong>：CN VII 用 2 個神經節（Pterygopalatine + Submandibular）管 3 個腺體（Lacrimal, Submandibular, Sublingual），<strong>不含 Parotid Gland (腮腺, 歸 CN IX)</strong>；<strong>Geniculate Ganglion (膝狀神經節)</strong> 是感覺節不換元。</li>\n                <li><strong>Autonomic Nervous System (自主神經系統, BM111C-3)</strong>：屬 <strong>Peripheral Nervous System (周邊神經系統)</strong> 的<strong>運動系統 (Motor)</strong>，必經 <strong>Preganglionic (節前) → Ganglion → Postganglionic (節後)</strong> 兩棒接力。</li>\n              </ul>\n            </div>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>三叉神經出顱孔洞「Standing Room Only」</strong>：<strong>S</strong>uperior Orbital Fissure (V1) → Foramen <strong>R</strong>otundum (V2) → Foramen <strong>O</strong>vale (V3)，全在蝶骨由前到後！</li>\n              <li><strong>純感覺＆副交感數字口訣</strong>：純感覺＝「<strong>1-2-8 單純感</strong>」（I, II, VIII）；副交感＝「<strong>1973 紅酒年份</strong>」（CN X=<strong>10</strong>, IX=<strong>9</strong>, VII=<strong>7</strong>, III=<strong>3</strong>）；味覺＝「<strong>7-9-10 吃美食，沒有 5</strong>」（V 只管痛溫觸、辣覺）。</li>\n              <li><strong>SVE 考題秒選口訣</strong>：「<strong>問 SVE 不會怎樣，永遠找『眼睛（畏光／複視／眼瞼下垂）』</strong>」— 四份考古題的錯誤選項清一色都在眼睛！</li>\n            </ul>\n          </div>\n        "};
+  const EXAM_CFG = {"badge": "Ch 1-1~1-3 & 3-1｜7 Fibers, Foramina & Hitchhiking", "title": "📝 12 對腦神經與副交感借道｜歷屆考古題重點提示（中英全名＋口訣）", "body": "\n          <div class=\"atlas-exam-grid\">\n            <div class=\"atlas-exam-sec\">\n              <h4>🎯 高頻考點 (High-Yield Points｜M105–M114 連年必考)</h4>\n              <ul>\n                <li><strong>7 種功能成分 (Functional Components)</strong>：\n                  <strong>General Somatic Efferent (GSE, 一般體運動)</strong>＝CN III, IV, VI, XII（眼球、舌肌）；\n                  <strong>Special Visceral Efferent (SVE, 特殊臟器／鰓弓運動)</strong>＝CN V3 (咀嚼)、VII (表情／閉眼)、IX (莖突咽肌)、X (咽喉軟腭)、XI；\n                  <strong>General Visceral Efferent (GVE, 副交感)</strong>＝CN III, VII, IX, X；\n                  <strong>Special Somatic Afferent (SSA, 視聽平衡)</strong>＝CN II, VIII；\n                  <strong>Special Visceral Afferent (SVA, 味覺)</strong>＝CN VII, IX, X（<strong>絕無 CN V！</strong>）。</li>\n                <li><strong>SVE 臨床症狀兩步速判</strong>：<strong>SVE 壞掉＝咬不動、閉不了眼 (Orbicularis Oculi)、表情僵硬、吞嚥困難 (Dysphagia)、說話沙啞 (Dysphonia)</strong>。凡是 <strong>Photophobia (畏光, GVE III)</strong>、<strong>Dry Eye (乾眼, GVE VII)</strong>、<strong>Horizontal Diplopia (水平複視, GSE VI)</strong>、<strong>Ptosis (眼瞼下垂, GSE III/交感)</strong>、<strong>Aphasia (失語症, 大腦語言中樞)</strong> 皆<strong>非 SVE</strong>！</li>\n                <li><strong>顱底出顱孔洞 (Skull Base Foramina)</strong>：<strong>Ophthalmic Nerve (CN V1)</strong>→<strong>Superior Orbital Fissure (SOF, 眶上裂)</strong>；<strong>Maxillary Nerve (CN V2)</strong>→<strong>Foramen Rotundum (圓孔)</strong>；<strong>Mandibular Nerve (CN V3)</strong>→<strong>Foramen Ovale (卵圓孔)</strong>（三者皆在 <strong>Sphenoid Bone 蝶骨</strong>）。</li>\n                <li><strong>顏面三區感覺＆外耳道疱疹</strong>：眼以上＝<strong>CN V1</strong>（含鼻尖 <strong>External Nasal Nerve 外鼻神經</strong>）；眼到口＝<strong>CN V2</strong>（<strong>Lower Eyelid 下眼瞼、Upper Lip 上唇</strong> 皆歸 <strong>Infraorbital Nerve 眶下神經</strong>）；口以下＝<strong>CN V3</strong>（<strong>Lower Lip 下唇</strong> 歸 <strong>Mental Nerve 頦神經</strong>）。<strong>External Acoustic Meatus (外耳道)</strong> 帶狀疱疹可屬 <strong>CN V3 (Auriculotemporal)、CN VII (Ramsay Hunt Syndrome)、CN X (Auricular Branch)</strong>，絕非 <strong>Vestibulocochlear Nerve (CN VIII)</strong>。</li>\n              </ul>\n            </div>\n            <div class=\"atlas-exam-sec trap\">\n              <h4>⚠️ 必殺陷阱 (Exam Traps)</h4>\n              <ul>\n                <li><strong>Foramen Lacerum (破裂孔) 空洞陷阱（M108C-5）</strong>：活體被軟骨（Cartilage）填住，<strong>沒有任何 Trigeminal Nerve 分支或腦神經真正穿過</strong>（大岩與深岩只是在上方會合）。</li>\n                <li><strong>Mental Nerve vs. Mandibular Foramen（BM114-27）</strong>：<strong>Mental Nerve (頦神經)</strong> 出自 <strong>Mental Foramen (頦孔)</strong>；<strong>Mandibular Foramen (下頷孔)</strong> 走的是 <strong>Inferior Alveolar Nerve (下齒槽神經)</strong>。</li>\n                <li><strong>唾液分泌影響最輕微（BM114-29）</strong>：選 <strong>Glossopharyngeal Nerve (CN IX, 舌咽神經)</strong>！休息時約 70% 口水由 <strong>Submandibular &amp; Sublingual Glands (下頷下／舌下腺, CN VII→Chorda Tympani→Lingual Nerve)</strong> 供應，腮腺僅佔 20–30%。</li>\n                <li><strong>CN VII 副交感腺體偷換陷阱（M111C-26）</strong>：CN VII 用 2 個神經節（Pterygopalatine + Submandibular）管 3 個腺體（Lacrimal, Submandibular, Sublingual），<strong>不含 Parotid Gland (腮腺, 歸 CN IX)</strong>；<strong>Geniculate Ganglion (膝狀神經節)</strong> 是感覺節不換元。</li>\n                <li><strong>Autonomic Nervous System (自主神經系統, BM111C-3)</strong>：屬 <strong>Peripheral Nervous System (周邊神經系統)</strong> 的<strong>運動系統 (Motor)</strong>，必經 <strong>Preganglionic (節前) → Ganglion → Postganglionic (節後)</strong> 兩棒接力。</li>\n              </ul>\n            </div>\n          </div>\n          \n          <div class=\"atlas-exam-sec\">\n            <h4>🧭 4 核 vs 4 節錯位、CN VII 四核、四種岩神經＆CN XI 腦根/脊髓根（期末總整理補強）</h4>\n            <ul>\n              <li><strong>4 個副交感神經核 ≠ 1 對 1 配 4 個神經節</strong>：<strong>CN VII</strong> 只用 <strong>1 個核 (Superior Salivatory Nucleus)</strong> 包辦 <strong>2 顆節 (PPG ＋ Submandibular)</strong>；<strong>CN X</strong> 有核 (Dorsal Motor Nucleus) 但<strong>無頭部具名神經節</strong>（直達器官壁內終末節）；且 <strong>4 大副交感神經節全部位在顱腔外 (Extracranial)</strong>！</li>\n              <li><strong>CN VII 四大腦幹核</strong>：Facial Motor Nucleus (SVE)、Superior Salivatory Nucleus (GVE)、<strong>Solitary Nucleus (孤束核，共用 SVA 味覺)</strong>、<strong>Spinal Trigeminal Nucleus (三叉神經脊髓核，共用外耳道皮膚 GSA 痛溫覺)</strong>。</li>\n              <li><strong>四種 Petrosal Nerves (岩神經)</strong>：<strong>Greater Petrosal (CN VII GVE＋軟腭味覺)</strong> ＋ <strong>Deep Petrosal (內頸動脈叢交感，非腦神經！)</strong> ＝ Vidian Nerve；<strong>Lesser Petrosal (CN IX GVE → Otic)</strong>；<strong>External Petrosal (中腦膜動脈交感→膝狀節，變異支)</strong>。</li>\n              <li><strong>CN XI 腦根 vs. 脊髓根</strong>：<strong>Cranial Root (腦根，自延腦 Nucleus Ambiguus 尾端)</strong> 出頸靜脈孔立刻併入 <strong>CN X</strong>（管咽喉軟腭肌）；<strong>Spinal Root (脊髓根，C1–C5 進枕骨大孔出頸靜脈孔)</strong> 單獨走頸後三角管 SCM 與 Trapezius——<strong>頸後三角受傷只傷脊髓根，不會聲音沙啞或吞嚥困難！</strong></li>\n            </ul>\n          </div>\n          <div class=\"atlas-exam-mnemonic\">\n            <h4>💡 記憶口訣 (Mnemonics)</h4>\n            <ul>\n              <li><strong>三叉神經出顱孔洞「Standing Room Only」</strong>：<strong>S</strong>uperior Orbital Fissure (V1) → Foramen <strong>R</strong>otundum (V2) → Foramen <strong>O</strong>vale (V3)，全在蝶骨由前到後！</li>\n              <li><strong>純感覺＆副交感數字口訣</strong>：純感覺＝「<strong>1-2-8 單純感</strong>」（I, II, VIII）；副交感＝「<strong>1973 紅酒年份</strong>」（CN X=<strong>10</strong>, IX=<strong>9</strong>, VII=<strong>7</strong>, III=<strong>3</strong>）；味覺＝「<strong>7-9-10 吃美食，沒有 5</strong>」（V 只管痛溫觸、辣覺）。</li>\n              <li><strong>SVE 考題秒選口訣</strong>：「<strong>問 SVE 不會怎樣，永遠找『眼睛（畏光／複視／眼瞼下垂）』</strong>」— 四份考古題的錯誤選項清一色都在眼睛！</li>\n            </ul>\n          </div>\n        "};
 
   function jumpToExamCard(details) {
     if (!details) return;
