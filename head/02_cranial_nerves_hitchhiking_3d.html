@@ -1216,9 +1216,12 @@
               <p id="detail-zh" class="text-[11px] sm:text-xs text-slate-400">視覺分層總覽：亮紫八面體鑽石（在此換元）vs. 霧灰扁橢球（純路過不換元）</p>
             </div>
           </div>
-          <span id="detail-category-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-purple-950/80 border border-purple-500/60 text-purple-200 self-start">
-            💎 Click Any 3D Structure
-          </span>
+          <div class="flex flex-wrap items-center gap-1.5 self-start">
+            <span id="detail-category-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-purple-950/80 border border-purple-500/60 text-purple-200">
+              💎 Click Any 3D Structure
+            </span>
+            <button type="button" id="btn-clear-seg-hl" class="hidden ui-btn active-rose rounded-md px-2 py-1 text-[11px] font-bold" title="取消目前點選的高亮區段，恢復原畫面">✕ 取消高亮</button>
+          </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
           <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
@@ -1382,7 +1385,7 @@
               Hitchhike Partner Glow (借道對象同步微亮: ON)
             </button>
             <button type="button" id="toggle-click-mode" class="ui-btn active rounded-lg px-2.5 py-1 text-[11px] font-medium">
-              3D Click Mode: Whole CN (點選亮整條)
+              3D Click Mode: Whole CN + Segment Glow (亮整條＋區段發光)
             </button>
             <button type="button" id="toggle-cn-solo" class="ui-btn rounded-lg px-2.5 py-1 text-[11px] font-medium" title="開啟後真正隱藏非選取神經（不留淡化殘影），支援整條神經或單段獨顯">
               🎯 Solo 獨顯（其餘真隱藏）: OFF
@@ -1890,6 +1893,14 @@
       var selectedGanglionId = null;
       var lastClickedItemId = null;
       var selectionBeacons = [];
+      var tubeRecords = []; // { id, side, curve, radius, colorHex, mesh }
+      var segGlowGroup = null;
+      var segGlowSheaths = []; // { mesh, mat, baseOp }
+      var segGlowBeads = [];   // { mesh, curve, speed, t }
+      var highlightedSegId = null;
+      var highlightedSegSide = null; // 'L' | 'R' | null (both)
+      var hoveredItemId = null;
+      var hoveredItemSide = null;
 
       var CN_SEGMENTS = {
         CN1: {
@@ -2131,6 +2142,8 @@
           side: side,
           baseOpacity: mat.opacity !== undefined ? mat.opacity : 1.0,
           baseTrans: !!mat.transparent,
+          baseColorHex: mat.color ? mat.color.getHex() : COL.gold1,
+          baseEmissiveHex: mat.emissive ? mat.emissive.getHex() : (mat.color ? mat.color.getHex() : COL.gold1),
           baseEmissive: mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 0.25,
           isTarget: !!opts.isTarget,
           isSensory: !!opts.isSensory,
@@ -2167,6 +2180,7 @@
           ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), curve.getTangent(1).normalize());
           regMesh(id, ring, side);
         }
+        tubeRecords.push({ id: id, side: side, curve: curve, radius: radius, colorHex: col, mesh: mesh });
         return { mesh: mesh, curve: curve };
       }
 
@@ -2538,6 +2552,94 @@
       // =========================================================================
       // 7. MASTER VISIBILITY & HIERARCHY ENGINE
       // =========================================================================
+
+      // =========================================================================
+      // V14 UNIVERSAL 3D SEGMENT GLOW SHEATH + RACING BEADS + COLLAR RINGS
+      // =========================================================================
+      function rebuildSegmentGlow() {
+        if (!scene) return;
+        if (!segGlowGroup) {
+          segGlowGroup = new THREE.Group();
+          scene.add(segGlowGroup);
+        }
+        // Clear previous glow meshes cleanly
+        while (segGlowGroup.children.length > 0) {
+          var ch = segGlowGroup.children[0];
+          segGlowGroup.remove(ch);
+          if (ch.geometry) ch.geometry.dispose();
+          if (ch.material) ch.material.dispose();
+        }
+        segGlowSheaths = [];
+        segGlowBeads = [];
+
+        var clearBtn = document.getElementById('btn-clear-seg-hl');
+        var hasAnyFocus = !!(highlightedSegId || selectedGanglionId || activeSingleId);
+        if (clearBtn) clearBtn.classList.toggle('hidden', !hasAnyFocus);
+
+        var targetId = highlightedSegId || activeSingleId;
+        if (!targetId) return;
+
+        var matchedTubes = tubeRecords.filter(function (tr) {
+          if (tr.id !== targetId) return false;
+          if (!sideOk(tr.side)) return false;
+          if (highlightedSegSide && tr.side !== 'M' && tr.side !== highlightedSegSide) return false;
+          return true;
+        });
+
+        var isLight = document.documentElement.classList.contains('atlas-light');
+        matchedTubes.forEach(function (tr) {
+          // 1. Bright outer glowing sheath wrapping the exact clicked nerve segment!
+          var sheathCol = isLight ? 0x0284c7 : 0xfffbeb;
+          var sheathGeom = new THREE.TubeGeometry(tr.curve, 44, Math.max(0.135, tr.radius * 2.35), 14, false);
+          var sheathMat = new THREE.MeshBasicMaterial({
+            color: sheathCol,
+            transparent: true,
+            opacity: isLight ? 0.34 : 0.32,
+            depthWrite: false
+          });
+          var sheathMesh = new THREE.Mesh(sheathGeom, sheathMat);
+          segGlowGroup.add(sheathMesh);
+          segGlowSheaths.push({ mesh: sheathMesh, mat: sheathMat, baseOp: isLight ? 0.36 : 0.34 });
+
+          // 2. Crisp glowing collar rings at segment start & end endpoints
+          [0.02, 0.98].forEach(function (uPos) {
+            var pt = tr.curve.getPointAt(uPos);
+            var tan = tr.curve.getTangentAt(uPos).normalize();
+            var ringMesh = new THREE.Mesh(
+              new THREE.TorusGeometry(Math.max(0.16, tr.radius * 2.45), 0.032, 8, 24),
+              new THREE.MeshBasicMaterial({ color: isLight ? 0x0369a1 : 0x38bdf8, transparent: true, opacity: 0.92 })
+            );
+            ringMesh.position.copy(pt);
+            ringMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+            segGlowGroup.add(ringMesh);
+          });
+
+          // 3. Two bright high-speed racing light beads strictly along this clicked segment!
+          for (var b = 0; b < 2; b++) {
+            var bead = new THREE.Mesh(
+              new THREE.SphereGeometry(Math.max(0.125, tr.radius * 1.95), 12, 12),
+              new THREE.MeshBasicMaterial({ color: isLight ? 0x0284c7 : 0xffffff })
+            );
+            segGlowGroup.add(bead);
+            segGlowBeads.push({ mesh: bead, curve: tr.curve, speed: 0.52, t: b * 0.5 });
+          }
+        });
+      }
+
+      function clearAllSegmentHighlights() {
+        highlightedSegId = null;
+        highlightedSegSide = null;
+        selectedGanglionId = null;
+        activeSingleId = null;
+        if (activeTab === 'ganglia') {
+          activeTab3FocusId = null;
+          renderTab3Chips();
+        } else if (activeTab === 'cn12') {
+          renderTab2Chips();
+        }
+        applyVisualState();
+      }
+
       function sideOk(s) {
         if (currentSide === 'both' || s === 'M') return true;
         return (currentSide === 'right') ? (s === 'R') : (s === 'L');
@@ -2567,7 +2669,13 @@
         }
 
         if (activeTab === 'layers') {
-          // Unified individual eye control: layer checkboxes batch-toggle itemVisibleMap instead of locking.
+          if (highlightedSegId && !selectedGanglionId) {
+            if (meta.id === highlightedSegId) return { show: true, op: 1.0, boost: 0.95, activeTarget: false, highlightSensory: meta.layer === 'sensory', isExactSeg: true };
+            var hlMetaL = ITEM_MAP[highlightedSegId];
+            if (hlMetaL && meta.cn === hlMetaL.cn) return { show: true, op: 0.52, boost: 0.08, activeTarget: false, highlightSensory: false };
+            if (meta.layer === 'targets') return { show: showBSTargets, op: 0.10, boost: -0.15, activeTarget: false, highlightSensory: false };
+            return { show: true, op: 0.11, boost: -0.22, activeTarget: false, highlightSensory: false };
+          }
           return { show: true, op: meta.layer === 'sensory' ? 0.42 : 1.0, boost: 0, activeTarget: false, highlightSensory: false };
         }
 
@@ -2614,7 +2722,7 @@
             return { show: showBSTargets && !cnSoloMode, op: 0.18, boost: 0, activeTarget: false, highlightSensory: false };
           }
           if (activeSingleId) {
-            if (meta.id === activeSingleId) return { show: true, op: meta.layer === 'sensory' ? 0.62 : 1.0, boost: meta.layer === 'sensory' ? 0 : 0.5, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+            if (meta.id === activeSingleId) return { show: true, op: meta.layer === 'sensory' ? 0.85 : 1.0, boost: meta.layer === 'sensory' ? 0 : 0.95, activeTarget: false, highlightSensory: meta.layer === 'sensory', isExactSeg: true };
             var sel = ITEM_MAP[activeSingleId];
             if (!cnSoloMode && sel && meta.cn === sel.cn) return { show: true, op: 0.45, boost: 0.05, activeTarget: false, highlightSensory: false };
             return dimVis;
@@ -2643,7 +2751,8 @@
             return { show: true, op: meta.layer === 'sensory' ? 0.42 : 1.0, boost: 0, activeTarget: false, highlightSensory: false };
           }
           if (meta.cn === activeCN12) {
-            return { show: true, op: meta.layer === 'sensory' ? 0.55 : 1.0, boost: meta.layer === 'sensory' ? 0 : 0.35, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+            var isClickedWholeSeg = (highlightedSegId && meta.id === highlightedSegId);
+            return { show: true, op: meta.layer === 'sensory' ? 0.65 : 1.0, boost: isClickedWholeSeg ? 0.95 : (meta.layer === 'sensory' ? 0 : 0.32), activeTarget: false, highlightSensory: meta.layer === 'sensory', isExactSeg: isClickedWholeSeg };
           }
           if (partnerGlow && PARTNER_MAP[activeCN12] && PARTNER_MAP[activeCN12].indexOf(meta.id) !== -1) {
             return { show: true, op: 0.56, boost: 0.15, activeTarget: false, highlightSensory: false };
@@ -2652,6 +2761,25 @@
         }
 
         // TAB 1 (DEFAULT): End-to-End Walkthrough
+        if (highlightedSegId && !selectedGanglionId) {
+          if (meta.id === highlightedSegId) return { show: true, op: 1.0, boost: 0.95, activeTarget: false, highlightSensory: meta.layer === 'sensory', isExactSeg: true };
+          var hlMetaW = ITEM_MAP[highlightedSegId];
+          if (hlMetaW && meta.cn === hlMetaW.cn) {
+            if (meta.layer === 'targets') return { show: showBSTargets, op: 0.32, boost: 0.1, activeTarget: false, highlightSensory: false };
+            return { show: true, op: 0.48, boost: 0.06, activeTarget: false, highlightSensory: false };
+          }
+          if (meta.layer === 'targets') return { show: showBSTargets, op: 0.08, boost: -0.2, activeTarget: false, highlightSensory: false };
+          return { show: true, op: 0.09, boost: -0.24, activeTarget: false, highlightSensory: false };
+        }
+        if (selectedGanglionId && GANGLION_CIRCUITS[selectedGanglionId]) {
+          var wc = GANGLION_CIRCUITS[selectedGanglionId];
+          if (meta.id === selectedGanglionId) return { show: true, op: 1.0, boost: 0.95, activeTarget: false, highlightSensory: meta.layer === 'sensory', isExactSeg: true };
+          if (wc.ids.indexOf(meta.id) !== -1) {
+            if (meta.layer === 'targets') return { show: showBSTargets, op: 0.58, boost: 0.42, activeTarget: true, highlightSensory: false };
+            return { show: true, op: 0.92, boost: 0.32, activeTarget: false, highlightSensory: meta.layer === 'sensory' };
+          }
+          return { show: true, op: 0.08, boost: -0.24, activeTarget: false, highlightSensory: false };
+        }
         if (activeRoute === 'all5') {
           if (meta.layer === 'nuclei' || meta.layer === 'synapse' || meta.layer === 'pre' || meta.layer === 'post') {
             return { show: true, op: 1.0, boost: 0.25, activeTarget: false, highlightSensory: false };
@@ -2732,15 +2860,37 @@
                 mat.color.setHex(vis.highlightSensory ? 0xf59e0b : COL.sensorySlate);
               }
             } else {
-              if (vis.op < 0.99) {
+              var isExactSide = !highlightedSegSide || item.side === 'M' || item.side === highlightedSegSide;
+              var isBlazing = !!(vis.isExactSeg && isExactSide);
+              var isHovered = !!(hoveredItemId === meta.id && (!hoveredItemSide || item.side === 'M' || item.side === hoveredItemSide));
+              if (mat.color && item.baseColorHex !== undefined) {
+                if (isBlazing) {
+                  mat.color.setHex(item.baseColorHex).lerp(new THREE.Color(0xffffff), 0.45);
+                } else if (isHovered) {
+                  mat.color.setHex(item.baseColorHex).lerp(new THREE.Color(0xffffff), 0.25);
+                } else {
+                  mat.color.setHex(item.baseColorHex);
+                }
+              }
+              if (mat.emissive && item.baseEmissiveHex !== undefined) {
+                if (isBlazing) {
+                  mat.emissive.setHex(item.baseEmissiveHex).lerp(new THREE.Color(0xffffff), 0.38);
+                } else {
+                  mat.emissive.setHex(item.baseEmissiveHex);
+                }
+              }
+              if (vis.op < 0.99 && !isHovered) {
                 mat.transparent = true;
                 mat.opacity = vis.op;
                 if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = Math.max(0.02, item.baseEmissive + vis.boost);
               } else {
                 mat.transparent = item.baseTrans;
                 mat.opacity = item.baseOpacity;
-                if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = Math.min(1.0, item.baseEmissive + vis.boost);
+                if (mat.emissiveIntensity !== undefined) {
+                  mat.emissiveIntensity = isBlazing ? 1.35 : (isHovered ? 0.85 : Math.min(1.0, item.baseEmissive + vis.boost));
+                }
               }
+              item.isBlazingNow = isBlazing;
             }
           });
         });
@@ -2750,6 +2900,7 @@
           var vis = computeItemVisual(meta);
           p.mesh.visible = showPulse && !isolate4SynapseOnly && vis.show && vis.op >= 0.5 && sideOk(p.side);
         });
+        rebuildSegmentGlow();
       }
 
       // =========================================================================
@@ -2912,6 +3063,9 @@
         stopAutoPlay();
         activeRoute = routeKey;
         activeStation = 0;
+        highlightedSegId = null;
+        highlightedSegSide = null;
+        selectedGanglionId = null;
         if (routeKey === 'cn3') moveCameraTo('orbit');
         else if (routeKey === 'cn7_up') moveCameraTo('ppg');
         else if (routeKey === 'cn7_low' || routeKey === 'cn9') moveCameraTo('itf');
@@ -2968,6 +3122,8 @@
             syncGlobalGangliaButtons();
             activeSingleId = (activeSingleId === it.id) ? null : it.id;
             selectedGanglionId = (activeSingleId && GANGLION_CIRCUITS[it.id]) ? it.id : null;
+            highlightedSegId = (activeSingleId && !selectedGanglionId) ? it.id : null;
+            highlightedSegSide = null;
             if (selectedGanglionId && GANGLION_CIRCUITS[it.id].cam) moveCameraTo(GANGLION_CIRCUITS[it.id].cam);
             updateDetailCard(it, selectedGanglionId ? '💎 Active 已鎖定核/節迴路' : 'Segment Focus');
             renderTab2Chips();
@@ -3093,6 +3249,8 @@
         isolate4SynapseOnly = false;
         syncGlobalGangliaButtons();
         activeTab = tabKey;
+        highlightedSegId = null;
+        highlightedSegSide = null;
         document.querySelectorAll('#main-tabs-bar button').forEach(function (b) {
           b.classList.toggle('active', b.getAttribute('data-tab') === tabKey);
         });
@@ -3276,6 +3434,8 @@
             var key = b.getAttribute('data-cn');
             activeSingleId = null;
             selectedGanglionId = null;
+            highlightedSegId = null;
+            highlightedSegSide = null;
             if (key === 'NUCLEI') { moveCameraTo('brainstem'); if (ITEM_MAP['nuc_ew']) updateDetailCard(ITEM_MAP['nuc_ew'], '4 Brainstem Nuclei (已拉遠全景含 E-W 核)'); }
             else if (CN_SEGMENTS[key]) { var firstId = CN_SEGMENTS[key].steps[0].id; if (ITEM_MAP[firstId]) updateDetailCard(ITEM_MAP[firstId], key + ' Overview'); }
             if (cnMixMode) {
@@ -3368,7 +3528,7 @@
         cmBtn.addEventListener('click', function () {
           clickMode = (clickMode === 'whole') ? 'single' : 'whole';
           cmBtn.classList.toggle('active', clickMode === 'whole');
-          cmBtn.textContent = clickMode === 'whole' ? '3D Click Mode: Whole CN (點選亮整條)' : '3D Click Mode: Single Segment (點選亮單段)';
+          cmBtn.textContent = clickMode === 'whole' ? '3D Click Mode: Whole CN + Segment Glow (亮整條＋區段發光)' : '3D Click Mode: Single Segment Only (單獨亮此區段)';
         });
         document.getElementById('cn12-show-all-eyes').addEventListener('click', function () {
           Object.keys(itemVisibleMap).forEach(function (k) { itemVisibleMap[k] = true; });
@@ -3404,6 +3564,8 @@
             applyVisualState();
           });
         });
+        var clrHlBtn = document.getElementById('btn-clear-seg-hl');
+        if (clrHlBtn) clrHlBtn.addEventListener('click', clearAllSegmentHighlights);
         var segChainEl = document.getElementById('detail-seg-chain');
         if (segChainEl) {
           segChainEl.addEventListener('click', function (e) {
@@ -3430,6 +3592,8 @@
               if (activeTab !== 'cn12') switchTab('cn12');
               activeCN12 = meta.cn;
               activeSingleId = sid;
+              highlightedSegId = sid;
+              highlightedSegSide = null;
               syncCN14Buttons();
               renderTab2Chips();
             }
@@ -3514,9 +3678,49 @@
         raycaster = new THREE.Raycaster();
         mouse = new THREE.Vector2();
         var downPos = { x: 0, y: 0 };
+        var isDragging = false;
+        var hoverThrottle = 0;
 
-        viewportWrap.addEventListener('pointerdown', function (e) { downPos.x = e.clientX; downPos.y = e.clientY; });
+        viewportWrap.addEventListener('pointerdown', function (e) {
+          downPos.x = e.clientX; downPos.y = e.clientY;
+          isDragging = true;
+        });
+
+        // V14 Live Hover Feedback: cursor becomes pointer + hovered nerve gently brightens!
+        viewportWrap.addEventListener('pointermove', function (e) {
+          if (isDragging) return;
+          var now = performance.now();
+          if (now - hoverThrottle < 45) return;
+          hoverThrottle = now;
+          var rect = viewportWrap.getBoundingClientRect();
+          mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(mouse, camera);
+          var visibleTargets = interactiveMeshes.filter(function (m) { return m.visible; });
+          var hits = raycaster.intersectObjects(visibleTargets, false);
+          var newHovId = null, newHovSide = null;
+          if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.itemId) {
+            newHovId = hits[0].object.userData.itemId;
+            newHovSide = hits[0].object.userData.side;
+          }
+          viewportWrap.style.cursor = newHovId ? 'pointer' : 'grab';
+          if (newHovId !== hoveredItemId || newHovSide !== hoveredItemSide) {
+            hoveredItemId = newHovId;
+            hoveredItemSide = newHovSide;
+            applyVisualState();
+          }
+        });
+
+        viewportWrap.addEventListener('pointerleave', function () {
+          isDragging = false;
+          if (hoveredItemId) {
+            hoveredItemId = null; hoveredItemSide = null;
+            applyVisualState();
+          }
+        });
+
         viewportWrap.addEventListener('pointerup', function (e) {
+          isDragging = false;
           if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
           var rect = viewportWrap.getBoundingClientRect();
           mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -3525,53 +3729,77 @@
           raycaster.setFromCamera(mouse, camera);
           var visibleTargets = interactiveMeshes.filter(function (m) { return m.visible; });
           var hits = raycaster.intersectObjects(visibleTargets, false);
-          if (hits.length > 0) {
-            var hit = hits[0].object;
-            var meta = ITEM_MAP[hit.userData.itemId];
-            if (!meta) return;
-            var sideStr = hit.userData.side === 'L' ? 'Left 左側' : (hit.userData.side === 'R' ? 'Right 右側' : 'Midline 中線');
-            lastClickedItemId = meta.id;
 
-            if (GANGLION_CIRCUITS[meta.id]) {
-              isolate4SynapseOnly = false;
-              syncGlobalGangliaButtons();
-              var isToggleOff = (selectedGanglionId === meta.id && (activeTab !== 'ganglia' || activeTab3FocusId === meta.id));
-              selectedGanglionId = isToggleOff ? null : meta.id;
-              if (activeTab === 'ganglia') {
-                activeTab3FocusId = selectedGanglionId;
-                renderTab3Chips();
-              } else {
-                activeSingleId = selectedGanglionId;
-                if (activeTab === 'cn12') renderTab2Chips();
-              }
-              if (selectedGanglionId && GANGLION_CIRCUITS[meta.id].cam) moveCameraTo(GANGLION_CIRCUITS[meta.id].cam);
-              updateDetailCard(meta, sideStr + (selectedGanglionId ? ' • 💎 已鎖定迴路' : ' • 已取消鎖定'));
-              applyVisualState();
-              return;
+          // Clicking empty background cleanly clears highlight!
+          if (hits.length === 0) {
+            if (highlightedSegId || selectedGanglionId || activeSingleId) {
+              clearAllSegmentHighlights();
             }
-
-            selectedGanglionId = null;
-            updateDetailCard(meta, sideStr + ' • ' + meta.cn);
-
-            if (activeTab === 'cn12' && !isolate4SynapseOnly) {
-              if (clickMode === 'whole') {
-                activeCN12 = meta.cn;
-                activeSingleId = null;
-                document.querySelectorAll('#cn14-bar button').forEach(function (x) {
-                  x.classList.remove('active', 'active-amber', 'active-rose');
-                  if (x.getAttribute('data-cn') === meta.cn) x.classList.add(meta.cn === 'CN5' ? 'active-amber' : 'active');
-                });
-              } else {
-                activeSingleId = meta.id;
-              }
-              renderTab2Chips();
-              applyVisualState();
-            } else if (activeTab === 'ganglia' && !isolate4SynapseOnly) {
-              if (meta.layer === 'nuclei' || meta.layer === 'synapse' || meta.layer === 'sensory') {
-                focusTab3Item(meta.id);
-              }
-            }
+            return;
           }
+
+          var hit = hits[0].object;
+          var meta = ITEM_MAP[hit.userData.itemId];
+          if (!meta) return;
+          var hitSide = hit.userData.side;
+          var sideStr = hitSide === 'L' ? 'Left 左側' : (hitSide === 'R' ? 'Right 右側' : 'Midline 中線');
+          lastClickedItemId = meta.id;
+
+          // Case A: Clicked a Ganglion or Brainstem Nucleus
+          if (GANGLION_CIRCUITS[meta.id]) {
+            isolate4SynapseOnly = false;
+            syncGlobalGangliaButtons();
+            var isToggleOffG = (selectedGanglionId === meta.id && (activeTab !== 'ganglia' || activeTab3FocusId === meta.id));
+            selectedGanglionId = isToggleOffG ? null : meta.id;
+            highlightedSegId = null;
+            highlightedSegSide = null;
+            if (activeTab === 'ganglia') {
+              activeTab3FocusId = selectedGanglionId;
+              renderTab3Chips();
+            } else {
+              activeSingleId = selectedGanglionId;
+              if (activeTab === 'cn12') renderTab2Chips();
+            }
+            if (selectedGanglionId && GANGLION_CIRCUITS[meta.id].cam) moveCameraTo(GANGLION_CIRCUITS[meta.id].cam);
+            updateDetailCard(meta, sideStr + (selectedGanglionId ? ' • 💎 已鎖定迴路' : ' • 已取消鎖定'));
+            applyVisualState();
+            return;
+          }
+
+          // Case B: Clicked ANY Cranial Nerve Segment or Target Organ -> ALWAYS Glow + Pulse + Highlight in ALL 4 Tabs!
+          var isToggleOffSeg = (highlightedSegId === meta.id && highlightedSegSide === hitSide);
+          selectedGanglionId = null;
+          if (isToggleOffSeg) {
+            highlightedSegId = null;
+            highlightedSegSide = null;
+            activeSingleId = null;
+            updateDetailCard(meta, sideStr + ' • 已取消區段聚焦');
+            if (activeTab === 'cn12') renderTab2Chips();
+            applyVisualState();
+            return;
+          }
+
+          highlightedSegId = meta.id;
+          highlightedSegSide = (hitSide === 'M') ? null : hitSide;
+          updateDetailCard(meta, sideStr + ' • ✨ 已點亮區段 (' + meta.cn + ')');
+
+          if (activeTab === 'cn12' && !isolate4SynapseOnly) {
+            if (clickMode === 'whole') {
+              activeCN12 = meta.cn;
+              activeSingleId = null;
+              document.querySelectorAll('#cn14-bar button').forEach(function (x) {
+                x.classList.remove('active', 'active-amber', 'active-rose');
+                if (x.getAttribute('data-cn') === meta.cn) x.classList.add(meta.cn === 'CN5' ? 'active-amber' : 'active');
+              });
+            } else {
+              activeSingleId = meta.id;
+            }
+            renderTab2Chips();
+          } else if (activeTab === 'ganglia' && !isolate4SynapseOnly) {
+            activeTab3FocusId = null;
+            renderTab3Chips();
+          }
+          applyVisualState();
         });
       }
 
@@ -3599,6 +3827,7 @@
       window.__atlasSetBg = function(isLight) {
         if (typeof scene !== 'undefined' && scene) {
           scene.background = new THREE.Color(isLight ? 0xe6ecf2 : COL.bg);
+          if (typeof rebuildSegmentGlow === 'function') rebuildSegmentGlow();
         }
       };
       if (window.__atlasPendingTheme === 'light' || document.documentElement.classList.contains('atlas-light')) {
@@ -3699,6 +3928,25 @@
             var bSc2 = 1.25 - 0.22 * Math.sin(elapsed * 6.5);
             sb.r2.scale.set(bSc2, bSc2, 1);
             sb.r2.rotation.y -= dt * 2.6;
+          }
+
+          // V14 Animate Breathing Glow Sheath + High-Speed Racing Signal Beads on Clicked Segment!
+          var segPulseWave = 0.5 + 0.5 * Math.sin(elapsed * 6.0);
+          for (var gi = 0; gi < segGlowSheaths.length; gi++) {
+            var sg = segGlowSheaths[gi];
+            sg.mat.opacity = sg.baseOp * (0.55 + 0.75 * segPulseWave);
+          }
+          for (var gb = 0; gb < segGlowBeads.length; gb++) {
+            var sbd = segGlowBeads[gb];
+            sbd.t = (sbd.t + dt * sbd.speed) % 1.0;
+            sbd.mesh.position.copy(sbd.curve.getPointAt(sbd.t));
+          }
+          if (highlightedSegId && registry[highlightedSegId]) {
+            registry[highlightedSegId].items.forEach(function (it) {
+              if (it.isBlazingNow && it.mesh.material && it.mesh.material.emissiveIntensity !== undefined) {
+                it.mesh.material.emissiveIntensity = 0.95 + 0.85 * segPulseWave;
+              }
+            });
           }
 
           if (showPulse && !isolate4SynapseOnly) {
